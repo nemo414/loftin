@@ -608,7 +608,8 @@ export function Scene({
           resolution={256}
         />
         <Character state={characterState} />
-        <Pet petId={activePetId} mood={petMood} />
+        {/* Local showcase defaults to Persian cat ('pet_cat') until production starter mode */}
+        <Pet petId={activePetId ?? 'pet_cat'} mood={petMood} />
       </Canvas>
     </div>
   );
