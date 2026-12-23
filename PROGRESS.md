@@ -3,20 +3,20 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Phase 1 — Scaffold, Store & 3D Sandbox (Not Started)
-- **Last Verified Build:** None yet
+- **Active Phase:** Phase 1 — Scaffold, Store & 3D Sandbox (Complete — Awaiting Review)
+- **Last Verified Build:** 2026-12-23 — `npx tsc -b` (0 errors) & `npm run build` (clean)
 
 ---
 
 ## Phase Checklist
 
 ### Phase 1: Scaffold, Store & 3D Sandbox
-- [ ] Initialize Vite + React + TypeScript + Tailwind + R3F + Zustand
-- [ ] Create `storage.ts`, `useRoomStore.ts`, `useUserStore.ts`
-- [ ] Build `Scene.tsx`, `CameraRig.tsx`, `Room.tsx`, `Character.tsx`
-- [ ] Add `timeOfDay.ts`, window, and clock-driven sky
-- [ ] Add `TopBar.tsx` with 3-camera switcher & coin badge
-- [ ] Verify `npx tsc -b` & `npm run build`
+- [x] Initialize Vite + React + TypeScript + Tailwind + R3F + Zustand
+- [x] Create `storage.ts`, `useRoomStore.ts`, `useUserStore.ts`
+- [x] Build `Scene.tsx`, `CameraRig.tsx`, `Room.tsx`, `Character.tsx`
+- [x] Add `timeOfDay.ts`, window, and clock-driven sky
+- [x] Add `TopBar.tsx` with 3-camera switcher & coin badge
+- [x] Verify `npx tsc -b` & `npm run build`
 
 ### Phase 2: Study Engine, Character States & Responsive HUD
 - [ ] Implement `useSessionStore.ts`, `coinCalculator.ts`, `studyAnalytics.ts`
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-23:* Completed Phase 1 on branch `feat/phase-1-sandbox` using atomic Conventional Commits. Normalized documentation from `loftin-vibe-coding-docs-v6/` to project root and initialized git on `main`.
+- *2026-12-23:* Pinned stack to `vite@8.4.5`, `react@~19.3.1`, `three@~0.187.0`, `@types/three@~0.187.0`, `@react-three/fiber@9.8.2`, `@react-three/drei@10.7.9`, `zustand@5.1.1`, `tailwindcss@4.3.5`, `typescript@~5.9.3`, `vitest@5.1.2`. Added `src/vite-env.d.ts` for CSS module typing under `noUncheckedSideEffectImports`.
+- *2026-12-23:* Built 8×8 diorama floor with backface-culled walls, true 4-segment back wall window cutout (grid X 2..5), default desk at `(3,0)-(4,0)` with notebook and time-reactive lamp, default chair at `(3,1)`, stylized procedural low-poly character, smooth exponential-damped 3-preset `CameraRig` with narrow-viewport scaling (`< 600px`), clock-driven gradient sky (`skyMaterial`, shared `starMaterial`/`cloudMaterial`), and responsive glassmorphism `TopBar` with Atmosphere lock selector. Note: Vite emits the expected `> 500 kB` chunk warning for the monolithic Three.js bundle; Phase 4 splits `three` into a vendor chunk per `HANDOFF.md`.
+- *2026-12-23:* **Next Step:** User review of Phase 1 (`npm run dev` to visually inspect cameras, lighting, window, and `< 600px` HUD), then start Phase 2 (`useSessionStore.ts`, `coinCalculator.ts`, `studyAnalytics.ts`, `TimerWidget.tsx`, character state wiring, Focus Lock, `TaskDrawer`, `ReflectionModal`, `StudyProfileModal`, Vitest tests).
 - *2026-12-22:* Updated `AGENTS.md` commit protocol from 1 commit/phase to atomic Conventional Commits per completed file/component/sub-task.
 - *2026-12-22:* Docs revised: versions pinned, store schemas, session/coin rules, default layout and slots added. Type check is `tsc -b`.
 - *2026-12-22:* Locked product name as **Loftin** and stack as Vite + React SPA (no SSR) for future Tauri/Electron Steam packaging.
