@@ -370,9 +370,9 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
         t,
       );
       sunPosRef.current.set(
-        timeOfDay === 'morning' ? -1.2 : timeOfDay === 'afternoon' ? 1.2 : 0.4,
-        timeOfDay === 'noon' ? 5.8 : 3.6,
-        -6.2,
+        timeOfDay === 'morning' ? -0.8 : timeOfDay === 'afternoon' ? 0.85 : 0.35,
+        timeOfDay === 'noon' ? 4.8 : 2.9,
+        -4.2,
       );
       sunRef.current.position.lerp(sunPosRef.current, t);
     }

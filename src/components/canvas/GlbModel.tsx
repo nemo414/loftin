@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react';
+import { Component, Suspense, useMemo, type ReactNode } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -31,8 +31,8 @@ interface LoadedGlbProps {
 }
 
 function LoadedGlb({ url }: LoadedGlbProps) {
-  // Draco decoder is enabled via useGLTF(url, true) per 3D_ASSET_SPEC.md
-  const gltf = useGLTF(url, true);
+  // Uses local offline Draco decoder from public/draco/ (zero CDN dependency)
+  const gltf = useGLTF(url, '/draco/');
 
   const clonedScene = useMemo(() => {
     const clone = gltf.scene.clone(true);
@@ -44,16 +44,6 @@ function LoadedGlb({ url }: LoadedGlbProps) {
     });
     return clone;
   }, [gltf.scene]);
-
-  useEffect(() => {
-    return () => {
-      clonedScene.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          child.geometry.dispose();
-        }
-      });
-    };
-  }, [clonedScene]);
 
   return <primitive object={clonedScene} />;
 }

@@ -4,8 +4,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CharacterState } from '../../types/loftin.ts';
 
-const CHAIR_POSITION: readonly [number, number, number] = [-0.86, 0, -0.06];
-const STAND_POSITION: readonly [number, number, number] = [-0.12, 0, 0.18];
+const CHAIR_POSITION: readonly [number, number, number] = [-0.78, 0, 0.02];
+const STAND_POSITION: readonly [number, number, number] = [-0.08, 0, 0.25];
 
 interface CharacterProps {
   state?: CharacterState;
