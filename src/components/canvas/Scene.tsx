@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
-import type { CharacterState, TimeOfDay } from '../../types/loftin.ts';
+import type { CharacterState, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
 import { CameraRig } from './CameraRig.tsx';
 import { Character } from './Character.tsx';
 import { Room } from './Room.tsx';
@@ -356,9 +356,26 @@ function AtmosphereLights({ timeOfDay }: AtmosphereLightsProps) {
 interface SceneProps {
   timeOfDay: TimeOfDay;
   characterState: CharacterState;
+  pendingItemId: string | null;
+  pendingRotation: RotationDeg;
+  selectedInstanceId: string | null;
+  isMovingSelected: boolean;
+  onPlaceOnCell: (gridX: number, gridZ: number) => void;
+  onPlaceOnSlot: (slotId: string) => void;
+  onSelectInstance: (instanceId: string | null) => void;
 }
 
-export function Scene({ timeOfDay, characterState }: SceneProps) {
+export function Scene({
+  timeOfDay,
+  characterState,
+  pendingItemId,
+  pendingRotation,
+  selectedInstanceId,
+  isMovingSelected,
+  onPlaceOnCell,
+  onPlaceOnSlot,
+  onSelectInstance,
+}: SceneProps) {
   const cameraMode = useRoomStore((s) => s.cameraMode);
 
   return (
@@ -371,7 +388,16 @@ export function Scene({ timeOfDay, characterState }: SceneProps) {
       <SkyBackdrop timeOfDay={timeOfDay} />
       <AtmosphereLights timeOfDay={timeOfDay} />
       <CameraRig cameraMode={cameraMode} />
-      <Room timeOfDay={timeOfDay} />
+      <Room
+        timeOfDay={timeOfDay}
+        pendingItemId={pendingItemId}
+        pendingRotation={pendingRotation}
+        selectedInstanceId={selectedInstanceId}
+        isMovingSelected={isMovingSelected}
+        onPlaceOnCell={onPlaceOnCell}
+        onPlaceOnSlot={onPlaceOnSlot}
+        onSelectInstance={onSelectInstance}
+      />
       <Character state={characterState} />
     </Canvas>
   );

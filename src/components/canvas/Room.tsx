@@ -1,8 +1,23 @@
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { ERGONOMIC_CHAIR_ID, getCatalogItem } from '../../data/catalog.ts';
+import {
+  ALL_SLOT_TRANSFORMS,
+  GRID_SIZE,
+  canPlaceItem,
+  getAllowedSlotsForItem,
+  getFootprintWorldCenter,
+  getOccupiedCells,
+  gridToWorld,
+  isNoBlockZone,
+  isReservedMainCell,
+} from '../../lib/gridUtils.ts';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
-import type { TimeOfDay } from '../../types/loftin.ts';
+import { useRoomStore } from '../../store/useRoomStore.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
+import type { PlacedItem, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
+import { ErgonomicChairMesh, FurnitureItem } from './FurnitureItem.tsx';
 
 const FLOOR_PLANKS = [
   { x: -1.75, color: '#D9C3A3' },
@@ -15,13 +30,126 @@ const FLOOR_PLANKS = [
   { x: 1.75, color: '#D2BB9B' },
 ] as const;
 
+const GRID_CELLS: readonly { gridX: number; gridZ: number }[] = Array.from(
+  { length: GRID_SIZE * GRID_SIZE },
+  (_, index) => ({
+    gridX: index % GRID_SIZE,
+    gridZ: Math.floor(index / GRID_SIZE),
+  }),
+);
+
 interface RoomProps {
   timeOfDay: TimeOfDay;
+  pendingItemId: string | null;
+  pendingRotation: RotationDeg;
+  selectedInstanceId: string | null;
+  isMovingSelected: boolean;
+  onPlaceOnCell: (gridX: number, gridZ: number) => void;
+  onPlaceOnSlot: (slotId: string) => void;
+  onSelectInstance: (instanceId: string | null) => void;
 }
 
-export function Room({ timeOfDay }: RoomProps) {
+export function Room({
+  timeOfDay,
+  pendingItemId,
+  pendingRotation,
+  selectedInstanceId,
+  isMovingSelected,
+  onPlaceOnCell,
+  onPlaceOnSlot,
+  onSelectInstance,
+}: RoomProps) {
   const lampBulbMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const lampShadeInnerRef = useRef<THREE.MeshStandardMaterial>(null);
+  const [hoveredCell, setHoveredCell] = useState<{ gridX: number; gridZ: number } | null>(null);
+
+  const isEditMode = useRoomStore((s) => s.isEditMode);
+  const placedItems = useRoomStore((s) => s.placedItems);
+  const equippedChairId = useUserStore((s) => s.equippedChairId);
+
+  const pendingCatalog = pendingItemId ? getCatalogItem(pendingItemId) : undefined;
+  const selectedItem = selectedInstanceId
+    ? placedItems.find((item) => item.instanceId === selectedInstanceId)
+    : undefined;
+  const selectedCatalog = selectedItem ? getCatalogItem(selectedItem.itemId) : undefined;
+
+  // Compute live hover footprint preview for placing or moving a grid item.
+  const previewState = useMemo(() => {
+    if (!isEditMode || !hoveredCell) return null;
+
+    if (
+      pendingCatalog &&
+      (pendingCatalog.layer === 'flooring' || pendingCatalog.layer === 'main')
+    ) {
+      const candidate: PlacedItem = {
+        instanceId: '__preview__',
+        itemId: pendingCatalog.id,
+        layer: pendingCatalog.layer,
+        gridX: hoveredCell.gridX,
+        gridZ: hoveredCell.gridZ,
+        rotation: pendingRotation,
+      };
+      const cells = getOccupiedCells(
+        hoveredCell.gridX,
+        hoveredCell.gridZ,
+        pendingCatalog.footprint,
+        pendingRotation,
+      );
+      return {
+        valid: canPlaceItem(candidate, placedItems),
+        keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
+      };
+    }
+
+    if (
+      isMovingSelected &&
+      selectedItem &&
+      selectedCatalog &&
+      (selectedCatalog.layer === 'flooring' || selectedCatalog.layer === 'main')
+    ) {
+      const candidate: PlacedItem = {
+        ...selectedItem,
+        gridX: hoveredCell.gridX,
+        gridZ: hoveredCell.gridZ,
+      };
+      const cells = getOccupiedCells(
+        hoveredCell.gridX,
+        hoveredCell.gridZ,
+        selectedCatalog.footprint,
+        selectedItem.rotation,
+      );
+      return {
+        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId),
+        keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
+      };
+    }
+
+    return null;
+  }, [
+    hoveredCell,
+    isEditMode,
+    isMovingSelected,
+    pendingCatalog,
+    pendingRotation,
+    placedItems,
+    selectedCatalog,
+    selectedItem,
+  ]);
+
+  const activeSlotTargets = useMemo(() => {
+    if (
+      !isEditMode ||
+      !pendingCatalog ||
+      (pendingCatalog.layer !== 'surface' && pendingCatalog.layer !== 'wall')
+    ) {
+      return [];
+    }
+    const allowed = getAllowedSlotsForItem(pendingCatalog.id);
+    return allowed
+      .filter((slotId) => !placedItems.some((item) => item.slotId === slotId))
+      .map((slotId) => ALL_SLOT_TRANSFORMS[slotId])
+      .filter((slot): slot is NonNullable<typeof slot> => slot !== undefined);
+  }, [isEditMode, pendingCatalog, placedItems]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1);
@@ -312,48 +440,189 @@ export function Room({ timeOfDay }: RoomProps) {
 
       {/* Default Study Chair — 1x1 at (3,1), world center (-0.25, 0, -1.25), facing -Z */}
       <group name="default-chair" position={[-0.25, 0, -1.25]}>
-        {/* Four wooden legs resting on y = 0 */}
-        <mesh position={[-0.17, 0.21, -0.16]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.018, 0.014, 0.42, 12]} />
-          <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        <mesh position={[0.17, 0.21, -0.16]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.018, 0.014, 0.42, 12]} />
-          <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        <mesh position={[-0.17, 0.21, 0.16]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.018, 0.014, 0.42, 12]} />
-          <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        <mesh position={[0.17, 0.21, 0.16]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.018, 0.014, 0.42, 12]} />
-          <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        {/* Wooden seat frame */}
-        <mesh position={[0, 0.415, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.42, 0.032, 0.4]} />
-          <meshStandardMaterial color="#B58B62" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        {/* Cushioned seat top at y = 0.44 */}
-        <mesh position={[0, 0.433, -0.005]} castShadow receiveShadow>
-          <boxGeometry args={[0.39, 0.022, 0.37]} />
-          <meshStandardMaterial color="#E5D9C8" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        {/* Backrest posts (+Z side so chair faces -Z) */}
-        <mesh position={[-0.16, 0.62, 0.175]} rotation={[0.08, 0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.032, 0.39, 0.03]} />
-          <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        <mesh position={[0.16, 0.62, 0.175]} rotation={[0.08, 0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.032, 0.39, 0.03]} />
-          <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        {/* Curved-feeling backrest panel */}
-        <mesh position={[0, 0.72, 0.185]} rotation={[0.08, 0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.39, 0.19, 0.038]} />
-          <meshStandardMaterial color="#C97E5B" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
+        {equippedChairId === ERGONOMIC_CHAIR_ID ? (
+          <ErgonomicChairMesh />
+        ) : (
+          <>
+            {/* Four wooden legs resting on y = 0 */}
+            <mesh position={[-0.17, 0.21, -0.16]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.018, 0.014, 0.42, 12]} />
+              <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+            <mesh position={[0.17, 0.21, -0.16]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.018, 0.014, 0.42, 12]} />
+              <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+            <mesh position={[-0.17, 0.21, 0.16]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.018, 0.014, 0.42, 12]} />
+              <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+            <mesh position={[0.17, 0.21, 0.16]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.018, 0.014, 0.42, 12]} />
+              <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+            {/* Wooden seat frame */}
+            <mesh position={[0, 0.415, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.42, 0.032, 0.4]} />
+              <meshStandardMaterial color="#B58B62" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+            {/* Cushioned seat top at y = 0.44 */}
+            <mesh position={[0, 0.433, -0.005]} castShadow receiveShadow>
+              <boxGeometry args={[0.39, 0.022, 0.37]} />
+              <meshStandardMaterial color="#E5D9C8" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+            {/* Backrest posts (+Z side so chair faces -Z) */}
+            <mesh position={[-0.16, 0.62, 0.175]} rotation={[0.08, 0, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.032, 0.39, 0.03]} />
+              <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+            <mesh position={[0.16, 0.62, 0.175]} rotation={[0.08, 0, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.032, 0.39, 0.03]} />
+              <meshStandardMaterial color="#9E7752" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+            {/* Curved-feeling backrest panel */}
+            <mesh position={[0, 0.72, 0.185]} rotation={[0.08, 0, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.39, 0.19, 0.038]} />
+              <meshStandardMaterial color="#C97E5B" roughness={0.85} metalness={0.05} flatShading={false} />
+            </mesh>
+          </>
+        )}
       </group>
+
+      {/* Placed Furniture & Props */}
+      <group name="placed-items">
+        {placedItems.map((placed) => {
+          const catalogItem = getCatalogItem(placed.itemId);
+          if (!catalogItem) return null;
+
+          if (placed.layer === 'surface' || placed.layer === 'wall') {
+            const slot = placed.slotId ? ALL_SLOT_TRANSFORMS[placed.slotId] : undefined;
+            if (!slot) return null;
+            return (
+              <FurnitureItem
+                key={placed.instanceId}
+                itemId={placed.itemId}
+                position={slot.position}
+                rotationY={slot.rotationY}
+                isEditMode={isEditMode}
+                isSelected={selectedInstanceId === placed.instanceId}
+                onSelect={() => onSelectInstance(placed.instanceId)}
+              />
+            );
+          }
+
+          if (placed.gridX === undefined || placed.gridZ === undefined) return null;
+          const [wx, wz] = getFootprintWorldCenter(
+            placed.gridX,
+            placed.gridZ,
+            catalogItem.footprint,
+            placed.rotation,
+          );
+          const rotRad = (placed.rotation * Math.PI) / 180;
+          return (
+            <FurnitureItem
+              key={placed.instanceId}
+              itemId={placed.itemId}
+              position={[wx, 0, wz]}
+              rotationY={rotRad}
+              isEditMode={isEditMode}
+              isSelected={selectedInstanceId === placed.instanceId}
+              onSelect={() => onSelectInstance(placed.instanceId)}
+            />
+          );
+        })}
+      </group>
+
+      {/* Edit Room 8x8 Grid Overlay + No-Block Zone + Slot Markers */}
+      {isEditMode && (
+        <group name="edit-grid-overlay">
+          {GRID_CELLS.map((cell) => {
+            const [wx, wz] = gridToWorld(cell.gridX, cell.gridZ);
+            const key = `${cell.gridX},${cell.gridZ}`;
+            const isPreview = previewState?.keys.has(key) ?? false;
+            const noBlock = isNoBlockZone(cell);
+            const reserved = isReservedMainCell(cell);
+
+            let color = '#FFFFFF';
+            let opacity = 0.08;
+            if (isPreview) {
+              color = previewState?.valid ? '#7A9A7E' : '#C84B31';
+              opacity = 0.55;
+            } else if (noBlock) {
+              color = '#C84B31';
+              opacity = 0.42;
+            } else if (reserved) {
+              color = '#6E6A66';
+              opacity = 0.22;
+            }
+
+            return (
+              <mesh
+                key={key}
+                position={[wx, 0.006, wz]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  setHoveredCell(cell);
+                }}
+                onPointerOut={() => {
+                  setHoveredCell((prev) =>
+                    prev && prev.gridX === cell.gridX && prev.gridZ === cell.gridZ
+                      ? null
+                      : prev,
+                  );
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (pendingItemId || isMovingSelected) {
+                    onPlaceOnCell(cell.gridX, cell.gridZ);
+                  } else {
+                    onSelectInstance(null);
+                  }
+                }}
+              >
+                <planeGeometry args={[0.46, 0.46]} />
+                <meshBasicMaterial
+                  color={color}
+                  transparent
+                  opacity={opacity}
+                  depthWrite={false}
+                />
+              </mesh>
+            );
+          })}
+
+          {/* Clickable Slot Markers for Surface / Wall Items */}
+          {activeSlotTargets.map((slot) => (
+            <mesh
+              key={slot.id}
+              position={[
+                slot.position[0],
+                slot.position[1] + (slot.layer === 'surface' ? 0.02 : 0),
+                slot.position[2] + (slot.layer === 'wall' ? 0.03 : 0),
+              ]}
+              rotation={
+                slot.layer === 'surface'
+                  ? [-Math.PI / 2, 0, 0]
+                  : [0, slot.rotationY, 0]
+              }
+              onClick={(e) => {
+                e.stopPropagation();
+                onPlaceOnSlot(slot.id);
+              }}
+            >
+              <circleGeometry args={[slot.layer === 'surface' ? 0.09 : 0.14, 20]} />
+              <meshBasicMaterial
+                color="#7A9A7E"
+                transparent
+                opacity={0.75}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
     </group>
   );
 }
