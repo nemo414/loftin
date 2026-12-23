@@ -1,0 +1,254 @@
+import { ERGONOMIC_CHAIR_ID, getCatalogItem } from '../data/catalog.ts';
+import type { PlacedItem, RotationDeg } from '../types/loftin.ts';
+
+export const GRID_SIZE = 8;
+export const CELL_SIZE = 0.5;
+
+export interface GridCell {
+  gridX: number;
+  gridZ: number;
+}
+
+export interface SlotTransform {
+  id: string;
+  layer: 'surface' | 'wall';
+  position: [number, number, number];
+  rotationY: number;
+  label: string;
+}
+
+export const NO_BLOCK_ZONE: GridCell = { gridX: 3, gridZ: 2 };
+
+// Default desk (3,0)-(4,0), default chair (3,1), and No-Block Zone (3,2).
+export const RESERVED_MAIN_CELLS: readonly GridCell[] = [
+  { gridX: 3, gridZ: 0 },
+  { gridX: 4, gridZ: 0 },
+  { gridX: 3, gridZ: 1 },
+  NO_BLOCK_ZONE,
+];
+
+export const SURFACE_SLOT_TRANSFORMS: Record<string, SlotTransform> = {
+  desk_mat: {
+    id: 'desk_mat',
+    layer: 'surface',
+    position: [0.0, 0.722, -1.72],
+    rotationY: 0,
+    label: 'Desk Mat',
+  },
+  desk_back_center: {
+    id: 'desk_back_center',
+    layer: 'surface',
+    position: [0.0, 0.72, -1.87],
+    rotationY: 0,
+    label: 'Desk Center',
+  },
+  desk_back_left: {
+    id: 'desk_back_left',
+    layer: 'surface',
+    position: [-0.36, 0.72, -1.86],
+    rotationY: 0,
+    label: 'Back Left',
+  },
+  desk_back_right: {
+    id: 'desk_back_right',
+    layer: 'surface',
+    position: [0.27, 0.72, -1.86],
+    rotationY: 0,
+    label: 'Back Right',
+  },
+  desk_front_left: {
+    id: 'desk_front_left',
+    layer: 'surface',
+    position: [-0.38, 0.72, -1.6],
+    rotationY: 0,
+    label: 'Front Left',
+  },
+  desk_front_right: {
+    id: 'desk_front_right',
+    layer: 'surface',
+    position: [0.34, 0.72, -1.6],
+    rotationY: 0,
+    label: 'Front Right',
+  },
+};
+
+export const WALL_SLOT_TRANSFORMS: Record<string, SlotTransform> = {
+  wall_back_left: {
+    id: 'wall_back_left',
+    layer: 'wall',
+    position: [-1.475, 1.68, -1.99],
+    rotationY: 0,
+    label: 'Back Left Wall',
+  },
+  wall_back_right: {
+    id: 'wall_back_right',
+    layer: 'wall',
+    position: [1.475, 1.68, -1.99],
+    rotationY: 0,
+    label: 'Back Right Wall',
+  },
+  wall_left_center: {
+    id: 'wall_left_center',
+    layer: 'wall',
+    position: [-1.99, 1.68, 0.0],
+    rotationY: Math.PI / 2,
+    label: 'Left Wall',
+  },
+};
+
+export const ALL_SLOT_TRANSFORMS: Record<string, SlotTransform> = {
+  ...SURFACE_SLOT_TRANSFORMS,
+  ...WALL_SLOT_TRANSFORMS,
+};
+
+const GENERAL_SURFACE_SLOTS = [
+  'desk_back_left',
+  'desk_back_right',
+  'desk_front_left',
+  'desk_front_right',
+] as const;
+
+const ALL_WALL_SLOTS = [
+  'wall_back_left',
+  'wall_back_right',
+  'wall_left_center',
+] as const;
+
+export function getAllowedSlotsForItem(itemId: string): readonly string[] {
+  const item = getCatalogItem(itemId);
+  if (!item) return [];
+  if (item.layer === 'wall') return ALL_WALL_SLOTS;
+  if (item.layer === 'surface') {
+    if (itemId === 'prop_deskmat') return ['desk_mat'];
+    if (itemId === 'prop_monitor_uw') return ['desk_back_center'];
+    return GENERAL_SURFACE_SLOTS;
+  }
+  return [];
+}
+
+// Maps grid (0..7, 0..7) to centered world coordinates (-1.75..+1.75)
+export function gridToWorld(gridX: number, gridZ: number): [number, number] {
+  const offset = (GRID_SIZE * CELL_SIZE) / 2 - CELL_SIZE / 2; // 1.75
+  return [gridX * CELL_SIZE - offset, gridZ * CELL_SIZE - offset];
+}
+
+export function getRotatedFootprint(
+  footprint: readonly [number, number],
+  rotation: RotationDeg,
+): [number, number] {
+  if (rotation === 90 || rotation === 270) {
+    return [footprint[1], footprint[0]];
+  }
+  return [footprint[0], footprint[1]];
+}
+
+export function getFootprintWorldCenter(
+  gridX: number,
+  gridZ: number,
+  footprint: readonly [number, number],
+  rotation: RotationDeg,
+): [number, number] {
+  const [w, d] = getRotatedFootprint(footprint, rotation);
+  const [wx, wz] = gridToWorld(gridX, gridZ);
+  return [wx + (w - 1) * (CELL_SIZE / 2), wz + (d - 1) * (CELL_SIZE / 2)];
+}
+
+export function getOccupiedCells(
+  gridX: number,
+  gridZ: number,
+  footprint: readonly [number, number],
+  rotation: RotationDeg,
+): GridCell[] {
+  const [w, d] = getRotatedFootprint(footprint, rotation);
+  const cells: GridCell[] = [];
+  for (let dx = 0; dx < w; dx++) {
+    for (let dz = 0; dz < d; dz++) {
+      cells.push({ gridX: gridX + dx, gridZ: gridZ + dz });
+    }
+  }
+  return cells;
+}
+
+export function isCellInBounds(cell: GridCell): boolean {
+  return (
+    Number.isInteger(cell.gridX) &&
+    Number.isInteger(cell.gridZ) &&
+    cell.gridX >= 0 &&
+    cell.gridX < GRID_SIZE &&
+    cell.gridZ >= 0 &&
+    cell.gridZ < GRID_SIZE
+  );
+}
+
+export function isReservedMainCell(cell: GridCell): boolean {
+  return RESERVED_MAIN_CELLS.some(
+    (reserved) => reserved.gridX === cell.gridX && reserved.gridZ === cell.gridZ,
+  );
+}
+
+export function isNoBlockZone(cell: GridCell): boolean {
+  return cell.gridX === NO_BLOCK_ZONE.gridX && cell.gridZ === NO_BLOCK_ZONE.gridZ;
+}
+
+export function canPlaceItem(
+  candidate: PlacedItem,
+  existingItems: readonly PlacedItem[],
+  ignoreInstanceId?: string,
+): boolean {
+  const catalogItem = getCatalogItem(candidate.itemId);
+  if (!catalogItem) return false;
+  if (candidate.layer !== catalogItem.layer) return false;
+
+  // Ergonomic chair replaces the default chair via equippedChairId, never placed on grid.
+  if (candidate.itemId === ERGONOMIC_CHAIR_ID) return false;
+
+  const others = existingItems.filter(
+    (item) => item.instanceId !== ignoreInstanceId && item.instanceId !== candidate.instanceId,
+  );
+
+  // Surface and wall items snap to predefined slotIds (1 item per slot).
+  if (candidate.layer === 'surface' || candidate.layer === 'wall') {
+    if (!candidate.slotId) return false;
+    const allowedSlots = getAllowedSlotsForItem(candidate.itemId);
+    if (!allowedSlots.includes(candidate.slotId)) return false;
+    return !others.some((item) => item.slotId === candidate.slotId);
+  }
+
+  // Flooring and main items occupy 8x8 grid cells.
+  if (candidate.gridX === undefined || candidate.gridZ === undefined) {
+    return false;
+  }
+
+  const candidateCells = getOccupiedCells(
+    candidate.gridX,
+    candidate.gridZ,
+    catalogItem.footprint,
+    candidate.rotation,
+  );
+
+  if (!candidateCells.every(isCellInBounds)) {
+    return false;
+  }
+
+  if (candidate.layer === 'main' && candidateCells.some(isReservedMainCell)) {
+    return false;
+  }
+
+  const occupiedKeys = new Set<string>();
+  for (const item of others) {
+    if (item.layer !== candidate.layer) continue;
+    if (item.gridX === undefined || item.gridZ === undefined) continue;
+    const otherCatalog = getCatalogItem(item.itemId);
+    if (!otherCatalog) continue;
+    for (const cell of getOccupiedCells(
+      item.gridX,
+      item.gridZ,
+      otherCatalog.footprint,
+      item.rotation,
+    )) {
+      occupiedKeys.add(`${cell.gridX},${cell.gridZ}`);
+    }
+  }
+
+  return candidateCells.every((cell) => !occupiedKeys.has(`${cell.gridX},${cell.gridZ}`));
+}
