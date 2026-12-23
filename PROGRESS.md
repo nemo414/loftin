@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Phase 4 — Performance Optimization & Ambient Sound (Complete — MVP Ready for Review)
-- **Last Verified Build:** 2026-12-23 — `npx tsc -b` (0 errors), `npx vitest run` (13/13 passed), `npm run build` (clean, 0 warnings, `three-vendor` chunk split)
+- **Active Phase:** Post-MVP Features & UX Polish (Complete — Ready for Review)
+- **Last Verified Build:** 2026-12-23 — `npx tsc -b` (0 errors), `npx vitest run` (13/13 passed), `npm run build` (clean, 0 warnings)
 
 ---
 
@@ -40,6 +40,12 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-23:* Completed client-side **Post-MVP & UX Polish** on branch `feat/post-mvp-polish` with atomic Conventional Commits:
+  - **Weather System:** `WeatherEffects.tsx` (InstancedMesh rain, snowfall, and sakura petals strictly outside the room & through the window) + matching procedural Web Audio weather channels (`snow` winter wind, `petals` sakura breeze) in `SoundMixer.tsx`.
+  - **Pixel Mode:** Low-res 3D canvas (`dpr: 0.28`, `antialias: false`) with CSS nearest-neighbor upscaling (`image-rendering: pixelated`) while keeping React HUD razor-sharp; sold in Shop and toggleable in `ShopModal` & `SoundMixer`.
+  - **Reactive Pets:** `Pet.tsx` (Mochi the Cat & Kuro the Shiba) resting on a cushion; sleeps during focus, wakes on break/idle, celebrates on session completion.
+  - **UX Polish:** Procedural Web Audio completion chime (`soundEffects.ts`), floating toast notifications, global `1`/`2`/`3` camera shortcuts, `Escape` & backdrop-click modal dismiss.
+  - **Deferred (requires backend / packaging):** Real-money coins & Item of the Month (strictly blocked from client-side per `DESIGN.md` Section 13), Supabase/Steam Cloud sync, custom Blender Draco `.glb` swaps, and Tauri/Electron wrapping.
 - *2026-12-23:* Completed Phase 4 (MVP complete) on branch `feat/phase-4-perf-audio` with atomic Conventional Commits. Added `FrameLoopController` in `Scene.tsx` (`frameloop="demand"` at 60 FPS Idle/Edit, 28 FPS Lock In/Battery Saver, auto-paused on `visibilityState === 'hidden'`), procedural Web Audio API `SoundMixer.tsx` (Rain, Brown Noise, White Noise + Battery Saver toggle), subtle modal/drawer entrance transitions, refined `Auto · <Time>` atmosphere selector, and Vite 8 Rolldown `three-vendor` chunk splitting (`index` 331 kB / `three-vendor` 928 kB, 0 build warnings).
 - *2026-12-23:* **Next Step:** Final review on `http://localhost:5173/`, then merge feature branches into `main` or begin post-MVP features (weather, pixel mode, pets, Tauri/Electron packaging).
 - *2026-12-23:* Completed Phase 3 on branch `feat/phase-3-shop-grid` with atomic Conventional Commits. Added 15-item `catalog.ts`, `gridUtils.ts` (8x8 bounds, 90/270 footprint swap, surface/wall slot snapping, No-Block Zone `(3,2)` & default desk/chair reservation), Vitest suite `gridUtils.test.ts` (`13/13` total passing), procedural meshes for all 15 items in `FurnitureItem.tsx`, automatic Ergonomic Chair swap via `equippedChairId`, `ShopModal.tsx`, and interactive `topdown` Edit Room mode (hover preview, click-to-place, move, remove, `R` key rotate).
