@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
-import type { TimeOfDay } from '../../types/loftin.ts';
+import type { CharacterState, TimeOfDay } from '../../types/loftin.ts';
 import { CameraRig } from './CameraRig.tsx';
 import { Character } from './Character.tsx';
 import { Room } from './Room.tsx';
@@ -355,9 +355,10 @@ function AtmosphereLights({ timeOfDay }: AtmosphereLightsProps) {
 
 interface SceneProps {
   timeOfDay: TimeOfDay;
+  characterState: CharacterState;
 }
 
-export function Scene({ timeOfDay }: SceneProps) {
+export function Scene({ timeOfDay, characterState }: SceneProps) {
   const cameraMode = useRoomStore((s) => s.cameraMode);
 
   return (
@@ -371,7 +372,7 @@ export function Scene({ timeOfDay }: SceneProps) {
       <AtmosphereLights timeOfDay={timeOfDay} />
       <CameraRig cameraMode={cameraMode} />
       <Room timeOfDay={timeOfDay} />
-      <Character state="Sit_Focus" />
+      <Character state={characterState} />
     </Canvas>
   );
 }

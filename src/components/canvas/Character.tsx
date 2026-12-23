@@ -1,7 +1,10 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { CharacterState } from '../../types/loftin.ts';
+
+const CHAIR_POSITION: readonly [number, number, number] = [-0.25, 0, -1.25];
+const STAND_POSITION: readonly [number, number, number] = [-0.25, 0, -0.75];
 
 interface CharacterProps {
   state?: CharacterState;
@@ -9,18 +12,21 @@ interface CharacterProps {
 }
 
 export function Character({
-  state = 'Sit_Focus',
-  position = [-0.25, 0, -1.25],
+  state = 'Idle_Stand',
+  position,
 }: CharacterProps) {
   const rootRef = useRef<THREE.Group>(null);
   const torsoRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
   const rightArmRef = useRef<THREE.Group>(null);
   const leftArmRef = useRef<THREE.Group>(null);
+  const targetPosRef = useRef(new THREE.Vector3());
 
   const isSeated = state === 'Sit_Focus' || state === 'Sit_Break';
+  const initialPos = position ?? (isSeated ? CHAIR_POSITION : STAND_POSITION);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.1);
     const t = clock.elapsedTime;
     const breath = Math.sin(t * 1.5) * 0.008;
 
@@ -87,13 +93,21 @@ export function Character({
     }
 
     if (rootRef.current) {
-      rootRef.current.position.y =
-        state === 'Celebrate' ? position[1] + Math.abs(Math.sin(t * 5.5)) * 0.08 : position[1];
+      const target = position ?? (isSeated || state === 'Walk' ? CHAIR_POSITION : STAND_POSITION);
+      const bounce =
+        state === 'Celebrate'
+          ? Math.abs(Math.sin(t * 5.5)) * 0.08
+          : state === 'Walk'
+            ? Math.abs(Math.sin(t * 7.5)) * 0.025
+            : 0;
+      targetPosRef.current.set(target[0], target[1] + bounce, target[2]);
+      const moveAlpha = 1 - Math.exp(-dt * (state === 'Walk' ? 6.5 : 10));
+      rootRef.current.position.lerp(targetPosRef.current, moveAlpha);
     }
   });
 
   return (
-    <group ref={rootRef} name="character-avatar" position={position}>
+    <group ref={rootRef} name="character-avatar" position={[initialPos[0], initialPos[1], initialPos[2]]}>
       {/* Lower body: seated on chair (y = 0.44) or standing on floor (y = 0) */}
       {isSeated ? (
         <group name="legs-seated">
