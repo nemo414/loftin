@@ -374,19 +374,32 @@ export function Room({
               <meshStandardMaterial color="#5A4638" roughness={0.85} />
             </mesh>
             {[
-              [0.06, -0.08, 0.04],
-              [0.09, -0.18, 0.06],
-              [0.07, -0.29, 0.02],
-              [0.1, -0.4, 0.05],
-              [0.06, -0.52, 0.01],
-              [0.08, -0.14, -0.06],
-              [0.09, -0.28, -0.08],
-              [0.07, -0.44, -0.05],
-              [0.08, -0.58, -0.03],
-            ].map(([x, y, z], idx) => (
-              <mesh key={idx} position={[x, y, z]} castShadow>
-                <dodecahedronGeometry args={[0.048 + (idx % 2) * 0.012, 0]} />
-                <meshStandardMaterial color={idx % 2 === 0 ? '#3D5C38' : '#52744B'} roughness={0.85} />
+              [0.06, -0.07, 0.04, 0.4, 0.2],
+              [0.09, -0.16, 0.07, -0.3, 0.5],
+              [0.07, -0.25, 0.02, 0.2, -0.4],
+              [0.1, -0.35, 0.05, -0.2, 0.3],
+              [0.06, -0.46, 0.01, 0.35, -0.2],
+              [0.08, -0.12, -0.06, -0.25, -0.5],
+              [0.09, -0.24, -0.08, 0.3, 0.4],
+              [0.07, -0.38, -0.05, -0.35, 0.2],
+              [0.08, -0.51, -0.03, 0.2, -0.3],
+              [0.05, -0.2, 0.0, 0.1, 0.1],
+              [0.06, -0.32, -0.01, -0.15, -0.25],
+            ].map(([x, y, z, rx, rz], idx) => (
+              <mesh
+                key={idx}
+                position={[x, y, z]}
+                rotation={[rx, idx * 0.7, rz]}
+                scale={[1.0, 0.38, 1.35]}
+                castShadow
+              >
+                <sphereGeometry args={[0.042 + (idx % 3) * 0.008, 12, 10]} />
+                <meshStandardMaterial
+                  color={idx % 3 === 0 ? '#3E5E3A' : idx % 3 === 1 ? '#52754C' : '#64895D'}
+                  roughness={0.78}
+                  metalness={0.02}
+                  flatShading={false}
+                />
               </mesh>
             ))}
           </group>
@@ -395,13 +408,24 @@ export function Room({
         {/* Lower shelf plant & stacked books */}
         <group position={[-1.82, 1.5, -0.04]}>
           <mesh position={[0.02, 0.045, -0.32]} castShadow>
-            <cylinderGeometry args={[0.055, 0.042, 0.08, 14]} />
+            <cylinderGeometry args={[0.055, 0.042, 0.08, 16]} />
             <meshStandardMaterial color="#C87856" roughness={0.82} />
           </mesh>
-          <mesh position={[0.02, 0.11, -0.32]} castShadow>
-            <dodecahedronGeometry args={[0.075, 0]} />
-            <meshStandardMaterial color="#5E8257" roughness={0.85} />
-          </mesh>
+          {[0, 1, 2, 3, 4].map((idx) => {
+            const a = (idx / 5) * Math.PI * 2;
+            return (
+              <mesh
+                key={idx}
+                position={[0.02 + Math.cos(a) * 0.032, 0.105, -0.32 + Math.sin(a) * 0.032]}
+                rotation={[Math.sin(a) * 0.55, a, -Math.cos(a) * 0.55]}
+                scale={[0.8, 0.35, 1.4]}
+                castShadow
+              >
+                <sphereGeometry args={[0.042, 12, 10]} />
+                <meshStandardMaterial color={idx % 2 === 0 ? '#55784E' : '#6B8F63'} roughness={0.78} />
+              </mesh>
+            );
+          })}
           <mesh position={[0.02, 0.025, 0.16]} castShadow>
             <boxGeometry args={[0.17, 0.042, 0.24]} />
             <meshStandardMaterial color="#E6DDD0" roughness={0.85} />
@@ -522,13 +546,24 @@ export function Room({
           </RoundedBox>
           <group position={[-0.08, 0.72, -0.74]}>
             <mesh position={[0, 0.048, 0]} castShadow>
-              <cylinderGeometry args={[0.056, 0.046, 0.095, 14]} />
+              <cylinderGeometry args={[0.056, 0.046, 0.095, 16]} />
               <meshStandardMaterial color="#B96543" roughness={0.82} />
             </mesh>
-            <mesh position={[0, 0.12, 0]} castShadow>
-              <dodecahedronGeometry args={[0.072, 0]} />
-              <meshStandardMaterial color="#4D6E48" roughness={0.82} />
-            </mesh>
+            {[0, 1, 2, 3, 4, 5].map((idx) => {
+              const a = (idx / 6) * Math.PI * 2;
+              return (
+                <mesh
+                  key={idx}
+                  position={[Math.cos(a) * 0.036, 0.115 + (idx % 2) * 0.012, Math.sin(a) * 0.036]}
+                  rotation={[Math.sin(a) * 0.55, a, -Math.cos(a) * 0.55]}
+                  scale={[0.85, 0.32, 1.45]}
+                  castShadow
+                >
+                  <sphereGeometry args={[0.042, 12, 10]} />
+                  <meshStandardMaterial color={idx % 2 === 0 ? '#4B6E46' : '#62885B'} roughness={0.78} />
+                </mesh>
+              );
+            })}
           </group>
           <mesh position={[0.14, 0.765, -0.88]} castShadow>
             <cylinderGeometry args={[0.034, 0.032, 0.085, 14]} />

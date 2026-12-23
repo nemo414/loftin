@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
@@ -557,6 +558,32 @@ export function Scene({
         }}
       >
         <FrameLoopController targetFps={targetFps} />
+        {/* Offline procedural studio Environment for soft realistic material reflections */}
+        <Environment resolution={256} frames={1}>
+          <Lightformer
+            form="rect"
+            intensity={timeOfDay === 'night' ? 0.6 : 1.6}
+            color={timeOfDay === 'night' ? '#8CA8DE' : '#FFF1D6'}
+            position={[0.4, 2.2, -5]}
+            scale={[5, 3, 1]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={timeOfDay === 'night' ? 1.4 : 0.9}
+            color="#FFC87A"
+            position={[-4, 1.8, 0]}
+            rotation={[0, Math.PI / 2, 0]}
+            scale={[4, 2.5, 1]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={timeOfDay === 'night' ? 0.4 : 0.8}
+            color="#F5EDE0"
+            position={[0, 6, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={6}
+          />
+        </Environment>
         <SkyBackdrop timeOfDay={timeOfDay} />
         <WeatherEffects weather={activeWeather} />
         <AtmosphereLights timeOfDay={timeOfDay} batterySaver={batterySaver} />
@@ -570,6 +597,15 @@ export function Scene({
           onPlaceOnCell={onPlaceOnCell}
           onPlaceOnSlot={onPlaceOnSlot}
           onSelectInstance={onSelectInstance}
+        />
+        <ContactShadows
+          position={[0, 0.003, 0]}
+          opacity={0.28}
+          scale={5.2}
+          blur={2.2}
+          far={2.2}
+          frames={1}
+          resolution={256}
         />
         <Character state={characterState} />
         <Pet petId={activePetId} mood={petMood} />

@@ -27,9 +27,9 @@ const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
     parallaxStrength: 0,
   },
   lockin: {
-    position: [0.42, 1.48, 0.65],
-    target: [-1.55, 1.06, -0.25],
-    fov: 40,
+    position: [0.64, 1.52, 0.82],
+    target: [-1.48, 1.02, -0.28],
+    fov: 42,
     maxNarrowScale: 1.32,
     parallaxStrength: 0.05,
   },
