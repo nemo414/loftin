@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { ERGONOMIC_CHAIR_ID, getCatalogItem } from '../data/catalog.ts';
 import type { CameraMode, TimeOfDay, UserStore } from '../types/loftin.ts';
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
 
@@ -22,9 +23,19 @@ export const useUserStore = create<UserStore>()(
       },
 
       buyItem(itemId: string) {
-        if (get().ownedItemIds.includes(itemId)) return false;
-        // Catalog price lookup and purchase flow are wired in Phase 3 (src/data/catalog.ts).
-        return false;
+        const state = get();
+        const catalogItem = getCatalogItem(itemId);
+        if (!catalogItem) return false;
+        if (state.ownedItemIds.includes(itemId)) return false;
+        if (state.coins < catalogItem.price) return false;
+
+        set({
+          coins: state.coins - catalogItem.price,
+          ownedItemIds: [...state.ownedItemIds, itemId],
+          equippedChairId:
+            itemId === ERGONOMIC_CHAIR_ID ? ERGONOMIC_CHAIR_ID : state.equippedChairId,
+        });
+        return true;
       },
 
       setAtmosphereLock(time: TimeOfDay | null) {
