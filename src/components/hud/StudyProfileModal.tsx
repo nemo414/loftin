@@ -37,6 +37,9 @@ export function StudyProfileModal({
       role="dialog"
       aria-modal="true"
       aria-label="Study Profile analytics"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
     >
       <div className={`animate-loftin-in max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5 ${glassClass}`}>
