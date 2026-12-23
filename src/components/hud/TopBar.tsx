@@ -51,6 +51,8 @@ interface TopBarProps {
   isTasksOpen: boolean;
   onToggleTasks: () => void;
   onOpenProfile: () => void;
+  onOpenShop: () => void;
+  onToggleEditMode: () => void;
 }
 
 export function TopBar({
@@ -58,6 +60,8 @@ export function TopBar({
   isTasksOpen,
   onToggleTasks,
   onOpenProfile,
+  onOpenShop,
+  onToggleEditMode,
 }: TopBarProps) {
   const coins = useUserStore((s) => s.coins);
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
@@ -65,6 +69,7 @@ export function TopBar({
   const setFocusCamera = useUserStore((s) => s.setFocusCamera);
 
   const cameraMode = useRoomStore((s) => s.cameraMode);
+  const isEditMode = useRoomStore((s) => s.isEditMode);
   const setCameraMode = useRoomStore((s) => s.setCameraMode);
 
   const isLockingIn = useSessionStore(selectIsLockingIn);
@@ -245,6 +250,34 @@ export function TopBar({
                   <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Study Profile</span>
                 </button>
+                {!isLockingIn && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenShop();
+                        setIsCompactMenuOpen(false);
+                      }}
+                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Shop</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onToggleEditMode();
+                        setIsCompactMenuOpen(false);
+                      }}
+                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                        isEditMode ? 'bg-accent-primary text-white' : hoverItemClass
+                      }`}
+                    >
+                      <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isEditMode ? 'Done Editing' : 'Edit Room'}</span>
+                    </button>
+                  </>
+                )}
               </div>
 
               <div className={`my-2 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
@@ -337,22 +370,25 @@ export function TopBar({
           <>
             <button
               type="button"
-              disabled
-              title="Room Shop arrives in Phase 3"
-              className={`flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full px-3 text-xs font-medium opacity-55 ${glassClass}`}
+              onClick={onOpenShop}
+              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
             >
-              <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+              <ShoppingBag className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
               <span className="hidden lg:inline">Shop</span>
             </button>
 
             <button
               type="button"
-              disabled
-              title="Edit Room arrives in Phase 3"
-              className={`flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full px-3 text-xs font-medium opacity-55 ${glassClass}`}
+              onClick={onToggleEditMode}
+              aria-pressed={isEditMode}
+              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
+                isEditMode
+                  ? 'bg-accent-primary text-white shadow-sm'
+                  : glassClass
+              }`}
             >
               <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden lg:inline">Edit</span>
+              <span className="hidden lg:inline">{isEditMode ? 'Done' : 'Edit'}</span>
             </button>
           </>
         )}
