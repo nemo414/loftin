@@ -14,6 +14,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -49,7 +50,10 @@ const TIME_ICONS: Record<TimeOfDay, typeof Sun> = {
 interface TopBarProps {
   timeOfDay: TimeOfDay;
   isTasksOpen: boolean;
+  isSoundOpen: boolean;
+  hasActiveSound: boolean;
   onToggleTasks: () => void;
+  onToggleSound: () => void;
   onOpenProfile: () => void;
   onOpenShop: () => void;
   onToggleEditMode: () => void;
@@ -58,7 +62,10 @@ interface TopBarProps {
 export function TopBar({
   timeOfDay,
   isTasksOpen,
+  isSoundOpen,
+  hasActiveSound,
   onToggleTasks,
+  onToggleSound,
   onOpenProfile,
   onOpenShop,
   onToggleEditMode,
@@ -119,7 +126,7 @@ export function TopBar({
   const ActiveTimeIcon = atmosphereLock ? TIME_ICONS[atmosphereLock] : TIME_ICONS[timeOfDay];
   const atmosphereLabel = atmosphereLock
     ? TIME_OF_DAY_PRESETS[atmosphereLock].label
-    : 'Auto';
+    : `Auto · ${TIME_OF_DAY_PRESETS[timeOfDay].label}`;
 
   const handleCameraSelect = (mode: CameraMode) => {
     setCameraMode(mode);
@@ -242,6 +249,22 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={() => {
+                    onToggleSound();
+                    setIsCompactMenuOpen(false);
+                  }}
+                  className={`flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Sound & Battery</span>
+                  </span>
+                  {hasActiveSound && (
+                    <span className="h-2 w-2 rounded-full bg-accent-secondary" aria-hidden="true" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     onOpenProfile();
                     setIsCompactMenuOpen(false);
                   }}
@@ -353,6 +376,27 @@ export function TopBar({
             >
               {pendingTaskCount}
             </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleSound}
+          aria-pressed={isSoundOpen}
+          aria-label="Ambient sound mixer and battery saver"
+          className={`relative flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
+            isSoundOpen
+              ? 'bg-accent-primary text-white shadow-sm'
+              : glassClass
+          }`}
+        >
+          <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden xl:inline">Sound</span>
+          {hasActiveSound && !isSoundOpen && (
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-accent-secondary"
+              aria-hidden="true"
+            />
           )}
         </button>
 

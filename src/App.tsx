@@ -3,6 +3,7 @@ import { Check, Move, RotateCw, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Scene } from './components/canvas/Scene.tsx';
 import { ReflectionModal } from './components/hud/ReflectionModal.tsx';
 import { ShopModal } from './components/hud/ShopModal.tsx';
+import { SoundMixer } from './components/hud/SoundMixer.tsx';
 import { StudyProfileModal } from './components/hud/StudyProfileModal.tsx';
 import { TaskDrawer } from './components/hud/TaskDrawer.tsx';
 import { TimerWidget } from './components/hud/TimerWidget.tsx';
@@ -51,6 +52,8 @@ export function App() {
     getTimeOfDayFromDate(),
   );
   const [isTasksOpen, setIsTasksOpen] = useState(false);
+  const [isSoundOpen, setIsSoundOpen] = useState(false);
+  const [hasActiveSound, setHasActiveSound] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
@@ -329,7 +332,16 @@ export function App() {
       <TopBar
         timeOfDay={timeOfDay}
         isTasksOpen={isTasksOpen}
-        onToggleTasks={() => setIsTasksOpen((open) => !open)}
+        isSoundOpen={isSoundOpen}
+        hasActiveSound={hasActiveSound}
+        onToggleTasks={() => {
+          setIsSoundOpen(false);
+          setIsTasksOpen((open) => !open);
+        }}
+        onToggleSound={() => {
+          setIsTasksOpen(false);
+          setIsSoundOpen((open) => !open);
+        }}
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
         onToggleEditMode={handleToggleEditMode}
@@ -339,6 +351,13 @@ export function App() {
         isOpen={isTasksOpen}
         onClose={() => setIsTasksOpen(false)}
         timeOfDay={timeOfDay}
+      />
+
+      <SoundMixer
+        isOpen={isSoundOpen}
+        onClose={() => setIsSoundOpen(false)}
+        timeOfDay={timeOfDay}
+        onActiveChange={setHasActiveSound}
       />
 
       {!isEditMode ? (
