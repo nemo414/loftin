@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Phase 3 — Grid Placement, Shop & 15-Item Catalog (Complete — Awaiting Review)
-- **Last Verified Build:** 2026-12-23 — `npx tsc -b` (0 errors), `npx vitest run` (13/13 passed), `npm run build` (clean)
+- **Active Phase:** Phase 4 — Performance Optimization & Ambient Sound (Complete — MVP Ready for Review)
+- **Last Verified Build:** 2026-12-23 — `npx tsc -b` (0 errors), `npx vitest run` (13/13 passed), `npm run build` (clean, 0 warnings, `three-vendor` chunk split)
 
 ---
 
@@ -32,14 +32,16 @@
 - [x] Verify persistence across reload & build
 
 ### Phase 4: Performance Optimization & Ambient Sound
-- [ ] Implement Adaptive FPS & Page Visibility API auto-pause
-- [ ] Build `SoundMixer.tsx` (Web Audio API procedural ambient sounds)
-- [ ] Add atmosphere lock selector & final UI polish
-- [ ] Final `npx tsc -b`, `npx vitest run` & `npm run build` check
+- [x] Implement Adaptive FPS & Page Visibility API auto-pause
+- [x] Build `SoundMixer.tsx` (Web Audio API procedural ambient sounds)
+- [x] Add atmosphere lock selector & final UI polish
+- [x] Final `npx tsc -b`, `npx vitest run` & `npm run build` check
 
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-23:* Completed Phase 4 (MVP complete) on branch `feat/phase-4-perf-audio` with atomic Conventional Commits. Added `FrameLoopController` in `Scene.tsx` (`frameloop="demand"` at 60 FPS Idle/Edit, 28 FPS Lock In/Battery Saver, auto-paused on `visibilityState === 'hidden'`), procedural Web Audio API `SoundMixer.tsx` (Rain, Brown Noise, White Noise + Battery Saver toggle), subtle modal/drawer entrance transitions, refined `Auto · <Time>` atmosphere selector, and Vite 8 Rolldown `three-vendor` chunk splitting (`index` 331 kB / `three-vendor` 928 kB, 0 build warnings).
+- *2026-12-23:* **Next Step:** Final review on `http://localhost:5173/`, then merge feature branches into `main` or begin post-MVP features (weather, pixel mode, pets, Tauri/Electron packaging).
 - *2026-12-23:* Completed Phase 3 on branch `feat/phase-3-shop-grid` with atomic Conventional Commits. Added 15-item `catalog.ts`, `gridUtils.ts` (8x8 bounds, 90/270 footprint swap, surface/wall slot snapping, No-Block Zone `(3,2)` & default desk/chair reservation), Vitest suite `gridUtils.test.ts` (`13/13` total passing), procedural meshes for all 15 items in `FurnitureItem.tsx`, automatic Ergonomic Chair swap via `equippedChairId`, `ShopModal.tsx`, and interactive `topdown` Edit Room mode (hover preview, click-to-place, move, remove, `R` key rotate).
 - *2026-12-23:* **Next Step:** User review of Phase 3 on local dev server (`http://localhost:5173/`), then start Phase 4 (Adaptive FPS, Page Visibility API pause, Web Audio API `SoundMixer.tsx`, Battery Saver toggle, `three` vendor chunk split, and final polish).
 - *2026-12-23:* Completed Phase 2 on branch `feat/phase-2-study-engine` with atomic Conventional Commits. Implemented `coinCalculator.ts`, `studyAnalytics.ts`, `useSessionStore.ts` (persisted active session restored from `Date.now()`), `TimerWidget.tsx` (Pomodoro 25/5 & 50/10, Flowtime count-up + 20% break, Feynman, Active Recall with auto-opening 5m Blurting Pad), `TaskDrawer.tsx`, `ReflectionModal.tsx`, `StudyProfileModal.tsx`, Focus Lock enforcement in `TopBar.tsx`, and `Character` state machine (`Idle_Stand` -> `Walk` -> `Sit_Focus` -> `Sit_Break` -> `Celebrate`) + camera auto-switching in `App.tsx`. Added Vitest unit tests (`7/7` passing).
