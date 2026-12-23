@@ -1,7 +1,18 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { ERGONOMIC_CHAIR_ID, getCatalogItem } from '../data/catalog.ts';
-import type { CameraMode, TimeOfDay, UserStore } from '../types/loftin.ts';
+import {
+  ERGONOMIC_CHAIR_ID,
+  PIXEL_MODE_ITEM_ID,
+  getCatalogItem,
+  getCosmeticItem,
+} from '../data/catalog.ts';
+import type {
+  CameraMode,
+  RenderStyle,
+  TimeOfDay,
+  UserStore,
+  WeatherType,
+} from '../types/loftin.ts';
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
 
 export const useUserStore = create<UserStore>()(
@@ -14,6 +25,8 @@ export const useUserStore = create<UserStore>()(
       focusCamera: 'lockin',
       batterySaver: false,
       renderStyle: 'flat3d',
+      activeWeather: null,
+      activePetId: null,
 
       addCoins(amount: number) {
         if (!Number.isFinite(amount) || amount === 0) return;
@@ -24,16 +37,28 @@ export const useUserStore = create<UserStore>()(
 
       buyItem(itemId: string) {
         const state = get();
-        const catalogItem = getCatalogItem(itemId);
-        if (!catalogItem) return false;
         if (state.ownedItemIds.includes(itemId)) return false;
-        if (state.coins < catalogItem.price) return false;
+
+        const catalogItem = getCatalogItem(itemId);
+        const cosmeticItem = getCosmeticItem(itemId);
+        const price = catalogItem?.price ?? cosmeticItem?.price;
+        if (price === undefined || state.coins < price) return false;
+
+        const nextOwned = [...state.ownedItemIds, itemId];
 
         set({
-          coins: state.coins - catalogItem.price,
-          ownedItemIds: [...state.ownedItemIds, itemId],
+          coins: state.coins - price,
+          ownedItemIds: nextOwned,
           equippedChairId:
             itemId === ERGONOMIC_CHAIR_ID ? ERGONOMIC_CHAIR_ID : state.equippedChairId,
+          activeWeather:
+            cosmeticItem?.category === 'weather' && cosmeticItem.weatherType
+              ? cosmeticItem.weatherType
+              : state.activeWeather,
+          activePetId:
+            cosmeticItem?.category === 'pet' ? cosmeticItem.id : state.activePetId,
+          renderStyle:
+            itemId === PIXEL_MODE_ITEM_ID ? 'pixel' : state.renderStyle,
         });
         return true;
       },
@@ -49,6 +74,32 @@ export const useUserStore = create<UserStore>()(
       toggleBatterySaver() {
         set((state) => ({ batterySaver: !state.batterySaver }));
       },
+
+      setRenderStyle(style: RenderStyle) {
+        if (style === 'pixel' && !get().ownedItemIds.includes(PIXEL_MODE_ITEM_ID)) {
+          return;
+        }
+        set({ renderStyle: style });
+      },
+
+      setActiveWeather(weather: WeatherType | null) {
+        if (weather === null) {
+          set({ activeWeather: null });
+          return;
+        }
+        const weatherItemId = `weather_${weather}`;
+        if (!get().ownedItemIds.includes(weatherItemId)) return;
+        set({ activeWeather: weather });
+      },
+
+      setActivePetId(petId: string | null) {
+        if (petId === null) {
+          set({ activePetId: null });
+          return;
+        }
+        if (!get().ownedItemIds.includes(petId)) return;
+        set({ activePetId: petId });
+      },
     }),
     {
       name: STORAGE_KEYS.USER,
@@ -61,6 +112,8 @@ export const useUserStore = create<UserStore>()(
         focusCamera: state.focusCamera,
         batterySaver: state.batterySaver,
         renderStyle: state.renderStyle,
+        activeWeather: state.activeWeather,
+        activePetId: state.activePetId,
       }),
     },
   ),

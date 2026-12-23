@@ -1,6 +1,7 @@
-import type { CatalogItem } from '../types/loftin.ts';
+import type { CatalogItem, CosmeticItem } from '../types/loftin.ts';
 
 export const ERGONOMIC_CHAIR_ID = 'furn_chair_ergo';
+export const PIXEL_MODE_ITEM_ID = 'style_pixel';
 
 export const CATALOG: readonly CatalogItem[] = [
   {
@@ -131,4 +132,66 @@ export const CATALOG_BY_ID: Record<string, CatalogItem> = Object.fromEntries(
 
 export function getCatalogItem(itemId: string): CatalogItem | undefined {
   return CATALOG_BY_ID[itemId];
+}
+
+export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
+  {
+    id: 'weather_rain',
+    name: 'Window Rain',
+    category: 'weather',
+    description: 'Soft rain outside the window & sky',
+    price: 80,
+    color: '#7FA2C4',
+    weatherType: 'rain',
+  },
+  {
+    id: 'weather_snow',
+    name: 'Cozy Snowfall',
+    category: 'weather',
+    description: 'Drifting winter snow outside the room',
+    price: 120,
+    color: '#DCE7F3',
+    weatherType: 'snow',
+  },
+  {
+    id: 'weather_petals',
+    name: 'Sakura Breeze',
+    category: 'weather',
+    description: 'Warm drifting blossom petals in the sky',
+    price: 140,
+    color: '#E8A7B5',
+    weatherType: 'petals',
+  },
+  {
+    id: 'pet_cat',
+    name: 'Mochi the Cat',
+    category: 'pet',
+    description: 'Naps during focus, wakes on break, celebrates with you',
+    price: 250,
+    color: '#E5B583',
+  },
+  {
+    id: 'pet_shiba',
+    name: 'Kuro the Shiba',
+    category: 'pet',
+    description: 'Loyal study pup who rests beside your desk',
+    price: 280,
+    color: '#C9824B',
+  },
+  {
+    id: PIXEL_MODE_ITEM_ID,
+    name: 'Pixel Mode',
+    category: 'render_style',
+    description: 'Crisp retro low-res 3D render with sharp HUD',
+    price: 160,
+    color: '#7A9A7E',
+  },
+] as const;
+
+export const COSMETIC_BY_ID: Record<string, CosmeticItem> = Object.fromEntries(
+  COSMETIC_CATALOG.map((item) => [item.id, item]),
+);
+
+export function getCosmeticItem(itemId: string): CosmeticItem | undefined {
+  return COSMETIC_BY_ID[itemId];
 }

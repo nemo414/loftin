@@ -6,6 +6,18 @@ export type RotationDeg = 0 | 90 | 180 | 270;
 export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
 export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
 export type RenderStyle = 'flat3d' | 'pixel';
+export type WeatherType = 'rain' | 'snow' | 'petals';
+export type CosmeticCategory = 'weather' | 'pet' | 'render_style';
+
+export interface CosmeticItem {
+  id: string;
+  name: string;
+  category: CosmeticCategory;
+  description: string;
+  price: number;
+  color: string;
+  weatherType?: WeatherType;
+}
 
 export interface CatalogItem {
   id: string;
@@ -62,12 +74,17 @@ export interface UserStore {
   atmosphereLock: TimeOfDay | null; // null = follow device clock
   focusCamera: CameraMode; // default 'lockin'
   batterySaver: boolean;
-  renderStyle: RenderStyle; // MVP ships 'flat3d' only
+  renderStyle: RenderStyle;
+  activeWeather: WeatherType | null;
+  activePetId: string | null;
   addCoins(amount: number): void;
   buyItem(itemId: string): boolean; // false if owned or too poor
   setAtmosphereLock(time: TimeOfDay | null): void;
   setFocusCamera(mode: CameraMode): void;
   toggleBatterySaver(): void;
+  setRenderStyle(style: RenderStyle): void;
+  setActiveWeather(weather: WeatherType | null): void;
+  setActivePetId(petId: string | null): void;
 }
 
 export interface RoomStore {
