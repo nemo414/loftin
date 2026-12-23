@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  BarChart3,
   Box,
   Clock,
   Coins,
   Grid2x2,
   LampDesk,
+  ListTodo,
   Menu,
   Moon,
+  PencilRuler,
+  ShoppingBag,
   Sun,
   Sunrise,
   Sunset,
@@ -18,6 +22,10 @@ import {
   isDarkAtmosphere,
 } from '../../lib/timeOfDay.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
+import {
+  selectIsLockingIn,
+  useSessionStore,
+} from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { CameraMode, TimeOfDay } from '../../types/loftin.ts';
 
@@ -40,14 +48,29 @@ const TIME_ICONS: Record<TimeOfDay, typeof Sun> = {
 
 interface TopBarProps {
   timeOfDay: TimeOfDay;
+  isTasksOpen: boolean;
+  onToggleTasks: () => void;
+  onOpenProfile: () => void;
 }
 
-export function TopBar({ timeOfDay }: TopBarProps) {
+export function TopBar({
+  timeOfDay,
+  isTasksOpen,
+  onToggleTasks,
+  onOpenProfile,
+}: TopBarProps) {
   const coins = useUserStore((s) => s.coins);
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
   const setAtmosphereLock = useUserStore((s) => s.setAtmosphereLock);
+  const setFocusCamera = useUserStore((s) => s.setFocusCamera);
+
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const setCameraMode = useRoomStore((s) => s.setCameraMode);
+
+  const isLockingIn = useSessionStore(selectIsLockingIn);
+  const pendingTaskCount = useSessionStore(
+    (s) => s.tasks.filter((t) => !t.isCompleted).length,
+  );
 
   const [isAtmosphereOpen, setIsAtmosphereOpen] = useState(false);
   const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(false);
@@ -93,6 +116,13 @@ export function TopBar({ timeOfDay }: TopBarProps) {
     ? TIME_OF_DAY_PRESETS[atmosphereLock].label
     : 'Auto';
 
+  const handleCameraSelect = (mode: CameraMode) => {
+    setCameraMode(mode);
+    if (isLockingIn) {
+      setFocusCamera(mode);
+    }
+  };
+
   const selectAtmosphere = (value: TimeOfDay | null) => {
     setAtmosphereLock(value);
     setIsAtmosphereOpen(false);
@@ -121,7 +151,7 @@ export function TopBar({ timeOfDay }: TopBarProps) {
               <button
                 key={mode}
                 type="button"
-                onClick={() => setCameraMode(mode)}
+                onClick={() => handleCameraSelect(mode)}
                 aria-pressed={isActive}
                 className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
                   isActive
@@ -142,7 +172,7 @@ export function TopBar({ timeOfDay }: TopBarProps) {
             type="button"
             onClick={() => setIsCompactMenuOpen((open) => !open)}
             aria-expanded={isCompactMenuOpen}
-            aria-label="Open view and atmosphere menu"
+            aria-label="Open menu"
             className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors ${glassClass}`}
           >
             {isCompactMenuOpen ? (
@@ -153,9 +183,7 @@ export function TopBar({ timeOfDay }: TopBarProps) {
           </button>
 
           {isCompactMenuOpen && (
-            <div
-              className={`absolute left-0 top-11 w-56 rounded-2xl p-2 ${glassClass}`}
-            >
+            <div className={`absolute left-0 top-11 w-56 rounded-2xl p-2 ${glassClass}`}>
               <p className={`px-2 pb-1.5 pt-0.5 text-[11px] font-semibold uppercase tracking-wide ${mutedTextClass}`}>
                 Camera
               </p>
@@ -167,14 +195,12 @@ export function TopBar({ timeOfDay }: TopBarProps) {
                       key={mode}
                       type="button"
                       onClick={() => {
-                        setCameraMode(mode);
+                        handleCameraSelect(mode);
                         setIsCompactMenuOpen(false);
                       }}
                       aria-pressed={isActive}
                       className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                        isActive
-                          ? 'bg-accent-primary text-white'
-                          : hoverItemClass
+                        isActive ? 'bg-accent-primary text-white' : hoverItemClass
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -182,6 +208,43 @@ export function TopBar({ timeOfDay }: TopBarProps) {
                     </button>
                   );
                 })}
+              </div>
+
+              <div className={`my-2 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
+
+              <p className={`px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedTextClass}`}>
+                Study Tools
+              </p>
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleTasks();
+                    setIsCompactMenuOpen(false);
+                  }}
+                  className={`flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
+                >
+                  <span className="flex items-center gap-2">
+                    <ListTodo className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Tasks</span>
+                  </span>
+                  {pendingTaskCount > 0 && (
+                    <span className="rounded-full bg-accent-secondary/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-secondary">
+                      {pendingTaskCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenProfile();
+                    setIsCompactMenuOpen(false);
+                  }}
+                  className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
+                >
+                  <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Study Profile</span>
+                </button>
               </div>
 
               <div className={`my-2 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
@@ -219,9 +282,7 @@ export function TopBar({ timeOfDay }: TopBarProps) {
                       }}
                       aria-pressed={isActive}
                       className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-                        isActive
-                          ? 'bg-accent-primary text-white'
-                          : hoverItemClass
+                        isActive ? 'bg-accent-primary text-white' : hoverItemClass
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,62 +296,121 @@ export function TopBar({ timeOfDay }: TopBarProps) {
         </div>
       </div>
 
-      {/* Top-Right: Desktop Atmosphere Lock Selector (>= 600px) */}
-      <div ref={atmosphereRef} className="pointer-events-auto relative hidden min-[600px]:block">
+      {/* Top-Right: Desktop Study Controls, Focus-Locked Room Tools & Atmosphere (>= 600px) */}
+      <div className="pointer-events-auto hidden items-center gap-2 min-[600px]:flex">
         <button
           type="button"
-          onClick={() => setIsAtmosphereOpen((open) => !open)}
-          aria-expanded={isAtmosphereOpen}
-          aria-label="Atmosphere time of day"
-          className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
+          onClick={onToggleTasks}
+          aria-pressed={isTasksOpen}
+          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
+            isTasksOpen
+              ? 'bg-accent-primary text-white shadow-sm'
+              : glassClass
+          }`}
         >
-          <ActiveTimeIcon
-            className={`h-3.5 w-3.5 ${isDark ? 'text-[#FFD28E]' : 'text-accent-primary'}`}
-            aria-hidden="true"
-          />
-          <span>{atmosphereLabel}</span>
-        </button>
-
-        {isAtmosphereOpen && (
-          <div className={`absolute right-0 top-11 w-44 rounded-2xl p-1.5 ${glassClass}`}>
-            <button
-              type="button"
-              onClick={() => selectAtmosphere(null)}
-              aria-pressed={atmosphereLock === null}
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                atmosphereLock === null
-                  ? 'bg-accent-secondary text-white'
-                  : hoverItemClass
+          <ListTodo className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Tasks</span>
+          {pendingTaskCount > 0 && (
+            <span
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                isTasksOpen
+                  ? 'bg-white/20 text-white'
+                  : 'bg-accent-secondary/20 text-accent-secondary'
               }`}
             >
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Auto (Clock)</span>
+              {pendingTaskCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
+        >
+          <BarChart3 className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+          <span>Profile</span>
+        </button>
+
+        {/* Focus Lock: hidden whenever isLockingIn === true */}
+        {!isLockingIn && (
+          <>
+            <button
+              type="button"
+              disabled
+              title="Room Shop arrives in Phase 3"
+              className={`flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full px-3 text-xs font-medium opacity-55 ${glassClass}`}
+            >
+              <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden lg:inline">Shop</span>
             </button>
 
-            <div className={`my-1 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
-
-            {TIME_OF_DAY_OPTIONS.map((option) => {
-              const Icon = TIME_ICONS[option];
-              const isActive = atmosphereLock === option;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => selectAtmosphere(option)}
-                  aria-pressed={isActive}
-                  className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-accent-primary text-white'
-                      : hoverItemClass
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{TIME_OF_DAY_PRESETS[option].label}</span>
-                </button>
-              );
-            })}
-          </div>
+            <button
+              type="button"
+              disabled
+              title="Edit Room arrives in Phase 3"
+              className={`flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full px-3 text-xs font-medium opacity-55 ${glassClass}`}
+            >
+              <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden lg:inline">Edit</span>
+            </button>
+          </>
         )}
+
+        <div ref={atmosphereRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setIsAtmosphereOpen((open) => !open)}
+            aria-expanded={isAtmosphereOpen}
+            aria-label="Atmosphere time of day"
+            className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
+          >
+            <ActiveTimeIcon
+              className={`h-3.5 w-3.5 ${isDark ? 'text-[#FFD28E]' : 'text-accent-primary'}`}
+              aria-hidden="true"
+            />
+            <span>{atmosphereLabel}</span>
+          </button>
+
+          {isAtmosphereOpen && (
+            <div className={`absolute right-0 top-11 w-44 rounded-2xl p-1.5 ${glassClass}`}>
+              <button
+                type="button"
+                onClick={() => selectAtmosphere(null)}
+                aria-pressed={atmosphereLock === null}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                  atmosphereLock === null
+                    ? 'bg-accent-secondary text-white'
+                    : hoverItemClass
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Auto (Clock)</span>
+              </button>
+
+              <div className={`my-1 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
+
+              {TIME_OF_DAY_OPTIONS.map((option) => {
+                const Icon = TIME_ICONS[option];
+                const isActive = atmosphereLock === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => selectAtmosphere(option)}
+                    aria-pressed={isActive}
+                    className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                      isActive ? 'bg-accent-primary text-white' : hoverItemClass
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{TIME_OF_DAY_PRESETS[option].label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
