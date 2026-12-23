@@ -40,6 +40,7 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-23:* Completed cozy lofi diorama **Design Overhaul** on branch `feat/design-overhaul`: upgraded `Room.tsx` & `Character.tsx` with `@react-three/drei` `RoundedBox` & capsule silhouettes, added pleated window curtains, two-tone wainscoting + dado rail, upper-left floating wall shelf, window sill succulent, glowing open laptop, volumetric warm desk lamp light cone, angled window sunbeam, floating dust motes, 3-stop atmospheric sky shader + `hemisphereLight` bounce fill, closer hero diorama `CameraRig` with subtle pointer parallax, and 24-tick radial `TimerWidget` dial + frosted glass `TopBar`.
 - *2026-12-23:* Completed client-side **Post-MVP & UX Polish** on branch `feat/post-mvp-polish` with atomic Conventional Commits:
   - **Weather System:** `WeatherEffects.tsx` (InstancedMesh rain, snowfall, and sakura petals strictly outside the room & through the window) + matching procedural Web Audio weather channels (`snow` winter wind, `petals` sakura breeze) in `SoundMixer.tsx`.
   - **Pixel Mode:** Low-res 3D canvas (`dpr: 0.28`, `antialias: false`) with CSS nearest-neighbor upscaling (`image-rendering: pixelated`) while keeping React HUD razor-sharp; sold in Shop and toggleable in `ShopModal` & `SoundMixer`.
