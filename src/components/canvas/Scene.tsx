@@ -3,6 +3,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
+import {
+  selectIsLockingIn,
+  useSessionStore,
+} from '../../store/useSessionStore.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
 import type { CharacterState, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
 import { CameraRig } from './CameraRig.tsx';
 import { Character } from './Character.tsx';
@@ -353,6 +358,64 @@ function AtmosphereLights({ timeOfDay }: AtmosphereLightsProps) {
   );
 }
 
+interface FrameLoopControllerProps {
+  targetFps: number;
+}
+
+function FrameLoopController({ targetFps }: FrameLoopControllerProps) {
+  const invalidate = useThree((s) => s.invalidate);
+
+  useEffect(() => {
+    let rafId: number | null = null;
+    let lastFrameTime = 0;
+    const frameIntervalMs = 1000 / Math.max(1, targetFps);
+
+    const tick = (now: number) => {
+      if (document.visibilityState === 'hidden') {
+        rafId = null;
+        return;
+      }
+
+      if (now - lastFrameTime >= frameIntervalMs - 1) {
+        lastFrameTime = now;
+        invalidate();
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (document.visibilityState === 'hidden' || rafId !== null) return;
+      lastFrameTime = 0;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+
+    startLoop();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      stopLoop();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [invalidate, targetFps]);
+
+  return null;
+}
+
 interface SceneProps {
   timeOfDay: TimeOfDay;
   characterState: CharacterState;
@@ -377,14 +440,20 @@ export function Scene({
   onSelectInstance,
 }: SceneProps) {
   const cameraMode = useRoomStore((s) => s.cameraMode);
+  const isLockingIn = useSessionStore(selectIsLockingIn);
+  const batterySaver = useUserStore((s) => s.batterySaver);
+
+  const targetFps = batterySaver || isLockingIn ? 28 : 60;
 
   return (
     <Canvas
+      frameloop="demand"
       shadows
-      dpr={[1, 1.5]}
+      dpr={batterySaver ? [1, 1] : [1, 1.5]}
       camera={{ fov: 32, near: 0.1, far: 120, position: [5.8, 5.2, 5.8] }}
       gl={{ antialias: true }}
     >
+      <FrameLoopController targetFps={targetFps} />
       <SkyBackdrop timeOfDay={timeOfDay} />
       <AtmosphereLights timeOfDay={timeOfDay} />
       <CameraRig cameraMode={cameraMode} />
