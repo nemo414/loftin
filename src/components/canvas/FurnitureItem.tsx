@@ -1,5 +1,7 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import { getCatalogItem } from '../../data/catalog.ts';
+import { GlbModel } from './GlbModel.tsx';
 
 interface FurnitureItemProps {
   itemId: string;
@@ -456,13 +458,20 @@ export function FurnitureItem({
     onSelect();
   };
 
+  const catalogItem = getCatalogItem(itemId);
+  const procedural = <ProceduralMesh itemId={itemId} />;
+
   return (
     <group
       position={position}
       rotation={[0, rotationY, 0]}
       onClick={handleClick}
     >
-      <ProceduralMesh itemId={itemId} />
+      {catalogItem?.modelUrl ? (
+        <GlbModel url={catalogItem.modelUrl} fallback={procedural} />
+      ) : (
+        procedural
+      )}
       {isSelected && (
         <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.26, 0.32, 24]} />
