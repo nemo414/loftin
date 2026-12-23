@@ -8,26 +8,30 @@ interface CameraPreset {
   target: readonly [number, number, number];
   fov: number;
   maxNarrowScale: number;
+  parallaxStrength: number;
 }
 
 const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
   isometric: {
-    position: [5.8, 5.2, 5.8],
-    target: [0.0, 0.55, 0.0],
-    fov: 32,
-    maxNarrowScale: 1.65,
+    position: [5.15, 4.45, 5.15],
+    target: [-0.08, 0.72, -0.15],
+    fov: 31,
+    maxNarrowScale: 1.62,
+    parallaxStrength: 0.14,
   },
   topdown: {
-    position: [0.0, 8.6, 0.85],
+    position: [0.0, 8.2, 0.65],
     target: [0.0, 0.0, 0.0],
-    fov: 35,
+    fov: 34,
     maxNarrowScale: 1.65,
+    parallaxStrength: 0,
   },
   lockin: {
-    position: [0.85, 1.55, 0.15],
-    target: [-0.1, 1.08, -1.85],
-    fov: 42,
-    maxNarrowScale: 1.35,
+    position: [0.72, 1.44, -0.04],
+    target: [-0.14, 1.04, -1.9],
+    fov: 40,
+    maxNarrowScale: 1.32,
+    parallaxStrength: 0.05,
   },
 };
 
@@ -35,6 +39,8 @@ function computeDesiredCamera(
   preset: CameraPreset,
   width: number,
   height: number,
+  pointerX: number,
+  pointerY: number,
   outPosition: THREE.Vector3,
   outTarget: THREE.Vector3,
   scratchOffset: THREE.Vector3,
@@ -53,6 +59,12 @@ function computeDesiredCamera(
   }
 
   outPosition.copy(outTarget).add(scratchOffset);
+
+  // Subtle organic pointer parallax for tactile diorama depth
+  if (preset.parallaxStrength > 0) {
+    outPosition.x += pointerX * preset.parallaxStrength;
+    outPosition.y += pointerY * preset.parallaxStrength * 0.65;
+  }
 }
 
 interface CameraRigProps {
@@ -60,7 +72,7 @@ interface CameraRigProps {
 }
 
 export function CameraRig({ cameraMode }: CameraRigProps) {
-  const { camera, size } = useThree();
+  const { camera, size, pointer } = useThree();
   const initializedRef = useRef(false);
 
   const desiredPositionRef = useRef(new THREE.Vector3());
@@ -77,6 +89,8 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
       preset,
       size.width,
       size.height,
+      0,
+      0,
       desiredPositionRef.current,
       desiredTargetRef.current,
       offsetRef.current,
@@ -94,13 +108,15 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1);
-    const t = 1 - Math.exp(-dt * 5.5);
+    const t = 1 - Math.exp(-dt * 5.2);
     const preset = CAMERA_PRESETS[cameraMode];
 
     computeDesiredCamera(
       preset,
       size.width,
       size.height,
+      pointer.x,
+      pointer.y,
       desiredPositionRef.current,
       desiredTargetRef.current,
       offsetRef.current,
