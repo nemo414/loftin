@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Move, RotateCw, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Check, Move, RotateCw, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
+import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
 import { ReflectionModal } from './components/hud/ReflectionModal.tsx';
 import { ShopModal } from './components/hud/ShopModal.tsx';
@@ -13,6 +14,7 @@ import {
   ERGONOMIC_CHAIR_ID,
   getCatalogItem,
 } from './data/catalog.ts';
+import { playCompletionChime } from './lib/soundEffects.ts';
 import { getTimeOfDayFromDate, isDarkAtmosphere } from './lib/timeOfDay.ts';
 import { useRoomStore } from './store/useRoomStore.ts';
 import {
@@ -59,6 +61,27 @@ export function App() {
   const [blurtNote, setBlurtNote] = useState('');
   const [isWalking, setIsWalking] = useState(false);
   const [isCelebrating, setIsCelebrating] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Edit Room interactive state
   const [pendingItemId, setPendingItemId] = useState<string | null>(null);
@@ -106,13 +129,18 @@ export function App() {
         const walkTimer = window.setTimeout(() => setIsWalking(false), 850);
         return () => window.clearTimeout(walkTimer);
       }
+    } else if (currentPhase === 'reflection' && prevPhase === 'focus') {
+      playCompletionChime();
     } else if (
       (currentPhase === 'break' || currentPhase === null) &&
       (prevPhase === 'focus' || prevPhase === 'reflection')
     ) {
       useRoomStore.getState().setCameraMode('isometric');
+    } else if (currentPhase === null && prevPhase === 'break') {
+      playCompletionChime();
+      showToast('Break complete — ready when you are!');
     }
-  }, [active?.phase]);
+  }, [active?.phase, showToast]);
 
   // Restore focus camera on reload mid-session.
   useEffect(() => {
@@ -208,6 +236,42 @@ export function App() {
     selectedInstanceId,
   ]);
 
+  // Global keyboard shortcuts: 1/2/3 switch cameras, Escape closes open overlays.
+  useEffect(() => {
+    const handleGlobalKeys = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+
+      if (event.key === '1' || event.key === '2' || event.key === '3') {
+        const mode =
+          event.key === '1'
+            ? 'isometric'
+            : event.key === '2'
+              ? 'topdown'
+              : 'lockin';
+        useRoomStore.getState().setCameraMode(mode);
+        if (isLockingIn) {
+          useUserStore.getState().setFocusCamera(mode);
+        }
+      } else if (event.key === 'Escape' && !isEditMode) {
+        setIsShopOpen(false);
+        setIsProfileOpen(false);
+        setIsTasksOpen(false);
+        setIsSoundOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeys);
+    return () => window.removeEventListener('keydown', handleGlobalKeys);
+  }, [isEditMode, isLockingIn]);
+
   const handlePlaceOnCell = useCallback(
     (gridX: number, gridZ: number) => {
       if (pendingItemId) {
@@ -229,6 +293,7 @@ export function App() {
         if (ok) {
           setPendingItemId(null);
           setPendingRotation(0);
+          showToast(`Placed ${catalogItem.name}`);
         }
         return;
       }
@@ -237,6 +302,7 @@ export function App() {
         const ok = moveItem(selectedInstanceId, gridX, gridZ);
         if (ok) {
           setIsMovingSelected(false);
+          showToast('Item moved');
         }
       }
     },
@@ -247,6 +313,7 @@ export function App() {
       pendingRotation,
       placeItem,
       selectedInstanceId,
+      showToast,
     ],
   );
 
@@ -269,9 +336,10 @@ export function App() {
       });
       if (ok) {
         setPendingItemId(null);
+        showToast(`Placed ${catalogItem.name}`);
       }
     },
-    [pendingItemId, placeItem],
+    [pendingItemId, placeItem, showToast],
   );
 
   const timeOfDay = atmosphereLock ?? clockTimeOfDay;
@@ -311,11 +379,18 @@ export function App() {
   const canRotateSelected =
     selectedPlaced?.layer === 'main' || selectedPlaced?.layer === 'flooring';
 
+  const petMood: PetMood = isCelebrating
+    ? 'celebrate'
+    : active?.phase === 'focus' || active?.phase === 'reflection'
+      ? 'sleep'
+      : 'awake';
+
   return (
     <main className="relative h-full w-full overflow-hidden select-none">
       <Scene
         timeOfDay={timeOfDay}
         characterState={characterState}
+        petMood={petMood}
         pendingItemId={pendingItemId}
         pendingRotation={pendingRotation}
         selectedInstanceId={selectedInstanceId}
@@ -512,12 +587,29 @@ export function App() {
         </section>
       )}
 
+      {/* Subtle Toast Notification */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 top-14 z-50 flex justify-center px-4 sm:top-16"
+        >
+          <div
+            className={`animate-loftin-in flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ${glassClass}`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+            <span>{toastMessage}</span>
+          </div>
+        </div>
+      )}
+
       <ReflectionModal
         timeOfDay={timeOfDay}
         initialNote={blurtNote}
         onComplete={() => {
           setBlurtNote('');
           setIsCelebrating(true);
+          showToast('Session logged & coins claimed!');
         }}
       />
 
@@ -532,6 +624,7 @@ export function App() {
         onClose={() => setIsShopOpen(false)}
         timeOfDay={timeOfDay}
         onStartPlaceItem={handleStartPlaceItem}
+        onNotify={showToast}
       />
     </main>
   );
