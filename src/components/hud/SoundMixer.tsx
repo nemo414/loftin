@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import {
   BatteryCharging,
   CloudRain,
+  Flower2,
+  Grid3x3,
+  Snowflake,
   Volume2,
   VolumeX,
   Waves,
   Wind,
   X,
 } from 'lucide-react';
+import { PIXEL_MODE_ITEM_ID } from '../../data/catalog.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import {
   selectIsLockingIn,
@@ -16,13 +20,9 @@ import {
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 
-type SoundChannelId = 'rain' | 'brown' | 'white';
+type SoundChannelId = 'rain' | 'brown' | 'white' | 'snow' | 'petals';
 
-interface ChannelVolumes {
-  rain: number;
-  brown: number;
-  white: number;
-}
+type ChannelVolumes = Record<SoundChannelId, number>;
 
 interface AudioEngine {
   ctx: AudioContext;
@@ -34,11 +34,28 @@ const CHANNEL_CONFIG: readonly {
   label: string;
   hint: string;
   maxGain: number;
+  requiredOwnedId?: string;
   Icon: typeof CloudRain;
 }[] = [
   { id: 'rain', label: 'Window Rain', hint: 'Soft steady rainfall', maxGain: 0.34, Icon: CloudRain },
   { id: 'brown', label: 'Brown Noise', hint: 'Deep warm low-end hum', maxGain: 0.42, Icon: Waves },
   { id: 'white', label: 'White Noise', hint: 'Airy focus static', maxGain: 0.18, Icon: Wind },
+  {
+    id: 'snow',
+    label: 'Winter Wind',
+    hint: 'Cozy snowfall breeze',
+    maxGain: 0.28,
+    requiredOwnedId: 'weather_snow',
+    Icon: Snowflake,
+  },
+  {
+    id: 'petals',
+    label: 'Sakura Breeze',
+    hint: 'Gentle spring wind',
+    maxGain: 0.24,
+    requiredOwnedId: 'weather_petals',
+    Icon: Flower2,
+  },
 ];
 
 function createNoiseBuffer(
@@ -148,6 +165,53 @@ function initAudioEngine(): AudioEngine | null {
   whiteSource.start();
   gains.white = whiteGain;
 
+  // Winter wind channel (snow weather): sweeping low-mid bandpass
+  const snowSource = ctx.createBufferSource();
+  snowSource.buffer = createNoiseBuffer(ctx, 'brown', 5);
+  snowSource.loop = true;
+
+  const snowBand = ctx.createBiquadFilter();
+  snowBand.type = 'bandpass';
+  snowBand.frequency.value = 520;
+  snowBand.Q.value = 1.6;
+
+  const snowLfo = ctx.createOscillator();
+  snowLfo.type = 'sine';
+  snowLfo.frequency.value = 0.12;
+  const snowLfoDepth = ctx.createGain();
+  snowLfoDepth.gain.value = 180;
+  snowLfo.connect(snowLfoDepth);
+  snowLfoDepth.connect(snowBand.frequency);
+  snowLfo.start();
+
+  const snowGain = ctx.createGain();
+  snowGain.gain.value = 0;
+
+  snowSource.connect(snowBand);
+  snowBand.connect(snowGain);
+  snowGain.connect(ctx.destination);
+  snowSource.start();
+  gains.snow = snowGain;
+
+  // Sakura breeze channel (petals weather): gentle airy high-mid rustle
+  const petalsSource = ctx.createBufferSource();
+  petalsSource.buffer = createNoiseBuffer(ctx, 'white', 4);
+  petalsSource.loop = true;
+
+  const petalsBand = ctx.createBiquadFilter();
+  petalsBand.type = 'bandpass';
+  petalsBand.frequency.value = 1450;
+  petalsBand.Q.value = 1.2;
+
+  const petalsGain = ctx.createGain();
+  petalsGain.gain.value = 0;
+
+  petalsSource.connect(petalsBand);
+  petalsBand.connect(petalsGain);
+  petalsGain.connect(ctx.destination);
+  petalsSource.start();
+  gains.petals = petalsGain;
+
   return { ctx, gains };
 }
 
@@ -166,17 +230,26 @@ export function SoundMixer({
 }: SoundMixerProps) {
   const batterySaver = useUserStore((s) => s.batterySaver);
   const toggleBatterySaver = useUserStore((s) => s.toggleBatterySaver);
+  const ownedItemIds = useUserStore((s) => s.ownedItemIds);
+  const renderStyle = useUserStore((s) => s.renderStyle);
+  const setRenderStyle = useUserStore((s) => s.setRenderStyle);
   const isLockingIn = useSessionStore(selectIsLockingIn);
 
   const [volumes, setVolumes] = useState<ChannelVolumes>({
     rain: 0,
     brown: 0,
     white: 0,
+    snow: 0,
+    petals: 0,
   });
 
   const engineRef = useRef<AudioEngine | null>(null);
 
-  const hasActiveSound = volumes.rain > 0 || volumes.brown > 0 || volumes.white > 0;
+  const hasActiveSound = Object.values(volumes).some((v) => v > 0);
+  const ownsPixelMode = ownedItemIds.includes(PIXEL_MODE_ITEM_ID);
+  const visibleChannels = CHANNEL_CONFIG.filter(
+    (ch) => !ch.requiredOwnedId || ownedItemIds.includes(ch.requiredOwnedId),
+  );
 
   useEffect(() => {
     onActiveChange?.(hasActiveSound);
@@ -244,7 +317,7 @@ export function SoundMixer({
   };
 
   const muteAll = () => {
-    setVolumes({ rain: 0, brown: 0, white: 0 });
+    setVolumes({ rain: 0, brown: 0, white: 0, snow: 0, petals: 0 });
   };
 
   const activeFps = batterySaver || isLockingIn ? 28 : 60;
@@ -283,8 +356,8 @@ export function SoundMixer({
       </div>
 
       {/* Procedural Sound Channels */}
-      <div className="space-y-2.5">
-        {CHANNEL_CONFIG.map(({ id, label, hint, Icon }) => {
+      <div className="max-h-60 space-y-2.5 overflow-y-auto pr-0.5">
+        {visibleChannels.map(({ id, label, hint, Icon }) => {
           const vol = volumes[id];
           const active = vol > 0;
           return (
@@ -367,6 +440,42 @@ export function SoundMixer({
           />
         </button>
       </div>
+
+      {/* Pixel Mode Quick Toggle (once owned in Shop) */}
+      {ownsPixelMode && (
+        <div className={`mt-2 flex items-center justify-between gap-3 rounded-xl p-2.5 ${cardBgClass}`}>
+          <div className="flex items-center gap-2">
+            <Grid3x3
+              className={`h-4 w-4 ${renderStyle === 'pixel' ? 'text-accent-primary' : mutedTextClass}`}
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-xs font-semibold leading-tight">Pixel Mode</p>
+              <p className={`text-[10px] ${mutedTextClass}`}>Low-res 3D, sharp HUD</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={renderStyle === 'pixel'}
+            onClick={() => setRenderStyle(renderStyle === 'pixel' ? 'flat3d' : 'pixel')}
+            className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
+              renderStyle === 'pixel'
+                ? 'bg-accent-primary'
+                : isDark
+                  ? 'bg-white/20'
+                  : 'bg-black/15'
+            }`}
+          >
+            <span
+              className={`block h-4 w-4 translate-y-0.5 rounded-full bg-white shadow-xs transition-transform ${
+                renderStyle === 'pixel' ? 'translate-x-4.5' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
+        </div>
+      )}
     </aside>
   );
 }
