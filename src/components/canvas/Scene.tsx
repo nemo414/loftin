@@ -368,7 +368,11 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
         preset.sunIntensity,
         t,
       );
-      sunPosRef.current.set(...preset.sunPosition);
+      sunPosRef.current.set(
+        timeOfDay === 'morning' ? -1.2 : timeOfDay === 'afternoon' ? 1.2 : 0.4,
+        timeOfDay === 'noon' ? 5.8 : 3.6,
+        -6.2,
+      );
       sunRef.current.position.lerp(sunPosRef.current, t);
     }
 
@@ -401,25 +405,40 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
         ref={sunRef}
         color={initial.sunColor}
         intensity={initial.sunIntensity}
-        position={initial.sunPosition}
+        position={[0.5, 4.2, -6.5]}
         castShadow
         shadow-mapSize={[shadowSize, shadowSize]}
         shadow-radius={3}
-        shadow-camera-left={-3.5}
-        shadow-camera-right={3.5}
-        shadow-camera-top={3.5}
-        shadow-camera-bottom={-3.5}
+        shadow-camera-left={-3.8}
+        shadow-camera-right={3.8}
+        shadow-camera-top={3.8}
+        shadow-camera-bottom={-3.8}
         shadow-camera-near={0.5}
         shadow-camera-far={25}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
+        shadow-normalBias={0.025}
       />
+      {/* Warm desk lamp & LED shelf glow */}
       <pointLight
         ref={lampRef}
-        position={[0.35, 1.06, -1.78]}
+        position={[-1.45, 1.25, 0.72]}
         color={initial.lampColor}
-        intensity={initial.lampIntensity}
-        distance={4.8}
+        intensity={Math.max(1.2, initial.lampIntensity)}
+        distance={5.2}
+        decay={2}
+      />
+      <pointLight
+        position={[-1.25, 1.68, -0.1]}
+        color="#FFBE73"
+        intensity={timeOfDay === 'night' ? 1.8 : 0.95}
+        distance={4.2}
+        decay={2}
+      />
+      <pointLight
+        position={[1.18, 1.06, -1.52]}
+        color="#FF9C52"
+        intensity={timeOfDay === 'night' ? 1.4 : 0.65}
+        distance={3.6}
         decay={2}
       />
     </>
@@ -530,8 +549,12 @@ export function Scene({
         frameloop="demand"
         shadows
         dpr={dpr}
-        camera={{ fov: 31, near: 0.1, far: 120, position: [5.15, 4.45, 5.15] }}
-        gl={{ antialias: !isPixelMode }}
+        camera={{ fov: 30, near: 0.1, far: 120, position: [5.35, 4.55, 5.35] }}
+        gl={{
+          antialias: !isPixelMode,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.08,
+        }}
       >
         <FrameLoopController targetFps={targetFps} />
         <SkyBackdrop timeOfDay={timeOfDay} />

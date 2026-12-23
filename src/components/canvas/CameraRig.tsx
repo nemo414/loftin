@@ -13,9 +13,9 @@ interface CameraPreset {
 
 const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
   isometric: {
-    position: [5.15, 4.45, 5.15],
-    target: [-0.08, 0.72, -0.15],
-    fov: 31,
+    position: [5.35, 4.55, 5.35],
+    target: [-0.08, 0.85, -0.08],
+    fov: 30,
     maxNarrowScale: 1.62,
     parallaxStrength: 0.14,
   },
@@ -27,8 +27,8 @@ const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
     parallaxStrength: 0,
   },
   lockin: {
-    position: [0.72, 1.44, -0.04],
-    target: [-0.14, 1.04, -1.9],
+    position: [0.42, 1.48, 0.65],
+    target: [-1.55, 1.06, -0.25],
     fov: 40,
     maxNarrowScale: 1.32,
     parallaxStrength: 0.05,

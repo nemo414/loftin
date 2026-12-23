@@ -61,9 +61,9 @@ export function Pet({ petId, mood }: PetProps) {
   const furAccent = isCat ? '#F6EDE0' : '#F3E8D8';
   const earInner = '#E8A5A0';
 
-  // Rests on a cozy cushion tucked safely at (-1.42, 0, -1.25) away from desk, chair & No-Block Zone.
+  // Rests on a cozy cushion on the front-right floor corner beside the rug.
   return (
-    <group name="room-pet" position={[-1.42, 0, -1.25]} rotation={[0, 0.55, 0]}>
+    <group name="room-pet" position={[1.22, 0, 1.05]} rotation={[0, -0.75, 0]}>
       {/* Cozy round pet bed cushion */}
       <mesh position={[0, 0.025, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.24, 0.26, 0.05, 20]} />

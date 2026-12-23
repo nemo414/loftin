@@ -4,8 +4,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CharacterState } from '../../types/loftin.ts';
 
-const CHAIR_POSITION: readonly [number, number, number] = [-0.25, 0, -1.25];
-const STAND_POSITION: readonly [number, number, number] = [-0.25, 0, -0.75];
+const CHAIR_POSITION: readonly [number, number, number] = [-0.86, 0, -0.06];
+const STAND_POSITION: readonly [number, number, number] = [-0.12, 0, 0.18];
 
 interface CharacterProps {
   state?: CharacterState;
@@ -107,7 +107,12 @@ export function Character({
   });
 
   return (
-    <group ref={rootRef} name="character-avatar" position={[initialPos[0], initialPos[1], initialPos[2]]}>
+    <group
+      ref={rootRef}
+      name="character-avatar"
+      position={[initialPos[0], initialPos[1], initialPos[2]]}
+      rotation={[0, Math.PI / 2, 0]}
+    >
       {/* Lower body: smooth rounded pants & cozy slippers */}
       {isSeated ? (
         <group name="legs-seated">
