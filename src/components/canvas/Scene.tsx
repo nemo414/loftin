@@ -11,7 +11,9 @@ import { useUserStore } from '../../store/useUserStore.ts';
 import type { CharacterState, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
 import { CameraRig } from './CameraRig.tsx';
 import { Character } from './Character.tsx';
+import { Pet, type PetMood } from './Pet.tsx';
 import { Room } from './Room.tsx';
+import { WeatherEffects } from './WeatherEffects.tsx';
 
 const STAR_POSITIONS: readonly [number, number, number][] = [
   [-5.2, 6.2, -17.5],
@@ -419,6 +421,7 @@ function FrameLoopController({ targetFps }: FrameLoopControllerProps) {
 interface SceneProps {
   timeOfDay: TimeOfDay;
   characterState: CharacterState;
+  petMood: PetMood;
   pendingItemId: string | null;
   pendingRotation: RotationDeg;
   selectedInstanceId: string | null;
@@ -431,6 +434,7 @@ interface SceneProps {
 export function Scene({
   timeOfDay,
   characterState,
+  petMood,
   pendingItemId,
   pendingRotation,
   selectedInstanceId,
@@ -442,32 +446,45 @@ export function Scene({
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const batterySaver = useUserStore((s) => s.batterySaver);
+  const renderStyle = useUserStore((s) => s.renderStyle);
+  const activeWeather = useUserStore((s) => s.activeWeather);
+  const activePetId = useUserStore((s) => s.activePetId);
 
   const targetFps = batterySaver || isLockingIn ? 28 : 60;
+  const isPixelMode = renderStyle === 'pixel';
+  const dpr: number | [number, number] = isPixelMode
+    ? 0.28
+    : batterySaver
+      ? [1, 1]
+      : [1, 1.5];
 
   return (
-    <Canvas
-      frameloop="demand"
-      shadows
-      dpr={batterySaver ? [1, 1] : [1, 1.5]}
-      camera={{ fov: 32, near: 0.1, far: 120, position: [5.8, 5.2, 5.8] }}
-      gl={{ antialias: true }}
-    >
-      <FrameLoopController targetFps={targetFps} />
-      <SkyBackdrop timeOfDay={timeOfDay} />
-      <AtmosphereLights timeOfDay={timeOfDay} />
-      <CameraRig cameraMode={cameraMode} />
-      <Room
-        timeOfDay={timeOfDay}
-        pendingItemId={pendingItemId}
-        pendingRotation={pendingRotation}
-        selectedInstanceId={selectedInstanceId}
-        isMovingSelected={isMovingSelected}
-        onPlaceOnCell={onPlaceOnCell}
-        onPlaceOnSlot={onPlaceOnSlot}
-        onSelectInstance={onSelectInstance}
-      />
-      <Character state={characterState} />
-    </Canvas>
+    <div className={`h-full w-full ${isPixelMode ? 'pixel-canvas' : ''}`}>
+      <Canvas
+        frameloop="demand"
+        shadows
+        dpr={dpr}
+        camera={{ fov: 32, near: 0.1, far: 120, position: [5.8, 5.2, 5.8] }}
+        gl={{ antialias: !isPixelMode }}
+      >
+        <FrameLoopController targetFps={targetFps} />
+        <SkyBackdrop timeOfDay={timeOfDay} />
+        <WeatherEffects weather={activeWeather} />
+        <AtmosphereLights timeOfDay={timeOfDay} />
+        <CameraRig cameraMode={cameraMode} />
+        <Room
+          timeOfDay={timeOfDay}
+          pendingItemId={pendingItemId}
+          pendingRotation={pendingRotation}
+          selectedInstanceId={selectedInstanceId}
+          isMovingSelected={isMovingSelected}
+          onPlaceOnCell={onPlaceOnCell}
+          onPlaceOnSlot={onPlaceOnSlot}
+          onSelectInstance={onSelectInstance}
+        />
+        <Character state={characterState} />
+        <Pet petId={activePetId} mood={petMood} />
+      </Canvas>
+    </div>
   );
 }

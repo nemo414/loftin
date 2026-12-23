@@ -45,3 +45,8 @@
 .animate-loftin-in {
   animation: loftin-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+.pixel-canvas canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
