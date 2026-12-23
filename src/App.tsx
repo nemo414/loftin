@@ -59,7 +59,6 @@ export function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
-  const [isWalking, setIsWalking] = useState(false);
   const [isCelebrating, setIsCelebrating] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -123,12 +122,6 @@ export function App() {
       setIsMovingSelected(false);
       useRoomStore.getState().setEditMode(false);
       useRoomStore.getState().setCameraMode(useUserStore.getState().focusCamera);
-
-      if (prevPhase === null || prevPhase === 'idle') {
-        setIsWalking(true);
-        const walkTimer = window.setTimeout(() => setIsWalking(false), 850);
-        return () => window.clearTimeout(walkTimer);
-      }
     } else if (currentPhase === 'reflection' && prevPhase === 'focus') {
       playCompletionChime();
     } else if (
@@ -352,15 +345,9 @@ export function App() {
 
   const characterState: CharacterState = isCelebrating
     ? 'Celebrate'
-    : active?.phase === 'focus'
-      ? isWalking
-        ? 'Walk'
-        : 'Sit_Focus'
-      : active?.phase === 'reflection'
-        ? 'Sit_Focus'
-        : active?.phase === 'break'
-          ? 'Sit_Break'
-          : 'Idle_Stand';
+    : active?.phase === 'focus' || active?.phase === 'reflection'
+      ? 'Sit_Focus'
+      : 'Sit_Break';
 
   const unplacedOwnedItems = CATALOG.filter(
     (item) =>
