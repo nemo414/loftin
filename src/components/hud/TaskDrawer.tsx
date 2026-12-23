@@ -39,7 +39,7 @@ export function TaskDrawer({ isOpen, onClose, timeOfDay }: TaskDrawerProps) {
   return (
     <aside
       aria-label="Daily tasks"
-      className={`pointer-events-auto fixed right-3 top-14 z-30 flex max-h-[calc(100vh-8rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col rounded-2xl p-4 sm:right-4 sm:top-16 ${glassClass}`}
+      className={`animate-loftin-in pointer-events-auto fixed right-3 top-14 z-30 flex max-h-[calc(100vh-8rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col rounded-2xl p-4 sm:right-4 sm:top-16 ${glassClass}`}
     >
       <div className="mb-3 flex items-center justify-between">
         <div>

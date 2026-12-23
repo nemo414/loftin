@@ -39,7 +39,7 @@ export function StudyProfileModal({
       aria-label="Study Profile analytics"
       className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
     >
-      <div className={`max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5 ${glassClass}`}>
+      <div className={`animate-loftin-in max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5 ${glassClass}`}>
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-accent-primary" aria-hidden="true" />

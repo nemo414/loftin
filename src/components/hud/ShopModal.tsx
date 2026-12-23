@@ -57,7 +57,7 @@ export function ShopModal({
       aria-label="Room Shop"
       className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
     >
-      <div className={`flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl p-5 ${glassClass}`}>
+      <div className={`animate-loftin-in flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl p-5 ${glassClass}`}>
         {/* Header */}
         <div className="mb-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">

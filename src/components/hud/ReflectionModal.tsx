@@ -79,7 +79,7 @@ export function ReflectionModal({
       aria-label="Session reflection"
       className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
     >
-      <div className={`w-full max-w-md rounded-2xl p-5 ${glassClass}`}>
+      <div className={`animate-loftin-in w-full max-w-md rounded-2xl p-5 ${glassClass}`}>
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5">
