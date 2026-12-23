@@ -132,8 +132,8 @@ export function TimerWidget({
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark
-    ? 'bg-[#1E222B]/78 border border-white/10 text-[#F3EFE6] shadow-md backdrop-blur-md'
-    : 'bg-white/80 border border-black/5 text-[#2C2A29] shadow-md backdrop-blur-md';
+    ? 'bg-[#1B1F29]/76 border border-white/12 text-[#F3EFE6] shadow-lg backdrop-blur-lg'
+    : 'bg-white/76 border border-black/[0.06] text-[#2C2A29] shadow-lg backdrop-blur-lg';
   const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
   const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
 
@@ -173,11 +173,13 @@ export function TimerWidget({
           : 25;
     const idleDisplay = selectedMethod === 'flowtime' ? '00:00' : `${idleMinutes}:00`;
 
-    // Idle ring SVG math
-    const radius = 26;
+    // Idle ring SVG math (with 24 subtle radial ticks inspired by timer-ring ref)
+    const radius = 33;
     const circumference = 2 * Math.PI * radius;
     const arcFraction = selectedMethod === 'flowtime' ? 0.25 : idleMinutes / 60;
     const dashOffset = circumference * (1 - arcFraction);
+    const dialLabel = selectedMethod === 'flowtime' ? 'FLOW' : 'MINS';
+    const dialNumber = selectedMethod === 'flowtime' ? '∞' : String(idleMinutes);
 
     return (
       <section
@@ -186,35 +188,59 @@ export function TimerWidget({
       >
         {/* Desktop Idle Dial Card (>= 600px) */}
         <div
-          className={`pointer-events-auto hidden items-center gap-4 rounded-2xl px-4 py-3 min-[600px]:flex ${glassClass}`}
+          className={`pointer-events-auto hidden items-center gap-4 rounded-3xl px-4 py-3 min-[600px]:flex ${glassClass}`}
         >
-          {/* Ring Dial Preview */}
-          <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
-            <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+          {/* Thick Rounded Ring Dial with Radial Tick Marks */}
+          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
+            <svg className="h-20 w-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
+              {Array.from({ length: 24 }, (_, idx) => {
+                const angle = (idx / 24) * Math.PI * 2;
+                const x1 = 40 + Math.cos(angle) * 24.5;
+                const y1 = 40 + Math.sin(angle) * 24.5;
+                const x2 = 40 + Math.cos(angle) * (idx % 6 === 0 ? 27.5 : 26.2);
+                const y2 = 40 + Math.sin(angle) * (idx % 6 === 0 ? 27.5 : 26.2);
+                return (
+                  <line
+                    key={idx}
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke={isDark ? 'rgba(255,255,255,0.22)' : 'rgba(44,42,41,0.18)'}
+                    strokeWidth={idx % 6 === 0 ? 1.4 : 0.9}
+                    strokeLinecap="round"
+                  />
+                );
+              })}
               <circle
-                cx="32"
-                cy="32"
+                cx="40"
+                cy="40"
                 r={radius}
                 fill="none"
-                stroke={isDark ? 'rgba(255,255,255,0.12)' : 'rgba(44,42,41,0.10)'}
-                strokeWidth="5"
+                stroke={isDark ? 'rgba(255,255,255,0.10)' : 'rgba(44,42,41,0.08)'}
+                strokeWidth="6.5"
               />
               <circle
-                cx="32"
-                cy="32"
+                cx="40"
+                cy="40"
                 r={radius}
                 fill="none"
                 stroke="#D96B43"
-                strokeWidth="5"
+                strokeWidth="6.5"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={dashOffset}
                 className="transition-all duration-300"
               />
             </svg>
-            <span className="absolute font-mono text-xs font-semibold tabular-nums">
-              {idleDisplay}
-            </span>
+            <div className="absolute flex flex-col items-center leading-none">
+              <span className="font-mono text-base font-bold tabular-nums">
+                {dialNumber}
+              </span>
+              <span className={`mt-0.5 text-[8px] font-semibold tracking-wider ${mutedTextClass}`}>
+                {dialLabel}
+              </span>
+            </div>
           </div>
 
           {/* Method & Preset Controls */}

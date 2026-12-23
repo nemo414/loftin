@@ -118,8 +118,8 @@ export function TopBar({
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark
-    ? 'bg-[#1E222B]/78 border border-white/10 text-[#F3EFE6] shadow-sm backdrop-blur-md'
-    : 'bg-white/80 border border-black/5 text-[#2C2A29] shadow-sm backdrop-blur-md';
+    ? 'bg-[#1B1F29]/74 border border-white/12 text-[#F3EFE6] shadow-md backdrop-blur-lg'
+    : 'bg-white/74 border border-black/[0.06] text-[#2C2A29] shadow-md backdrop-blur-lg';
   const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
   const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
 
