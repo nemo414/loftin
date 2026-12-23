@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CharacterState } from '../../types/loftin.ts';
@@ -61,7 +62,6 @@ export function Character({
 
     if (rightArmRef.current) {
       if (state === 'Sit_Focus') {
-        // Gentle writing micro-motion over the open desk notebook
         rightArmRef.current.rotation.x = -0.92 + Math.sin(t * 5.2) * 0.035;
         rightArmRef.current.rotation.z = -0.18 + Math.cos(t * 3.8) * 0.04;
       } else if (state === 'Celebrate') {
@@ -108,187 +108,178 @@ export function Character({
 
   return (
     <group ref={rootRef} name="character-avatar" position={[initialPos[0], initialPos[1], initialPos[2]]}>
-      {/* Lower body: seated on chair (y = 0.44) or standing on floor (y = 0) */}
+      {/* Lower body: smooth rounded pants & cozy slippers */}
       {isSeated ? (
         <group name="legs-seated">
-          {/* Hips / pelvis */}
-          <mesh position={[0, 0.505, 0.03]} castShadow receiveShadow>
-            <boxGeometry args={[0.26, 0.11, 0.2]} />
-            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} flatShading={false} />
+          <RoundedBox args={[0.26, 0.11, 0.2]} radius={0.045} smoothness={3} position={[0, 0.505, 0.03]} castShadow receiveShadow>
+            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} />
+          </RoundedBox>
+          <mesh position={[-0.085, 0.495, -0.09]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+            <capsuleGeometry args={[0.048, 0.15, 8, 12]} />
+            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} />
           </mesh>
-          {/* Left thigh extending toward desk (-Z) */}
-          <mesh position={[-0.085, 0.495, -0.09]} castShadow receiveShadow>
-            <boxGeometry args={[0.105, 0.095, 0.24]} />
-            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} flatShading={false} />
+          <mesh position={[0.085, 0.495, -0.09]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+            <capsuleGeometry args={[0.048, 0.15, 8, 12]} />
+            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} />
           </mesh>
-          {/* Right thigh extending toward desk (-Z) */}
-          <mesh position={[0.085, 0.495, -0.09]} castShadow receiveShadow>
-            <boxGeometry args={[0.105, 0.095, 0.24]} />
-            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          {/* Left shin & slipper */}
           <mesh position={[-0.085, 0.28, -0.18]} castShadow receiveShadow>
-            <boxGeometry args={[0.092, 0.34, 0.095]} />
-            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} flatShading={false} />
+            <capsuleGeometry args={[0.044, 0.24, 8, 12]} />
+            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} />
           </mesh>
-          <mesh position={[-0.085, 0.085, -0.22]} castShadow receiveShadow>
-            <boxGeometry args={[0.098, 0.065, 0.16]} />
-            <meshStandardMaterial color="#E5DDD2" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          {/* Right shin & slipper */}
+          <RoundedBox args={[0.096, 0.064, 0.16]} radius={0.028} smoothness={3} position={[-0.085, 0.085, -0.22]} castShadow>
+            <meshStandardMaterial color="#EDE4D8" roughness={0.85} metalness={0.05} />
+          </RoundedBox>
           <mesh position={[0.085, 0.28, -0.18]} castShadow receiveShadow>
-            <boxGeometry args={[0.092, 0.34, 0.095]} />
-            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} flatShading={false} />
+            <capsuleGeometry args={[0.044, 0.24, 8, 12]} />
+            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} />
           </mesh>
-          <mesh position={[0.085, 0.085, -0.22]} castShadow receiveShadow>
-            <boxGeometry args={[0.098, 0.065, 0.16]} />
-            <meshStandardMaterial color="#E5DDD2" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
+          <RoundedBox args={[0.096, 0.064, 0.16]} radius={0.028} smoothness={3} position={[0.085, 0.085, -0.22]} castShadow>
+            <meshStandardMaterial color="#EDE4D8" roughness={0.85} metalness={0.05} />
+          </RoundedBox>
         </group>
       ) : (
         <group name="legs-standing">
-          <mesh position={[0, 0.68, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.25, 0.14, 0.18]} />
-            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
+          <RoundedBox args={[0.25, 0.14, 0.18]} radius={0.055} smoothness={3} position={[0, 0.68, 0]} castShadow receiveShadow>
+            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} />
+          </RoundedBox>
           <mesh position={[-0.08, 0.34, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.1, 0.56, 0.11]} />
-            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} flatShading={false} />
+            <capsuleGeometry args={[0.048, 0.45, 8, 12]} />
+            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} />
           </mesh>
           <mesh position={[0.08, 0.34, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.1, 0.56, 0.11]} />
-            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} flatShading={false} />
+            <capsuleGeometry args={[0.048, 0.45, 8, 12]} />
+            <meshStandardMaterial color="#3B4252" roughness={0.85} metalness={0.05} />
           </mesh>
-          <mesh position={[-0.08, 0.035, -0.03]} castShadow receiveShadow>
-            <boxGeometry args={[0.1, 0.07, 0.16]} />
-            <meshStandardMaterial color="#E5DDD2" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          <mesh position={[0.08, 0.035, -0.03]} castShadow receiveShadow>
-            <boxGeometry args={[0.1, 0.07, 0.16]} />
-            <meshStandardMaterial color="#E5DDD2" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
+          <RoundedBox args={[0.1, 0.068, 0.16]} radius={0.03} smoothness={3} position={[-0.08, 0.036, -0.03]} castShadow>
+            <meshStandardMaterial color="#EDE4D8" roughness={0.85} metalness={0.05} />
+          </RoundedBox>
+          <RoundedBox args={[0.1, 0.068, 0.16]} radius={0.03} smoothness={3} position={[0.08, 0.036, -0.03]} castShadow>
+            <meshStandardMaterial color="#EDE4D8" roughness={0.85} metalness={0.05} />
+          </RoundedBox>
         </group>
       )}
 
-      {/* Upper Body — Sage green cozy oversized hoodie */}
+      {/* Upper Body — Smooth cozy sage oversized hoodie */}
       <group ref={torsoRef} position={[0, isSeated ? 0.56 : 0.78, 0.02]}>
-        {/* Hoodie body */}
-        <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.31, 0.36, 0.21]} />
-          <meshStandardMaterial color="#7A9A7E" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        {/* Soft rounded shoulders */}
-        <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.34, 0.07, 0.19]} />
-          <meshStandardMaterial color="#7A9A7E" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        {/* Hoodie collar & resting hood fold on the back (+Z, clearly visible in Lock In view) */}
-        <mesh position={[0, 0.375, 0.02]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.09, 0.11, 0.07, 16]} />
-          <meshStandardMaterial color="#6D8C71" roughness={0.85} metalness={0.05} flatShading={false} />
-        </mesh>
-        <mesh position={[0, 0.305, 0.115]} rotation={[0.45, 0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.21, 0.13, 0.07]} />
-          <meshStandardMaterial color="#6D8C71" roughness={0.85} metalness={0.05} flatShading={false} />
+        <RoundedBox args={[0.32, 0.37, 0.22]} radius={0.085} smoothness={4} position={[0, 0.18, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#7A9A7E" roughness={0.88} metalness={0.02} />
+        </RoundedBox>
+        {/* Cozy resting hood fold on back */}
+        <RoundedBox
+          args={[0.22, 0.13, 0.085]}
+          radius={0.04}
+          smoothness={3}
+          position={[0, 0.31, 0.11]}
+          rotation={[0.45, 0, 0]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial color="#6A8B6E" roughness={0.88} metalness={0.02} />
+        </RoundedBox>
+        {/* Soft collar */}
+        <mesh position={[0, 0.365, 0.01]} castShadow>
+          <torusGeometry args={[0.082, 0.028, 10, 20]} />
+          <meshStandardMaterial color="#6A8B6E" roughness={0.88} metalness={0.02} />
         </mesh>
 
         {/* Left Arm */}
-        <group ref={leftArmRef} position={[-0.19, 0.31, -0.01]}>
-          <mesh position={[0, -0.15, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.09, 0.31, 0.095]} />
-            <meshStandardMaterial color="#7A9A7E" roughness={0.85} metalness={0.05} flatShading={false} />
+        <group ref={leftArmRef} position={[-0.19, 0.3, -0.01]}>
+          <mesh position={[0, -0.145, 0]} castShadow receiveShadow>
+            <capsuleGeometry args={[0.046, 0.22, 8, 12]} />
+            <meshStandardMaterial color="#7A9A7E" roughness={0.88} metalness={0.02} />
           </mesh>
-          <mesh position={[0, -0.32, 0]} castShadow receiveShadow>
+          <mesh position={[0, -0.31, 0]} castShadow>
             <sphereGeometry args={[0.044, 14, 14]} />
-            <meshStandardMaterial color="#EBC3A6" roughness={0.85} metalness={0.05} flatShading={false} />
+            <meshStandardMaterial color="#EBC3A6" roughness={0.85} metalness={0.05} />
           </mesh>
         </group>
 
         {/* Right Arm + Pencil */}
-        <group ref={rightArmRef} position={[0.19, 0.31, -0.01]}>
-          <mesh position={[0, -0.15, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.09, 0.31, 0.095]} />
-            <meshStandardMaterial color="#7A9A7E" roughness={0.85} metalness={0.05} flatShading={false} />
+        <group ref={rightArmRef} position={[0.19, 0.3, -0.01]}>
+          <mesh position={[0, -0.145, 0]} castShadow receiveShadow>
+            <capsuleGeometry args={[0.046, 0.22, 8, 12]} />
+            <meshStandardMaterial color="#7A9A7E" roughness={0.88} metalness={0.02} />
           </mesh>
-          <mesh position={[0, -0.32, 0]} castShadow receiveShadow>
+          <mesh position={[0, -0.31, 0]} castShadow>
             <sphereGeometry args={[0.044, 14, 14]} />
-            <meshStandardMaterial color="#EBC3A6" roughness={0.85} metalness={0.05} flatShading={false} />
+            <meshStandardMaterial color="#EBC3A6" roughness={0.85} metalness={0.05} />
           </mesh>
           {state === 'Sit_Focus' && (
-            <group position={[-0.015, -0.355, -0.035]} rotation={[0.85, 0.1, 0.35]}>
+            <group position={[-0.015, -0.345, -0.035]} rotation={[0.85, 0.1, 0.35]}>
               <mesh castShadow>
                 <cylinderGeometry args={[0.006, 0.006, 0.14, 8]} />
-                <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.05} flatShading={false} />
+                <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.05} />
               </mesh>
               <mesh position={[0, -0.078, 0]}>
                 <coneGeometry args={[0.006, 0.018, 8]} />
-                <meshStandardMaterial color="#E5D0B1" roughness={0.85} metalness={0.05} flatShading={false} />
+                <meshStandardMaterial color="#E5D0B1" roughness={0.85} metalness={0.05} />
               </mesh>
             </group>
           )}
         </group>
 
-        {/* Head, Hair & Cozy Over-Ear Headphones */}
+        {/* Head, Soft Bob Hair & Over-Ear Headphones */}
         <group ref={headRef} position={[0, 0.415, -0.01]}>
-          {/* Neck */}
           <mesh position={[0, 0.015, 0]} castShadow>
-            <cylinderGeometry args={[0.048, 0.054, 0.06, 12]} />
-            <meshStandardMaterial color="#EBC3A6" roughness={0.85} metalness={0.05} flatShading={false} />
+            <cylinderGeometry args={[0.046, 0.052, 0.06, 12]} />
+            <meshStandardMaterial color="#EBC3A6" roughness={0.85} metalness={0.05} />
           </mesh>
-          {/* Head */}
           <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
-            <sphereGeometry args={[0.135, 22, 20]} />
-            <meshStandardMaterial color="#EBC3A6" roughness={0.85} metalness={0.05} flatShading={false} />
+            <sphereGeometry args={[0.136, 24, 22]} />
+            <meshStandardMaterial color="#EBC3A6" roughness={0.85} metalness={0.05} />
           </mesh>
-          {/* Hair crown */}
+          {/* Smooth rounded hair crown & bob */}
           <mesh position={[0, 0.185, 0.022]} castShadow receiveShadow>
-            <sphereGeometry args={[0.142, 20, 18]} />
-            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} flatShading={false} />
+            <sphereGeometry args={[0.144, 22, 20]} />
+            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} />
           </mesh>
-          {/* Back hair fringe (visible from Lock In camera) */}
-          <mesh position={[0, 0.105, 0.085]} castShadow receiveShadow>
-            <boxGeometry args={[0.21, 0.11, 0.11]} />
-            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} flatShading={false} />
+          <RoundedBox args={[0.21, 0.115, 0.115]} radius={0.045} smoothness={3} position={[0, 0.105, 0.082]} castShadow>
+            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} />
+          </RoundedBox>
+          <mesh position={[-0.105, 0.125, -0.018]} castShadow>
+            <capsuleGeometry args={[0.032, 0.065, 6, 10]} />
+            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} />
           </mesh>
-          {/* Side hair locks */}
-          <mesh position={[-0.105, 0.125, -0.02]} castShadow>
-            <boxGeometry args={[0.055, 0.11, 0.1]} />
-            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} flatShading={false} />
+          <mesh position={[0.105, 0.125, -0.018]} castShadow>
+            <capsuleGeometry args={[0.032, 0.065, 6, 10]} />
+            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} />
           </mesh>
-          <mesh position={[0.105, 0.125, -0.02]} castShadow>
-            <boxGeometry args={[0.055, 0.11, 0.1]} />
-            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          {/* Cute tiny ahoge hair tuft */}
+          {/* Cute hair tuft */}
           <mesh position={[0.02, 0.315, 0.03]} rotation={[0.3, 0, -0.45]}>
-            <coneGeometry args={[0.024, 0.065, 10]} />
-            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} flatShading={false} />
+            <coneGeometry args={[0.022, 0.062, 10]} />
+            <meshStandardMaterial color="#2E2623" roughness={0.85} metalness={0.05} />
           </mesh>
 
-          {/* Subtle face eyes on -Z side (visible in isometric / side glances) */}
-          <mesh position={[-0.042, 0.145, -0.125]}>
+          {/* Subtle eyes & rosy cheeks */}
+          <mesh position={[-0.042, 0.145, -0.128]}>
             <sphereGeometry args={[0.011, 10, 10]} />
-            <meshStandardMaterial color="#2C2A29" roughness={0.6} metalness={0.05} />
+            <meshStandardMaterial color="#2C2A29" roughness={0.5} metalness={0.05} />
           </mesh>
-          <mesh position={[0.042, 0.145, -0.125]}>
+          <mesh position={[0.042, 0.145, -0.128]}>
             <sphereGeometry args={[0.011, 10, 10]} />
-            <meshStandardMaterial color="#2C2A29" roughness={0.6} metalness={0.05} />
+            <meshStandardMaterial color="#2C2A29" roughness={0.5} metalness={0.05} />
+          </mesh>
+          <mesh position={[-0.068, 0.122, -0.115]}>
+            <sphereGeometry args={[0.016, 10, 10]} />
+            <meshStandardMaterial color="#E89D8B" roughness={0.9} metalness={0.0} />
+          </mesh>
+          <mesh position={[0.068, 0.122, -0.115]}>
+            <sphereGeometry args={[0.016, 10, 10]} />
+            <meshStandardMaterial color="#E89D8B" roughness={0.9} metalness={0.0} />
           </mesh>
 
-          {/* Over-ear headphones */}
+          {/* Cozy over-ear headphones */}
           <mesh position={[0, 0.185, 0.005]} rotation={[0, 0, Math.PI / 2]} castShadow>
-            <torusGeometry args={[0.15, 0.016, 10, 24, Math.PI]} />
-            <meshStandardMaterial color="#333740" roughness={0.85} metalness={0.05} flatShading={false} />
+            <torusGeometry args={[0.152, 0.016, 10, 24, Math.PI]} />
+            <meshStandardMaterial color="#333740" roughness={0.8} metalness={0.08} />
           </mesh>
-          {/* Left earcup */}
           <mesh position={[-0.148, 0.155, 0.005]} rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.052, 0.052, 0.038, 16]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.05} flatShading={false} />
+            <cylinderGeometry args={[0.054, 0.054, 0.04, 18]} />
+            <meshStandardMaterial color="#D96B43" roughness={0.82} metalness={0.06} />
           </mesh>
-          {/* Right earcup */}
           <mesh position={[0.148, 0.155, 0.005]} rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.052, 0.052, 0.038, 16]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.05} flatShading={false} />
+            <cylinderGeometry args={[0.054, 0.054, 0.04, 18]} />
+            <meshStandardMaterial color="#D96B43" roughness={0.82} metalness={0.06} />
           </mesh>
         </group>
       </group>
