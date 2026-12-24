@@ -86,9 +86,13 @@ function PetSparkles({ burstUntil }: { burstUntil: number }) {
 
 function AnimatedGlbPersianCat({
   mood,
+  position,
+  rotationY,
   onPet,
 }: {
   mood: PetMood;
+  position: readonly [number, number, number];
+  rotationY: number;
   onPet: () => void;
 }) {
   const gltf = useGLTF(PET_CAT_GLB_URL, '/draco/');
@@ -166,8 +170,8 @@ function AnimatedGlbPersianCat({
   return (
     <group
       name="room-pet-cat"
-      position={[-0.22, 0.012, 0.58]}
-      rotation={[0, -0.45, 0]}
+      position={[position[0], position[1], position[2]]}
+      rotation={[0, rotationY, 0]}
       onClick={handleClick}
       onPointerOver={() => {
         document.body.style.cursor = 'pointer';
@@ -185,10 +189,14 @@ function AnimatedGlbPersianCat({
 function ProceduralPetFallback({
   petId,
   mood,
+  position,
+  rotationY,
   onPet,
 }: {
   petId: string;
   mood: PetMood;
+  position: readonly [number, number, number];
+  rotationY: number;
   onPet: () => void;
 }) {
   const bodyGroupRef = useRef<THREE.Group>(null);
@@ -235,8 +243,8 @@ function ProceduralPetFallback({
   return (
     <group
       name="room-pet-fallback"
-      position={[-0.22, 0.012, 0.58]}
-      rotation={[0, -0.45, 0]}
+      position={[position[0], position[1], position[2]]}
+      rotation={[0, rotationY, 0]}
       onClick={handleClick}
       onPointerOver={() => {
         document.body.style.cursor = 'pointer';
@@ -269,10 +277,18 @@ function ProceduralPetFallback({
 interface PetProps {
   petId: string | null;
   mood: PetMood;
+  position?: readonly [number, number, number];
+  rotationY?: number;
   onPetted?: (petName: string) => void;
 }
 
-export function Pet({ petId, mood, onPetted }: PetProps) {
+export function Pet({
+  petId,
+  mood,
+  position = [-0.22, 0.012, 0.58],
+  rotationY = -0.45,
+  onPetted,
+}: PetProps) {
   if (!petId) return null;
 
   const petName = petId === 'pet_shiba' ? 'Kuro' : 'Mochi';
@@ -281,16 +297,45 @@ export function Pet({ petId, mood, onPetted }: PetProps) {
   if (petId === 'pet_cat') {
     return (
       <PetErrorBoundary
-        fallback={<ProceduralPetFallback petId={petId} mood={mood} onPet={notify} />}
+        fallback={
+          <ProceduralPetFallback
+            petId={petId}
+            mood={mood}
+            position={position}
+            rotationY={rotationY}
+            onPet={notify}
+          />
+        }
       >
         <Suspense
-          fallback={<ProceduralPetFallback petId={petId} mood={mood} onPet={notify} />}
+          fallback={
+            <ProceduralPetFallback
+              petId={petId}
+              mood={mood}
+              position={position}
+              rotationY={rotationY}
+              onPet={notify}
+            />
+          }
         >
-          <AnimatedGlbPersianCat mood={mood} onPet={notify} />
+          <AnimatedGlbPersianCat
+            mood={mood}
+            position={position}
+            rotationY={rotationY}
+            onPet={notify}
+          />
         </Suspense>
       </PetErrorBoundary>
     );
   }
 
-  return <ProceduralPetFallback petId={petId} mood={mood} onPet={notify} />;
+  return (
+    <ProceduralPetFallback
+      petId={petId}
+      mood={mood}
+      position={position}
+      rotationY={rotationY}
+      onPet={notify}
+    />
+  );
 }

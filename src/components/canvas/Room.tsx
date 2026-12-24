@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { getCatalogItem } from '../../data/catalog.ts';
+import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
   ALL_SLOT_TRANSFORMS,
   GRID_SIZE,
@@ -26,8 +27,6 @@ import { useUserStore } from '../../store/useUserStore.ts';
 import type { PlacedItem, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
 import { FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
-
-const STUDIO_GLB_URL = '/models/loftin_studio.glb';
 
 const WINDOW_TINT_BY_TIME: Record<TimeOfDay, { color: string; opacity: number }> = {
   morning: { color: '#FFEED4', opacity: 0.14 },
@@ -109,7 +108,7 @@ export function Room({
   onSelectInstance,
 }: RoomProps) {
   const [hoveredCell, setHoveredCell] = useState<{ gridX: number; gridZ: number } | null>(null);
-  const windowGlassMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const windowGlassMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const lampMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const screenMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
@@ -130,6 +129,8 @@ export function Room({
   const tasks = useSessionStore((s) => s.tasks);
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const activeRoomUrl = ROOM_THEMES[activeRoomId].modelUrl;
 
   const sessionsToday = useMemo(() => {
     const startOfDay = new Date();
@@ -140,10 +141,10 @@ export function Room({
 
   const applyTimeMaterials = useCallback((tod: TimeOfDay) => {
     const win = WINDOW_TINT_BY_TIME[tod];
-    if (windowGlassMatRef.current) {
-      windowGlassMatRef.current.color.set(win.color);
-      windowGlassMatRef.current.opacity = win.opacity;
-      windowGlassMatRef.current.needsUpdate = true;
+    for (const glass of windowGlassMatsRef.current) {
+      glass.color.set(win.color);
+      glass.opacity = win.opacity;
+      glass.needsUpdate = true;
     }
     const glow = LAMP_GLOW_BY_TIME[tod];
     for (const m of lampMatsRef.current) m.emissiveIntensity = glow.lamp;
@@ -153,6 +154,17 @@ export function Room({
 
   const handlePrepareStudio = useCallback(
     (studio: THREE.Group) => {
+      // Dispose any previous room's cloned materials & live textures on room switch
+      liveClockRef.current?.tex.dispose();
+      liveClockRef.current = null;
+      liveMonitorRef.current?.tex.dispose();
+      liveMonitorRef.current = null;
+      for (const g of windowGlassMatsRef.current) g.dispose();
+      for (const m of lampMatsRef.current) m.dispose();
+      for (const m of ledMatsRef.current) m.dispose();
+      for (const m of screenMatsRef.current) m.dispose();
+
+      const glassMats: THREE.MeshStandardMaterial[] = [];
       const lamps: THREE.MeshStandardMaterial[] = [];
       const leds: THREE.MeshStandardMaterial[] = [];
       const screens: THREE.MeshStandardMaterial[] = [];
@@ -167,8 +179,8 @@ export function Room({
           child.visible = roomPreset === 'showcase';
         }
 
-        if (name === 'Win_GlowPane') {
-          // Turn opaque white pane into clear architectural glass so live sky, moon, stars & weather show through!
+        if (name.startsWith('Win_GlowPane')) {
+          // Turn opaque white pane into clear architectural glass so live sky, moon, stars, snow & NYC facade show through!
           child.castShadow = false;
           child.receiveShadow = false;
           const glassMat = new THREE.MeshStandardMaterial({
@@ -181,7 +193,7 @@ export function Room({
             side: THREE.DoubleSide,
           });
           child.material = glassMat;
-          windowGlassMatRef.current = glassMat;
+          glassMats.push(glassMat);
           return;
         }
 
@@ -264,6 +276,7 @@ export function Room({
         }
       });
 
+      windowGlassMatsRef.current = glassMats;
       lampMatsRef.current = lamps;
       ledMatsRef.current = leds;
       screenMatsRef.current = screens;
@@ -286,7 +299,7 @@ export function Room({
     return () => {
       liveClockRef.current?.tex.dispose();
       liveMonitorRef.current?.tex.dispose();
-      windowGlassMatRef.current?.dispose();
+      for (const g of windowGlassMatsRef.current) g.dispose();
       for (const m of lampMatsRef.current) m.dispose();
       for (const m of ledMatsRef.current) m.dispose();
       for (const m of screenMatsRef.current) m.dispose();
@@ -437,9 +450,10 @@ export function Room({
 
   return (
     <group name="room-diorama">
-      {/* Blender-authored Draco GLB Studio Room (auto-falls back to placeholder if missing) */}
+      {/* Blender-authored Draco GLB Room (switches cleanly between Room Themes) */}
       <GlbModel
-        url={STUDIO_GLB_URL}
+        key={activeRoomId}
+        url={activeRoomUrl}
         fallback={<RoomPlaceholderFallback />}
         onPrepare={handlePrepareStudio}
       />

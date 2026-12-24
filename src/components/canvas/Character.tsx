@@ -2,10 +2,10 @@ import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { CHARACTER_MODELS } from '../../data/rooms.ts';
 import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../../store/useUserStore.ts';
-import type { CharacterState } from '../../types/loftin.ts';
+import type { CharacterId, CharacterState } from '../../types/loftin.ts';
 
-const CHARACTER_GLB_URL = '/models/loftin_character.glb';
 const CHAIR_POSITION: readonly [number, number, number] = [-0.78, 0, 0.02];
 
 interface CharErrorBoundaryProps {
@@ -31,12 +31,19 @@ class CharErrorBoundary extends Component<CharErrorBoundaryProps, CharErrorBound
 }
 
 interface AnimatedGlbCharacterProps {
+  modelUrl: string;
   state: CharacterState;
   position: readonly [number, number, number];
+  rotationY: number;
 }
 
-function AnimatedGlbCharacter({ state, position }: AnimatedGlbCharacterProps) {
-  const gltf = useGLTF(CHARACTER_GLB_URL, '/draco/');
+function AnimatedGlbCharacter({
+  modelUrl,
+  state,
+  position,
+  rotationY,
+}: AnimatedGlbCharacterProps) {
+  const gltf = useGLTF(modelUrl, '/draco/');
   const rootRef = useRef<THREE.Group>(null);
   const characterStyle = useUserStore((s) => s.characterStyle) ?? DEFAULT_CHARACTER_STYLE;
 
@@ -211,6 +218,7 @@ function AnimatedGlbCharacter({ state, position }: AnimatedGlbCharacterProps) {
       ref={rootRef}
       name="character-avatar"
       position={[position[0], position[1], position[2]]}
+      rotation={[0, rotationY, 0]}
     >
       <primitive object={rig.scene} />
     </group>
@@ -233,18 +241,29 @@ function CharacterFallback({ position }: { position: readonly [number, number, n
 }
 
 interface CharacterProps {
+  characterId?: CharacterId;
   state?: CharacterState;
-  position?: [number, number, number];
+  position?: readonly [number, number, number];
+  rotationY?: number;
 }
 
 export function Character({
+  characterId = 'anime_girl',
   state = 'Sit_Break',
-  position = [CHAIR_POSITION[0], CHAIR_POSITION[1], CHAIR_POSITION[2]],
+  position = CHAIR_POSITION,
+  rotationY = 0,
 }: CharacterProps) {
+  const modelUrl = CHARACTER_MODELS[characterId].modelUrl;
   return (
     <CharErrorBoundary fallback={<CharacterFallback position={position} />}>
       <Suspense fallback={<CharacterFallback position={position} />}>
-        <AnimatedGlbCharacter state={state} position={position} />
+        <AnimatedGlbCharacter
+          key={characterId}
+          modelUrl={modelUrl}
+          state={state}
+          position={position}
+          rotationY={rotationY}
+        />
       </Suspense>
     </CharErrorBoundary>
   );

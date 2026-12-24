@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { ROOM_THEMES } from '../../data/rooms.ts';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import {
@@ -555,6 +556,9 @@ export function Scene({
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
+  const roomTheme = ROOM_THEMES[activeRoomId];
 
   const targetFps = isOverlayPaused
     ? 0
@@ -633,10 +637,36 @@ export function Scene({
           frames={1}
           resolution={256}
         />
-        <Character state={characterState} />
+        {activeRoomId === 'nyc_apartment' && (
+          <>
+            {/* Signature NYC warm left wall sconce + cool monitor fill */}
+            <pointLight
+              position={[-1.62, 1.72, -0.72]}
+              color="#FFB65C"
+              intensity={timeOfDay === 'night' ? 3.2 : 1.7}
+              distance={6.0}
+              decay={2}
+            />
+            <pointLight
+              position={[-0.17, 1.12, -1.22]}
+              color="#86B4FF"
+              intensity={timeOfDay === 'night' ? 1.4 : 0.65}
+              distance={3.8}
+              decay={2}
+            />
+          </>
+        )}
+        <Character
+          characterId={activeCharacterId}
+          state={characterState}
+          position={roomTheme.characterPosition}
+          rotationY={roomTheme.characterRotationY}
+        />
         <Pet
           petId={roomPreset === 'showcase' ? (activePetId ?? 'pet_cat') : activePetId}
           mood={petMood}
+          position={roomTheme.petPosition}
+          rotationY={roomTheme.petRotationY}
           onPetted={onPetted}
         />
       </Canvas>
