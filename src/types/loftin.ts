@@ -6,8 +6,16 @@ export type RotationDeg = 0 | 90 | 180 | 270;
 export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
 export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
 export type RenderStyle = 'flat3d' | 'pixel';
+export type RoomPreset = 'showcase' | 'starter';
 export type WeatherType = 'rain' | 'snow' | 'petals';
 export type CosmeticCategory = 'weather' | 'pet' | 'render_style';
+
+export interface CharacterStyle {
+  sweaterTint: string;
+  hairTint: string;
+  glassesEnabled: boolean;
+  glassesColor: string;
+}
 
 export interface CosmeticItem {
   id: string;
@@ -77,6 +85,8 @@ export interface UserStore {
   renderStyle: RenderStyle;
   activeWeather: WeatherType | null;
   activePetId: string | null;
+  roomPreset: RoomPreset;
+  characterStyle: CharacterStyle;
   addCoins(amount: number): void;
   buyItem(itemId: string): boolean; // false if owned or too poor
   setAtmosphereLock(time: TimeOfDay | null): void;
@@ -85,6 +95,8 @@ export interface UserStore {
   setRenderStyle(style: RenderStyle): void;
   setActiveWeather(weather: WeatherType | null): void;
   setActivePetId(petId: string | null): void;
+  setRoomPreset(preset: RoomPreset): void;
+  setCharacterStyle(patch: Partial<CharacterStyle>): void;
 }
 
 export interface RoomStore {

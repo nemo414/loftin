@@ -8,12 +8,21 @@ import {
 } from '../data/catalog.ts';
 import type {
   CameraMode,
+  CharacterStyle,
   RenderStyle,
+  RoomPreset,
   TimeOfDay,
   UserStore,
   WeatherType,
 } from '../types/loftin.ts';
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
+
+export const DEFAULT_CHARACTER_STYLE: CharacterStyle = {
+  sweaterTint: '#FFFFFF',
+  hairTint: '#FFFFFF',
+  glassesEnabled: true,
+  glassesColor: '#AE96E3',
+};
 
 export const useUserStore = create<UserStore>()(
   persist(
@@ -26,7 +35,9 @@ export const useUserStore = create<UserStore>()(
       batterySaver: false,
       renderStyle: 'flat3d',
       activeWeather: null,
-      activePetId: null,
+      activePetId: 'pet_cat',
+      roomPreset: 'showcase',
+      characterStyle: { ...DEFAULT_CHARACTER_STYLE },
 
       addCoins(amount: number) {
         if (!Number.isFinite(amount) || amount === 0) return;
@@ -97,8 +108,32 @@ export const useUserStore = create<UserStore>()(
           set({ activePetId: null });
           return;
         }
-        if (!get().ownedItemIds.includes(petId)) return;
+        const state = get();
+        // In showcase mode, allow previewing Mochi the Persian Cat freely; in starter mode require ownership.
+        const allowed =
+          state.ownedItemIds.includes(petId) ||
+          (state.roomPreset === 'showcase' && petId === 'pet_cat');
+        if (!allowed) return;
         set({ activePetId: petId });
+      },
+
+      setRoomPreset(preset: RoomPreset) {
+        const state = get();
+        const nextPet =
+          preset === 'starter' &&
+          state.activePetId &&
+          !state.ownedItemIds.includes(state.activePetId)
+            ? null
+            : preset === 'showcase' && state.activePetId === null
+              ? 'pet_cat'
+              : state.activePetId;
+        set({ roomPreset: preset, activePetId: nextPet });
+      },
+
+      setCharacterStyle(patch: Partial<CharacterStyle>) {
+        set((state) => ({
+          characterStyle: { ...state.characterStyle, ...patch },
+        }));
       },
     }),
     {
@@ -114,6 +149,8 @@ export const useUserStore = create<UserStore>()(
         renderStyle: state.renderStyle,
         activeWeather: state.activeWeather,
         activePetId: state.activePetId,
+        roomPreset: state.roomPreset,
+        characterStyle: state.characterStyle,
       }),
     },
   ),
