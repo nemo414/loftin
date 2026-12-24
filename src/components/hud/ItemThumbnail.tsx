@@ -1,0 +1,429 @@
+interface ItemThumbnailProps {
+  itemId: string;
+  accentColor: string;
+  isDark?: boolean;
+}
+
+function renderArtwork(itemId: string, accentColor: string) {
+  switch (itemId) {
+    case 'prop_mug':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="16" ry="4.5" fill="#000" opacity="0.14" />
+          {/* Steam */}
+          <path d="M26 17c-2-3 2-5 0-8" stroke="#D96B43" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity="0.55" />
+          <path d="M33 15c-2-3 2-5 0-8" stroke="#D96B43" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity="0.7" />
+          {/* Handle */}
+          <path d="M42 29h4a5 5 0 0 1 0 10h-4" stroke="#B85330" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+          {/* Mug body */}
+          <rect x="20" y="24" width="22" height="24" rx="5" fill="#D96B43" />
+          <rect x="20" y="24" width="10" height="24" rx="4" fill="#E6815B" opacity="0.45" />
+          {/* Coffee top */}
+          <ellipse cx="31" cy="25.5" rx="9.5" ry="3.2" fill="#4A3222" />
+          <ellipse cx="31" cy="25.5" rx="7" ry="2" fill="#6B4730" opacity="0.65" />
+        </g>
+      );
+
+    case 'prop_books':
+      return (
+        <g>
+          <ellipse cx="32" cy="51" rx="20" ry="4" fill="#000" opacity="0.14" />
+          {/* Bottom sage book */}
+          <rect x="12" y="38" width="40" height="10" rx="2.5" fill="#7A9A7E" />
+          <rect x="15" y="40.5" width="34" height="5" rx="1" fill="#F5EFE6" opacity="0.85" />
+          {/* Middle terracotta book */}
+          <rect x="15" y="28" width="36" height="10" rx="2.5" fill="#D96B43" />
+          <rect x="18" y="30.5" width="30" height="5" rx="1" fill="#F5EFE6" opacity="0.85" />
+          {/* Top cream book */}
+          <rect x="18" y="19" width="30" height="9" rx="2.5" fill="#E5D9C8" />
+          <rect x="21" y="21.5" width="24" height="4" rx="1" fill="#FFFDF9" />
+          {/* Bookmark ribbon */}
+          <path d="M38 28v8l2.5-2 2.5 2v-8z" fill="#C84B31" />
+        </g>
+      );
+
+    case 'prop_cactus':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="14" ry="4" fill="#000" opacity="0.14" />
+          {/* Pot */}
+          <path d="M21 36h22l-3 15H24l-3-15z" fill="#C86A4B" />
+          <rect x="19" y="33" width="26" height="5" rx="2" fill="#D97B5C" />
+          {/* Soil */}
+          <ellipse cx="32" cy="34" rx="10" ry="2.2" fill="#5A4636" />
+          {/* Main cactus */}
+          <rect x="26" y="15" width="12" height="20" rx="6" fill="#6C946B" />
+          <path d="M32 16v18" stroke="#537852" strokeWidth="1.4" opacity="0.55" />
+          {/* Side arm */}
+          <path d="M38 24h4a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-4" stroke="#6C946B" strokeWidth="5" strokeLinecap="round" fill="none" />
+          {/* Yellow bloom */}
+          <circle cx="32" cy="14" r="3.4" fill="#F2C864" />
+        </g>
+      );
+
+    case 'wall_poster_1':
+      return (
+        <g>
+          <rect x="17" y="11" width="32" height="44" rx="3.5" fill="#000" opacity="0.12" transform="translate(2 2)" />
+          <rect x="16" y="10" width="32" height="44" rx="3" fill="#A8845E" />
+          <rect x="19.5" y="13.5" width="25" height="37" rx="1.5" fill="#F5EFE4" />
+          <circle cx="32" cy="24" r="6.5" fill="#D96B43" />
+          <path d="M22 46V35a10 10 0 0 1 20 0v11z" fill="#7A9A7E" />
+          <path d="M26 46v-7a6 6 0 0 1 12 0v7z" fill="#E5B89B" opacity="0.7" />
+        </g>
+      );
+
+    case 'wall_clock':
+      return (
+        <g>
+          <circle cx="33" cy="34" r="19" fill="#000" opacity="0.12" />
+          <circle cx="32" cy="32" r="19" fill="#A8845E" />
+          <circle cx="32" cy="32" r="15.5" fill="#F5F1E8" />
+          {/* Hour markers */}
+          <circle cx="32" cy="20" r="1.2" fill="#8C7A68" />
+          <circle cx="44" cy="32" r="1.2" fill="#8C7A68" />
+          <circle cx="32" cy="44" r="1.2" fill="#8C7A68" />
+          <circle cx="20" cy="32" r="1.2" fill="#8C7A68" />
+          {/* Hands */}
+          <line x1="32" y1="32" x2="32" y2="22" stroke="#2C2A29" strokeWidth="2.4" strokeLinecap="round" />
+          <line x1="32" y1="32" x2="40" y2="32" stroke="#2C2A29" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="32" cy="32" r="2.5" fill="#D96B43" />
+        </g>
+      );
+
+    case 'prop_lamp':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="15" ry="4" fill="#000" opacity="0.14" />
+          {/* Warm glow */}
+          <circle cx="32" cy="26" r="16" fill="#FFCA7A" opacity="0.28" />
+          {/* Base & stem */}
+          <ellipse cx="32" cy="50" rx="10" ry="3.5" fill="#C49347" />
+          <rect x="29.5" y="30" width="5" height="20" rx="2" fill="#D8A95B" />
+          {/* Mushroom dome */}
+          <path d="M16 32a16 15 0 0 1 32 0z" fill="#FFF0D2" />
+          <ellipse cx="32" cy="32" rx="16" ry="3.5" fill="#F7D393" />
+        </g>
+      );
+
+    case 'floor_rug_1':
+      return (
+        <g>
+          <polygon points="32,16 56,30 32,48 8,34" fill="#B8B5AE" />
+          <polygon points="32,20 50,30.5 32,44 14,33.5" fill="#D2CEC6" />
+          <polygon points="32,24 44,31 32,40 20,33" fill="#B8B5AE" opacity="0.55" />
+          {/* Fringe accents */}
+          <line x1="10" y1="36" x2="29" y2="48" stroke="#9B978E" strokeWidth="1.4" strokeDasharray="2 2" />
+          <line x1="35" y1="16" x2="54" y2="28" stroke="#9B978E" strokeWidth="1.4" strokeDasharray="2 2" />
+        </g>
+      );
+
+    case 'prop_deskmat':
+      return (
+        <g>
+          <rect x="9" y="20" width="46" height="26" rx="5" fill="#5C616B" />
+          <rect x="12" y="23" width="40" height="20" rx="3" fill="none" stroke="#858B96" strokeWidth="1" strokeDasharray="2.5 2" />
+          {/* Keyboard silhouette */}
+          <rect x="16" y="28" width="22" height="10" rx="2" fill="#E8E3DA" opacity="0.85" />
+          <line x1="19" y1="31.5" x2="35" y2="31.5" stroke="#5C616B" strokeWidth="1.5" strokeDasharray="2 1.5" />
+          <line x1="19" y1="35" x2="35" y2="35" stroke="#5C616B" strokeWidth="1.5" strokeDasharray="2 1.5" />
+          {/* Mouse */}
+          <rect x="42" y="29" width="6" height="9" rx="3" fill="#E8E3DA" opacity="0.85" />
+        </g>
+      );
+
+    case 'furn_stool':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="16" ry="4" fill="#000" opacity="0.14" />
+          {/* Legs */}
+          <line x1="22" y1="31" x2="18" y2="50" stroke="#B58B62" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="42" y1="31" x2="46" y2="50" stroke="#B58B62" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="27" y1="32" x2="25" y2="48" stroke="#9A724B" strokeWidth="3" strokeLinecap="round" />
+          <line x1="37" y1="32" x2="39" y2="48" stroke="#9A724B" strokeWidth="3" strokeLinecap="round" />
+          {/* Cushion */}
+          <rect x="15" y="22" width="34" height="11" rx="5.5" fill="#D96B43" />
+          <ellipse cx="32" cy="23.5" rx="16" ry="4.5" fill="#E5805B" />
+        </g>
+      );
+
+    case 'wall_guitar':
+      return (
+        <g transform="rotate(24 32 32)">
+          {/* Neck & headstock */}
+          <rect x="29.5" y="9" width="5" height="24" rx="1" fill="#C69C72" />
+          <rect x="28.5" y="6" width="7" height="6" rx="1.5" fill="#A8845E" />
+          {/* Body */}
+          <ellipse cx="32" cy="41" rx="11" ry="12" fill="#C85A38" />
+          <ellipse cx="32" cy="34" rx="8" ry="6" fill="#C85A38" />
+          {/* Pickguard & pickups */}
+          <ellipse cx="34" cy="42" rx="5.5" ry="7" fill="#F3EFE6" />
+          <rect x="28" y="38" width="8" height="2.2" rx="1" fill="#2C2A29" />
+          <rect x="28" y="44" width="8" height="2.2" rx="1" fill="#2C2A29" />
+        </g>
+      );
+
+    case 'furn_plant_lg':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="14" ry="3.8" fill="#000" opacity="0.14" />
+          {/* Leaves */}
+          <ellipse cx="22" cy="24" rx="9" ry="6" transform="rotate(-25 22 24)" fill="#5B825E" />
+          <ellipse cx="42" cy="23" rx="9" ry="6" transform="rotate(25 42 23)" fill="#4D704F" />
+          <ellipse cx="32" cy="17" rx="8.5" ry="7" fill="#6A926D" />
+          <line x1="32" y1="36" x2="23" y2="25" stroke="#456547" strokeWidth="2" />
+          <line x1="32" y1="36" x2="41" y2="24" stroke="#456547" strokeWidth="2" />
+          <line x1="32" y1="36" x2="32" y2="19" stroke="#456547" strokeWidth="2" />
+          {/* Cream planter */}
+          <path d="M22 36h20l-2.5 16h-15L22 36z" fill="#EDE6D8" />
+          <rect x="20.5" y="34" width="23" height="4" rx="2" fill="#F7F2E8" />
+        </g>
+      );
+
+    case 'furn_chair_ergo':
+      return (
+        <g>
+          <ellipse cx="32" cy="54" rx="15" ry="3.5" fill="#000" opacity="0.14" />
+          {/* Base & lift */}
+          <line x1="32" y1="42" x2="32" y2="51" stroke="#2C303A" strokeWidth="3.5" />
+          <line x1="20" y1="52" x2="44" y2="52" stroke="#2C303A" strokeWidth="3" strokeLinecap="round" />
+          {/* Headrest */}
+          <rect x="24" y="10" width="16" height="6" rx="2.5" fill="#3A404D" />
+          {/* Mesh backrest */}
+          <rect x="20" y="18" width="24" height="19" rx="4" fill="#464D5C" />
+          {/* Terracotta lumbar bar */}
+          <rect x="22" y="29" width="20" height="4" rx="1.5" fill="#D96B43" />
+          {/* Seat & armrests */}
+          <rect x="17" y="38" width="30" height="6" rx="2.5" fill="#3A404D" />
+          <path d="M16 32v7M48 32v7" stroke="#2C303A" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'prop_monitor_uw':
+      return (
+        <g>
+          <ellipse cx="32" cy="49" rx="14" ry="3" fill="#000" opacity="0.14" />
+          {/* Stand */}
+          <rect x="29" y="38" width="6" height="9" fill="#2B2F38" />
+          <rect x="22" y="46" width="20" height="3.5" rx="1.5" fill="#3A404D" />
+          {/* Bezel */}
+          <rect x="8" y="17" width="48" height="23" rx="3" fill="#252932" />
+          {/* Glowing screen */}
+          <rect x="10.5" y="19.5" width="43" height="18" rx="1.5" fill="#4C447A" />
+          <path d="M10.5 32 L22 25 L34 31 L44 26 L53.5 31 V37.5 H10.5 Z" fill="#E89B6C" opacity="0.75" />
+          <rect x="14" y="22" width="10" height="6" rx="1.2" fill="#FFF" opacity="0.85" />
+          <circle cx="33" cy="28" r="4" fill="none" stroke="#FFF0CE" strokeWidth="1.6" />
+        </g>
+      );
+
+    case 'furn_shelf':
+      return (
+        <g>
+          <ellipse cx="32" cy="54" rx="18" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="15" y="12" width="34" height="41" rx="2.5" fill="#E8E1D5" stroke="#D5CCBD" strokeWidth="1.5" />
+          {/* Shelves */}
+          <line x1="16" y1="25" x2="48" y2="25" stroke="#D0C6B6" strokeWidth="2.5" />
+          <line x1="16" y1="38" x2="48" y2="38" stroke="#D0C6B6" strokeWidth="2.5" />
+          {/* Mini books */}
+          <rect x="19" y="16" width="4" height="8" rx="0.8" fill="#D96B43" />
+          <rect x="24" y="17" width="3.5" height="7" rx="0.8" fill="#7A9A7E" />
+          <rect x="28.5" y="15.5" width="4" height="8.5" rx="0.8" fill="#5E6E85" />
+          <rect x="35" y="29" width="4" height="8" rx="0.8" fill="#5E6E85" />
+          <rect x="40" y="30" width="4" height="7" rx="0.8" fill="#D96B43" />
+          <circle cx="24" cy="34" r="3" fill="#6C946B" />
+          <rect x="21" y="42" width="12" height="8" rx="1.5" fill="#C69C72" opacity="0.7" />
+        </g>
+      );
+
+    case 'furn_cat_bed':
+      return (
+        <g>
+          <ellipse cx="32" cy="46" rx="22" ry="7" fill="#000" opacity="0.14" />
+          {/* Plush bouclé outer rim */}
+          <ellipse cx="32" cy="36" rx="21" ry="12" fill="#E5D9C8" />
+          <ellipse cx="32" cy="34" rx="20" ry="10.5" fill="#F2E9DC" />
+          {/* Inner cushion */}
+          <ellipse cx="32" cy="34" rx="13" ry="6.2" fill="#D8C8B4" />
+          <ellipse cx="32" cy="35" rx="11" ry="4.5" fill="#EFE6D8" />
+          {/* Cute paw print */}
+          <circle cx="32" cy="35.5" r="2" fill="#C6AE94" opacity="0.7" />
+        </g>
+      );
+
+    case 'prop_coffee_station':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="22" ry="4.5" fill="#000" opacity="0.14" />
+          {/* Wooden tray */}
+          <rect x="10" y="42" width="44" height="6" rx="2.5" fill="#B58B62" />
+          {/* Pour-over kettle */}
+          <path d="M16 42l2-14h10l2 14z" fill="#3A404D" />
+          <path d="M28 38c4-1 5-6 8-9" stroke="#3A404D" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+          <rect x="20" y="25" width="6" height="3" rx="1" fill="#C8A582" />
+          {/* Carafe & dripper */}
+          <path d="M36 42l2-10h8l2 10z" fill="#E8EEF2" stroke="#9AA5B1" strokeWidth="1.2" />
+          <path d="M37 42l1.2-6h7.6l1.2 6z" fill="#5A3924" />
+          <path d="M37 27h10l-3 5h-4z" fill="#D96B43" />
+        </g>
+      );
+
+    case 'furn_floor_lamp':
+      return (
+        <g>
+          <ellipse cx="26" cy="53" rx="11" ry="3.5" fill="#000" opacity="0.14" />
+          {/* Glow */}
+          <circle cx="43" cy="24" r="11" fill="#FFCA7A" opacity="0.32" />
+          {/* Base */}
+          <ellipse cx="24" cy="52" rx="8" ry="3" fill="#C9A04F" />
+          {/* Arched brass pole */}
+          <path d="M24 51V24c0-10 19-10 19-2" stroke="#D8AE58" strokeWidth="3" fill="none" strokeLinecap="round" />
+          {/* Frosted globe */}
+          <circle cx="43" cy="25" r="6.5" fill="#FFF4DC" stroke="#E6C378" strokeWidth="1" />
+        </g>
+      );
+
+    case 'furn_bed_mod':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="22" ry="5" fill="#000" opacity="0.14" />
+          {/* Headboard */}
+          <rect x="13" y="14" width="38" height="14" rx="2.5" fill="#B58B62" />
+          {/* Mattress & frame */}
+          <rect x="11" y="25" width="42" height="24" rx="3" fill="#F5F0E6" stroke="#C69C72" strokeWidth="2.5" />
+          {/* Pillows */}
+          <rect x="16" y="21" width="14" height="8" rx="3" fill="#E5D9C8" />
+          <rect x="34" y="21" width="14" height="8" rx="3" fill="#E5D9C8" />
+          {/* Sage duvet */}
+          <rect x="12" y="31" width="40" height="17" rx="2.5" fill="#7A9A7E" />
+          <line x1="12" y1="35" x2="52" y2="35" stroke="#648268" strokeWidth="1.5" />
+        </g>
+      );
+
+    case 'weather_rain':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="10" fill="#2A3950" />
+          <path d="M19 28a7 7 0 0 1 13-3 6 6 0 0 1 11 4H19z" fill="#9BB6D4" />
+          <line x1="21" y1="34" x2="18" y2="43" stroke="#7FA2C4" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="30" y1="35" x2="27" y2="46" stroke="#A6C8E8" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="39" y1="34" x2="36" y2="44" stroke="#7FA2C4" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="46" y1="37" x2="44" y2="45" stroke="#A6C8E8" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'weather_snow':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="10" fill="#3B4D6B" />
+          <circle cx="22" cy="22" r="2.8" fill="#F2F7FC" />
+          <circle cx="40" cy="18" r="2.2" fill="#DCE7F3" />
+          <circle cx="32" cy="31" r="3.4" fill="#FFFFFF" />
+          <circle cx="19" cy="40" r="2.4" fill="#DCE7F3" />
+          <circle cx="44" cy="38" r="3" fill="#F2F7FC" />
+          <circle cx="31" cy="46" r="2" fill="#DCE7F3" opacity="0.8" />
+        </g>
+      );
+
+    case 'weather_petals':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="10" fill="#F5DFDF" />
+          <ellipse cx="22" cy="22" rx="5.5" ry="3.2" transform="rotate(-30 22 22)" fill="#E89CB0" />
+          <ellipse cx="42" cy="24" rx="5" ry="3" transform="rotate(25 42 24)" fill="#F2B5C4" />
+          <ellipse cx="31" cy="35" rx="6" ry="3.4" transform="rotate(-15 31 35)" fill="#E488A0" />
+          <ellipse cx="43" cy="43" rx="4.5" ry="2.6" transform="rotate(40 43 43)" fill="#E89CB0" />
+          <ellipse cx="20" cy="43" rx="4.2" ry="2.5" transform="rotate(-40 20 43)" fill="#F2B5C4" />
+        </g>
+      );
+
+    case 'pet_cat':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="16" ry="4" fill="#000" opacity="0.14" />
+          {/* Fluffy tail */}
+          <path d="M43 45c6-3 7-11 2-14" stroke="#E6DFD6" strokeWidth="5.5" strokeLinecap="round" fill="none" />
+          {/* Body */}
+          <ellipse cx="32" cy="42" rx="13" ry="10" fill="#ECE6DE" />
+          {/* Ears */}
+          <polygon points="20,24 23,13 29,21" fill="#DCD4C9" />
+          <polygon points="44,24 41,13 35,21" fill="#DCD4C9" />
+          <polygon points="22,23 23.5,16 27.5,21.5" fill="#F0B9BD" />
+          <polygon points="42,23 40.5,16 36.5,21.5" fill="#F0B9BD" />
+          {/* Fluffy head */}
+          <circle cx="32" cy="28" r="11.5" fill="#F5F0E8" />
+          {/* Olive-amber eyes & nose */}
+          <circle cx="27.5" cy="27.5" r="2.2" fill="#8C7A32" />
+          <circle cx="36.5" cy="27.5" r="2.2" fill="#8C7A32" />
+          <circle cx="27.8" cy="27" r="0.8" fill="#1E1B19" />
+          <circle cx="36.8" cy="27" r="0.8" fill="#1E1B19" />
+          <polygon points="30.5,31 33.5,31 32,32.8" fill="#E89FA6" />
+        </g>
+      );
+
+    case 'pet_shiba':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="16" ry="4" fill="#000" opacity="0.14" />
+          {/* Curly tail */}
+          <path d="M43 43a5.5 5.5 0 1 0 3-10" stroke="#F3ECE2" strokeWidth="4.5" strokeLinecap="round" fill="none" />
+          {/* Body & red collar */}
+          <ellipse cx="32" cy="42" rx="12.5" ry="10" fill="#C9824B" />
+          <ellipse cx="32" cy="43" rx="7.5" ry="7.5" fill="#F3ECE2" />
+          <path d="M23 36q9 4 18 0" stroke="#C84B31" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+          <circle cx="32" cy="39.5" r="2" fill="#E6B85C" />
+          {/* Pointed ears */}
+          <polygon points="20,24 22,12 29,20" fill="#C9824B" />
+          <polygon points="44,24 42,12 35,20" fill="#C9824B" />
+          {/* Head & cream cheeks */}
+          <circle cx="32" cy="27" r="11" fill="#C9824B" />
+          <ellipse cx="32" cy="30.5" rx="9" ry="6.2" fill="#F3ECE2" />
+          {/* Eyes, eyebrows & nose */}
+          <circle cx="27.5" cy="26.5" r="1.8" fill="#1E1B19" />
+          <circle cx="36.5" cy="26.5" r="1.8" fill="#1E1B19" />
+          <circle cx="27.5" cy="22.8" r="1.3" fill="#F3ECE2" />
+          <circle cx="36.5" cy="22.8" r="1.3" fill="#F3ECE2" />
+          <ellipse cx="32" cy="29.5" rx="2.2" ry="1.5" fill="#242120" />
+        </g>
+      );
+
+    case 'style_pixel':
+      return (
+        <g shapeRendering="crispEdges">
+          <rect x="10" y="10" width="44" height="44" rx="8" fill="#2B3330" />
+          <rect x="18" y="20" width="8" height="8" fill="#7A9A7E" />
+          <rect x="26" y="20" width="8" height="8" fill="#9BB89E" />
+          <rect x="34" y="20" width="8" height="8" fill="#D96B43" />
+          <rect x="18" y="28" width="8" height="8" fill="#E5D9C8" />
+          <rect x="26" y="28" width="8" height="8" fill="#D96B43" />
+          <rect x="34" y="28" width="8" height="8" fill="#F2C864" />
+          <rect x="18" y="36" width="8" height="8" fill="#5C616B" />
+          <rect x="26" y="36" width="8" height="8" fill="#7A9A7E" />
+          <rect x="34" y="36" width="8" height="8" fill="#E5D9C8" />
+        </g>
+      );
+
+    default:
+      return (
+        <g>
+          <rect x="16" y="16" width="32" height="32" rx="8" fill={accentColor} />
+        </g>
+      );
+  }
+}
+
+export function ItemThumbnail({ itemId, accentColor, isDark = false }: ItemThumbnailProps) {
+  return (
+    <div
+      className={`flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-xl border shadow-xs ${
+        isDark
+          ? 'border-white/10 bg-[#262B36]'
+          : 'border-black/8 bg-[#F4EFE7]'
+      }`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 64 64" className="h-full w-full">
+        {renderArtwork(itemId, accentColor)}
+      </svg>
+    </div>
+  );
+}

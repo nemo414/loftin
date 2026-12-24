@@ -11,6 +11,7 @@ import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { CosmeticCategory, ItemLayer, TimeOfDay } from '../../types/loftin.ts';
+import { ItemThumbnail } from './ItemThumbnail.tsx';
 
 type ShopFilter = 'all' | ItemLayer | CosmeticCategory;
 
@@ -174,11 +175,7 @@ export function ShopModal({
                     className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${cardBgClass}`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className="h-10 w-10 shrink-0 rounded-xl border border-black/10 shadow-xs"
-                        style={{ backgroundColor: item.color }}
-                        aria-hidden="true"
-                      />
+                      <ItemThumbnail itemId={item.id} accentColor={item.color} isDark={isDark} />
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold">{item.name}</p>
                         <p className={`line-clamp-2 text-[11px] ${mutedTextClass}`}>
@@ -238,11 +235,7 @@ export function ShopModal({
                     className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${cardBgClass}`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className="h-10 w-10 shrink-0 rounded-xl border border-black/10 shadow-xs"
-                        style={{ backgroundColor: item.color }}
-                        aria-hidden="true"
-                      />
+                      <ItemThumbnail itemId={item.id} accentColor={item.color} isDark={isDark} />
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold">{item.name}</p>
                         <p className={`text-[11px] capitalize ${mutedTextClass}`}>{sizeLabel}</p>
