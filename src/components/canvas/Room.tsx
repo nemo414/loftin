@@ -1,0 +1,582 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { getCatalogItem } from '../../data/catalog.ts';
+import {
+  ALL_SLOT_TRANSFORMS,
+  GRID_SIZE,
+  canPlaceItem,
+  getAllowedSlotsForItem,
+  getFootprintWorldCenter,
+  getOccupiedCells,
+  gridToWorld,
+  isNoBlockZone,
+  isReservedMainCell,
+} from '../../lib/gridUtils.ts';
+import {
+  CLOCK_CANVAS_H,
+  CLOCK_CANVAS_W,
+  MONITOR_CANVAS_H,
+  MONITOR_CANVAS_W,
+  drawDeskClockCanvas,
+  drawMonitorCanvas,
+} from '../../lib/liveScreenTextures.ts';
+import { useRoomStore } from '../../store/useRoomStore.ts';
+import { useSessionStore } from '../../store/useSessionStore.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
+import type { PlacedItem, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
+import { FurnitureItem } from './FurnitureItem.tsx';
+import { GlbModel } from './GlbModel.tsx';
+
+const STUDIO_GLB_URL = '/models/loftin_studio.glb';
+
+const WINDOW_TINT_BY_TIME: Record<TimeOfDay, { color: string; opacity: number }> = {
+  morning: { color: '#FFEED4', opacity: 0.14 },
+  noon: { color: '#E8F4FF', opacity: 0.11 },
+  afternoon: { color: '#FFD2A6', opacity: 0.16 },
+  night: { color: '#4B6391', opacity: 0.2 },
+};
+
+const LAMP_GLOW_BY_TIME: Record<TimeOfDay, { lamp: number; led: number; screen: number }> = {
+  morning: { lamp: 0.75, led: 0.65, screen: 0.78 },
+  noon: { lamp: 0.45, led: 0.4, screen: 0.72 },
+  afternoon: { lamp: 1.35, led: 1.1, screen: 0.92 },
+  night: { lamp: 2.35, led: 1.85, screen: 1.18 },
+};
+
+const LAMP_MESH_NAMES = new Set(['DeskLamp_Glow', 'MushroomLamp_Dome', 'Cred_InnerGlowObj']);
+const LED_MESH_NAMES = new Set(['Desk_BackLED', 'FloatShelf_LED_0', 'FloatShelf_LED_1']);
+const SCREEN_MESH_NAMES = new Set(['Monitor_Screen', 'Desk_MiniClockFace']);
+const SHOWCASE_DECOR_PREFIXES = [
+  'Alcove_',
+  'Cred_',
+  'Credenza_',
+  'FloatShelf_',
+  'Ivy_',
+  'FloorPlant_',
+  'SnakePlant_',
+  'MushroomLamp_',
+  'ShelfLow_',
+  'ShelfTop_',
+  'Floor_CreamRug',
+] as const;
+
+const GRID_CELLS: readonly { gridX: number; gridZ: number }[] = Array.from(
+  { length: GRID_SIZE * GRID_SIZE },
+  (_, index) => ({
+    gridX: index % GRID_SIZE,
+    gridZ: Math.floor(index / GRID_SIZE),
+  }),
+);
+
+function RoomPlaceholderFallback() {
+  return (
+    <group name="room-fallback">
+      <mesh position={[0, -0.05, 0]} receiveShadow>
+        <boxGeometry args={[4.0, 0.1, 4.0]} />
+        <meshStandardMaterial color="#C99663" roughness={0.65} />
+      </mesh>
+      <mesh position={[-2.08, 1.35, -0.08]} receiveShadow>
+        <boxGeometry args={[0.16, 2.7, 4.16]} />
+        <meshStandardMaterial color="#EFE6D8" roughness={0.85} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[0, 1.35, -2.08]} receiveShadow>
+        <boxGeometry args={[4.0, 2.7, 0.16]} />
+        <meshStandardMaterial color="#EFE6D8" roughness={0.85} side={THREE.FrontSide} />
+      </mesh>
+    </group>
+  );
+}
+
+interface RoomProps {
+  timeOfDay: TimeOfDay;
+  pendingItemId: string | null;
+  pendingRotation: RotationDeg;
+  selectedInstanceId: string | null;
+  isMovingSelected: boolean;
+  onPlaceOnCell: (gridX: number, gridZ: number) => void;
+  onPlaceOnSlot: (slotId: string) => void;
+  onSelectInstance: (instanceId: string | null) => void;
+}
+
+export function Room({
+  timeOfDay,
+  pendingItemId,
+  pendingRotation,
+  selectedInstanceId,
+  isMovingSelected,
+  onPlaceOnCell,
+  onPlaceOnSlot,
+  onSelectInstance,
+}: RoomProps) {
+  const [hoveredCell, setHoveredCell] = useState<{ gridX: number; gridZ: number } | null>(null);
+  const windowGlassMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lampMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const screenMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const showcaseNodesRef = useRef<THREE.Object3D[]>([]);
+  const liveClockRef = useRef<{
+    ctx: CanvasRenderingContext2D;
+    tex: THREE.CanvasTexture;
+  } | null>(null);
+  const liveMonitorRef = useRef<{
+    ctx: CanvasRenderingContext2D;
+    tex: THREE.CanvasTexture;
+  } | null>(null);
+  const lastMonitorMinuteRef = useRef<string>('');
+
+  const isEditMode = useRoomStore((s) => s.isEditMode);
+  const placedItems = useRoomStore((s) => s.placedItems);
+  const activeSession = useSessionStore((s) => s.active);
+  const tasks = useSessionStore((s) => s.tasks);
+  const sessionLogs = useSessionStore((s) => s.sessionLogs);
+  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
+
+  const sessionsToday = useMemo(() => {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const cutoff = startOfDay.getTime();
+    return sessionLogs.filter((log) => log.completedAt >= cutoff).length;
+  }, [sessionLogs]);
+
+  const applyTimeMaterials = useCallback((tod: TimeOfDay) => {
+    const win = WINDOW_TINT_BY_TIME[tod];
+    if (windowGlassMatRef.current) {
+      windowGlassMatRef.current.color.set(win.color);
+      windowGlassMatRef.current.opacity = win.opacity;
+      windowGlassMatRef.current.needsUpdate = true;
+    }
+    const glow = LAMP_GLOW_BY_TIME[tod];
+    for (const m of lampMatsRef.current) m.emissiveIntensity = glow.lamp;
+    for (const m of ledMatsRef.current) m.emissiveIntensity = glow.led;
+    for (const m of screenMatsRef.current) m.emissiveIntensity = glow.screen;
+  }, []);
+
+  const handlePrepareStudio = useCallback(
+    (studio: THREE.Group) => {
+      const lamps: THREE.MeshStandardMaterial[] = [];
+      const leds: THREE.MeshStandardMaterial[] = [];
+      const screens: THREE.MeshStandardMaterial[] = [];
+      const showcaseNodes: THREE.Object3D[] = [];
+
+      studio.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const name = child.name;
+
+        if (SHOWCASE_DECOR_PREFIXES.some((prefix) => name.startsWith(prefix))) {
+          showcaseNodes.push(child);
+          child.visible = roomPreset === 'showcase';
+        }
+
+        if (name === 'Win_GlowPane') {
+          // Turn opaque white pane into clear architectural glass so live sky, moon, stars & weather show through!
+          child.castShadow = false;
+          child.receiveShadow = false;
+          const glassMat = new THREE.MeshStandardMaterial({
+            color: WINDOW_TINT_BY_TIME[timeOfDay].color,
+            transparent: true,
+            opacity: WINDOW_TINT_BY_TIME[timeOfDay].opacity,
+            roughness: 0.08,
+            metalness: 0.06,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+          child.material = glassMat;
+          windowGlassMatRef.current = glassMat;
+          return;
+        }
+
+        const isLamp = LAMP_MESH_NAMES.has(name);
+        const isLed = LED_MESH_NAMES.has(name);
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const hasLiveScreenMat = mats.some(
+          (mat) =>
+            mat instanceof THREE.MeshStandardMaterial &&
+            (mat.name === 'Mat_MonitorScreen' || mat.name === 'Mat_DeskClockScreen'),
+        );
+        const isScreen = SCREEN_MESH_NAMES.has(name) || hasLiveScreenMat;
+
+        if (isLamp || isLed || isScreen) {
+          child.castShadow = false;
+          const nextMats = mats.map((mat) => {
+            if (mat instanceof THREE.MeshStandardMaterial) {
+              const cloned = mat.clone();
+              if (isLamp) lamps.push(cloned);
+              if (isLed) leds.push(cloned);
+
+              // Attach real-time CanvasTexture for Desk_MiniClockFace (works even if glTF split mesh)
+              if (
+                (name === 'Desk_MiniClockFace' || cloned.name === 'Mat_DeskClockScreen') &&
+                typeof document !== 'undefined'
+              ) {
+                const canvas = document.createElement('canvas');
+                canvas.width = CLOCK_CANVAS_W;
+                canvas.height = CLOCK_CANVAS_H;
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  drawDeskClockCanvas(ctx, new Date(), true);
+                  const tex = new THREE.CanvasTexture(canvas);
+                  tex.colorSpace = THREE.SRGBColorSpace;
+                  tex.flipY = cloned.map?.flipY ?? false;
+                  tex.anisotropy = 4;
+                  cloned.map = tex;
+                  cloned.emissiveMap = tex;
+                  cloned.emissive = new THREE.Color('#FFFFFF');
+                  liveClockRef.current = { ctx, tex };
+                }
+                screens.push(cloned);
+              } else if (
+                cloned.name === 'Mat_MonitorScreen' &&
+                typeof document !== 'undefined'
+              ) {
+                const canvas = document.createElement('canvas');
+                canvas.width = MONITOR_CANVAS_W;
+                canvas.height = MONITOR_CANVAS_H;
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  const now = new Date();
+                  lastMonitorMinuteRef.current = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}:${now.getMinutes()}`;
+                  drawMonitorCanvas(ctx, {
+                    now,
+                    timeOfDay,
+                    activeSession,
+                    tasks,
+                    sessionsToday,
+                  });
+                  const tex = new THREE.CanvasTexture(canvas);
+                  tex.colorSpace = THREE.SRGBColorSpace;
+                  tex.flipY = cloned.map?.flipY ?? false;
+                  tex.anisotropy = 4;
+                  cloned.map = tex;
+                  cloned.emissiveMap = tex;
+                  cloned.emissive = new THREE.Color('#FFFFFF');
+                  liveMonitorRef.current = { ctx, tex };
+                }
+                screens.push(cloned);
+              } else if (isScreen && cloned.emissiveIntensity > 0.05) {
+                screens.push(cloned);
+              }
+
+              return cloned;
+            }
+            return mat;
+          });
+          child.material = Array.isArray(child.material) ? nextMats : nextMats[0];
+        }
+      });
+
+      lampMatsRef.current = lamps;
+      ledMatsRef.current = leds;
+      screenMatsRef.current = screens;
+      showcaseNodesRef.current = showcaseNodes;
+      applyTimeMaterials(timeOfDay);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // Instantly toggle Showcase decor vs Minimal Starter room without reloading GLB
+  useEffect(() => {
+    const show = roomPreset === 'showcase';
+    for (const node of showcaseNodesRef.current) {
+      node.visible = show;
+    }
+  }, [roomPreset]);
+
+  useEffect(() => {
+    return () => {
+      liveClockRef.current?.tex.dispose();
+      liveMonitorRef.current?.tex.dispose();
+      windowGlassMatRef.current?.dispose();
+      for (const m of lampMatsRef.current) m.dispose();
+      for (const m of ledMatsRef.current) m.dispose();
+      for (const m of screenMatsRef.current) m.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    applyTimeMaterials(timeOfDay);
+  }, [applyTimeMaterials, timeOfDay]);
+
+  const redrawLiveScreens = useCallback(
+    (forceMonitor = false) => {
+      const now = new Date();
+      const showColon = now.getSeconds() % 2 === 0;
+
+      if (liveClockRef.current) {
+        drawDeskClockCanvas(liveClockRef.current.ctx, now, showColon);
+        liveClockRef.current.tex.needsUpdate = true;
+      }
+
+      if (liveMonitorRef.current) {
+        const minuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}:${now.getMinutes()}`;
+        const shouldDrawMonitor =
+          forceMonitor ||
+          Boolean(activeSession) ||
+          lastMonitorMinuteRef.current !== minuteKey;
+
+        if (shouldDrawMonitor) {
+          lastMonitorMinuteRef.current = minuteKey;
+          drawMonitorCanvas(liveMonitorRef.current.ctx, {
+            now,
+            timeOfDay,
+            activeSession,
+            tasks,
+            sessionsToday,
+          });
+          liveMonitorRef.current.tex.needsUpdate = true;
+        }
+      }
+    },
+    [activeSession, sessionsToday, tasks, timeOfDay],
+  );
+
+  // Immediately refresh monitor & desk clock when state/atmosphere changes, and tick 1 Hz using Date.now()
+  useEffect(() => {
+    redrawLiveScreens(true);
+
+    const tick = () => {
+      if (document.visibilityState === 'visible') {
+        redrawLiveScreens(false);
+      }
+    };
+    const intervalId = window.setInterval(tick, 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        redrawLiveScreens(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [redrawLiveScreens]);
+
+  const pendingCatalog = pendingItemId ? getCatalogItem(pendingItemId) : undefined;
+  const selectedItem = selectedInstanceId
+    ? placedItems.find((item) => item.instanceId === selectedInstanceId)
+    : undefined;
+  const selectedCatalog = selectedItem ? getCatalogItem(selectedItem.itemId) : undefined;
+
+  const previewState = useMemo(() => {
+    if (!isEditMode || !hoveredCell) return null;
+
+    if (
+      pendingCatalog &&
+      (pendingCatalog.layer === 'flooring' || pendingCatalog.layer === 'main')
+    ) {
+      const candidate: PlacedItem = {
+        instanceId: '__preview__',
+        itemId: pendingCatalog.id,
+        layer: pendingCatalog.layer,
+        gridX: hoveredCell.gridX,
+        gridZ: hoveredCell.gridZ,
+        rotation: pendingRotation,
+      };
+      const cells = getOccupiedCells(
+        hoveredCell.gridX,
+        hoveredCell.gridZ,
+        pendingCatalog.footprint,
+        pendingRotation,
+      );
+      return {
+        valid: canPlaceItem(candidate, placedItems),
+        keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
+      };
+    }
+
+    if (
+      isMovingSelected &&
+      selectedItem &&
+      selectedCatalog &&
+      (selectedCatalog.layer === 'flooring' || selectedCatalog.layer === 'main')
+    ) {
+      const candidate: PlacedItem = {
+        ...selectedItem,
+        gridX: hoveredCell.gridX,
+        gridZ: hoveredCell.gridZ,
+      };
+      const cells = getOccupiedCells(
+        hoveredCell.gridX,
+        hoveredCell.gridZ,
+        selectedCatalog.footprint,
+        selectedItem.rotation,
+      );
+      return {
+        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId),
+        keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
+      };
+    }
+
+    return null;
+  }, [
+    hoveredCell,
+    isEditMode,
+    isMovingSelected,
+    pendingCatalog,
+    pendingRotation,
+    placedItems,
+    selectedCatalog,
+    selectedItem,
+  ]);
+
+  const activeSlotTargets = useMemo(() => {
+    if (
+      !isEditMode ||
+      !pendingCatalog ||
+      (pendingCatalog.layer !== 'surface' && pendingCatalog.layer !== 'wall')
+    ) {
+      return [];
+    }
+    const allowed = getAllowedSlotsForItem(pendingCatalog.id);
+    return allowed
+      .filter((slotId) => !placedItems.some((item) => item.slotId === slotId))
+      .map((slotId) => ALL_SLOT_TRANSFORMS[slotId])
+      .filter((slot): slot is NonNullable<typeof slot> => slot !== undefined);
+  }, [isEditMode, pendingCatalog, placedItems]);
+
+  return (
+    <group name="room-diorama">
+      {/* Blender-authored Draco GLB Studio Room (auto-falls back to placeholder if missing) */}
+      <GlbModel
+        url={STUDIO_GLB_URL}
+        fallback={<RoomPlaceholderFallback />}
+        onPrepare={handlePrepareStudio}
+      />
+
+      {/* Placed Furniture & Props from Shop */}
+      <group name="placed-items">
+        {placedItems.map((placed) => {
+          const catalogItem = getCatalogItem(placed.itemId);
+          if (!catalogItem) return null;
+
+          if (placed.layer === 'surface' || placed.layer === 'wall') {
+            const slot = placed.slotId ? ALL_SLOT_TRANSFORMS[placed.slotId] : undefined;
+            if (!slot) return null;
+            return (
+              <FurnitureItem
+                key={placed.instanceId}
+                itemId={placed.itemId}
+                position={slot.position}
+                rotationY={slot.rotationY}
+                isEditMode={isEditMode}
+                isSelected={selectedInstanceId === placed.instanceId}
+                onSelect={() => onSelectInstance(placed.instanceId)}
+              />
+            );
+          }
+
+          if (placed.gridX === undefined || placed.gridZ === undefined) return null;
+          const [wx, wz] = getFootprintWorldCenter(
+            placed.gridX,
+            placed.gridZ,
+            catalogItem.footprint,
+            placed.rotation,
+          );
+          const rotRad = (placed.rotation * Math.PI) / 180;
+          return (
+            <FurnitureItem
+              key={placed.instanceId}
+              itemId={placed.itemId}
+              position={[wx, 0, wz]}
+              rotationY={rotRad}
+              isEditMode={isEditMode}
+              isSelected={selectedInstanceId === placed.instanceId}
+              onSelect={() => onSelectInstance(placed.instanceId)}
+            />
+          );
+        })}
+      </group>
+
+      {/* Edit Room 8x8 Grid Overlay + No-Block Zone + Slot Markers */}
+      {isEditMode && (
+        <group name="edit-grid-overlay">
+          {GRID_CELLS.map((cell) => {
+            const [wx, wz] = gridToWorld(cell.gridX, cell.gridZ);
+            const key = `${cell.gridX},${cell.gridZ}`;
+            const isPreview = previewState?.keys.has(key) ?? false;
+            const noBlock = isNoBlockZone(cell);
+            const reserved = isReservedMainCell(cell);
+
+            let color = '#FFFFFF';
+            let opacity = 0.08;
+            if (isPreview) {
+              color = previewState?.valid ? '#7A9A7E' : '#C84B31';
+              opacity = 0.55;
+            } else if (noBlock) {
+              color = '#C84B31';
+              opacity = 0.42;
+            } else if (reserved) {
+              color = '#6E6A66';
+              opacity = 0.22;
+            }
+
+            return (
+              <mesh
+                key={key}
+                position={[wx, 0.018, wz]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  setHoveredCell(cell);
+                }}
+                onPointerOut={() => {
+                  setHoveredCell((prev) =>
+                    prev && prev.gridX === cell.gridX && prev.gridZ === cell.gridZ
+                      ? null
+                      : prev,
+                  );
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (pendingItemId || isMovingSelected) {
+                    onPlaceOnCell(cell.gridX, cell.gridZ);
+                  } else {
+                    onSelectInstance(null);
+                  }
+                }}
+              >
+                <planeGeometry args={[0.46, 0.46]} />
+                <meshBasicMaterial
+                  color={color}
+                  transparent
+                  opacity={opacity}
+                  depthWrite={false}
+                />
+              </mesh>
+            );
+          })}
+
+          {activeSlotTargets.map((slot) => (
+            <mesh
+              key={slot.id}
+              position={[
+                slot.position[0],
+                slot.position[1] + (slot.layer === 'surface' ? 0.02 : 0),
+                slot.position[2] + (slot.layer === 'wall' ? 0.03 : 0),
+              ]}
+              rotation={
+                slot.layer === 'surface'
+                  ? [-Math.PI / 2, 0, 0]
+                  : [0, slot.rotationY, 0]
+              }
+              onClick={(e) => {
+                e.stopPropagation();
+                onPlaceOnSlot(slot.id);
+              }}
+            >
+              <circleGeometry args={[slot.layer === 'surface' ? 0.09 : 0.14, 20]} />
+              <meshBasicMaterial
+                color="#7A9A7E"
+                transparent
+                opacity={0.75}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
+    </group>
+  );
+}

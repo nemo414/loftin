@@ -1,0 +1,629 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
+import { useRoomStore } from '../../store/useRoomStore.ts';
+import {
+  selectIsLockingIn,
+  useSessionStore,
+} from '../../store/useSessionStore.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
+import type { CharacterState, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
+import { CameraRig } from './CameraRig.tsx';
+import { Character } from './Character.tsx';
+import { Pet, type PetMood } from './Pet.tsx';
+import { Room } from './Room.tsx';
+import { WeatherEffects } from './WeatherEffects.tsx';
+
+const STAR_POSITIONS: readonly [number, number, number][] = [
+  [-5.2, 6.2, -17.5],
+  [-3.8, 5.1, -18.2],
+  [-2.6, 6.6, -17.2],
+  [-1.1, 4.9, -18.6],
+  [0.2, 6.1, -17.8],
+  [1.4, 4.7, -18.0],
+  [3.9, 6.0, -17.6],
+  [5.1, 5.3, -18.2],
+  [-4.4, 3.8, -18.0],
+  [4.3, 3.9, -18.1],
+  [-0.4, 3.4, -18.5],
+  [2.0, 6.9, -17.4],
+];
+
+const INITIAL_CLOUDS = [
+  { x: -3.8, y: 4.1, z: -15.5, scale: 1.0, speed: 0.16 },
+  { x: 1.6, y: 5.0, z: -16.8, scale: 1.25, speed: 0.11 },
+  { x: 5.4, y: 3.4, z: -14.8, scale: 0.85, speed: 0.2 },
+] as const;
+
+const DUST_MOTES: readonly { x: number; y: number; z: number; phase: number }[] = [
+  { x: -0.5, y: 1.35, z: -1.35, phase: 0.2 },
+  { x: 0.25, y: 1.6, z: -1.45, phase: 1.5 },
+  { x: -0.1, y: 1.05, z: -1.1, phase: 2.8 },
+  { x: 0.45, y: 1.2, z: -1.5, phase: 4.1 },
+  { x: -0.65, y: 1.55, z: -1.6, phase: 5.2 },
+  { x: 0.05, y: 1.8, z: -1.7, phase: 0.9 },
+];
+
+interface SkyBackdropProps {
+  timeOfDay: TimeOfDay;
+}
+
+function SkyBackdrop({ timeOfDay }: SkyBackdropProps) {
+  const topColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].skyTop));
+  const horizonColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].skyHorizon));
+  const bottomColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].skyBottom));
+  const sunTargetPosRef = useRef(
+    new THREE.Vector3(...TIME_OF_DAY_PRESETS[timeOfDay].sunDiscPosition),
+  );
+  const sunTargetColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].sunDiscColor));
+  const cloudColorRef = useRef(new THREE.Color('#FFFFFF'));
+
+  const cloudRefs = useRef<(THREE.Group | null)[]>([]);
+  const moteRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const sunMeshRef = useRef<THREE.Mesh>(null);
+  const sunMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const moonGroupRef = useRef<THREE.Group>(null);
+  const moonDiscMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const moonCutMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  const starMaterial = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      color: '#FFF6D8',
+      transparent: true,
+      opacity: TIME_OF_DAY_PRESETS[timeOfDay].nightFactor * 0.9,
+      depthWrite: false,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const cloudMaterial = useMemo(() => {
+    return new THREE.MeshStandardMaterial({
+      color: '#FAF6F0',
+      roughness: 0.95,
+      metalness: 0.0,
+      flatShading: false,
+    });
+  }, []);
+
+  const moteMaterial = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      color: '#FFEBC4',
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    });
+  }, []);
+
+  const skyMaterial = useMemo(() => {
+    const initial = TIME_OF_DAY_PRESETS[timeOfDay];
+    return new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uTopColor: { value: new THREE.Color(initial.skyTop) },
+        uHorizonColor: { value: new THREE.Color(initial.skyHorizon) },
+        uBottomColor: { value: new THREE.Color(initial.skyBottom) },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPos = worldPosition.xyz;
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uTopColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uBottomColor;
+        varying vec3 vWorldPos;
+        void main() {
+          float h = normalize(vWorldPos).y;
+          vec3 col = mix(uBottomColor, uHorizonColor, smoothstep(-0.22, 0.08, h));
+          col = mix(col, uTopColor, smoothstep(0.08, 0.58, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      skyMaterial.dispose();
+      starMaterial.dispose();
+      cloudMaterial.dispose();
+      moteMaterial.dispose();
+    };
+  }, [skyMaterial, starMaterial, cloudMaterial, moteMaterial]);
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.1);
+    const t = 1 - Math.exp(-dt * 2.5);
+    const elapsed = clock.elapsedTime;
+    const preset = TIME_OF_DAY_PRESETS[timeOfDay];
+
+    topColorRef.current.set(preset.skyTop);
+    horizonColorRef.current.set(preset.skyHorizon);
+    bottomColorRef.current.set(preset.skyBottom);
+    skyMaterial.uniforms.uTopColor.value.lerp(topColorRef.current, t);
+    skyMaterial.uniforms.uHorizonColor.value.lerp(horizonColorRef.current, t);
+    skyMaterial.uniforms.uBottomColor.value.lerp(bottomColorRef.current, t);
+
+    if (sunMeshRef.current && sunMatRef.current) {
+      sunTargetPosRef.current.set(...preset.sunDiscPosition);
+      sunMeshRef.current.position.lerp(sunTargetPosRef.current, t);
+      sunTargetColorRef.current.set(preset.sunDiscColor);
+      sunMatRef.current.color.lerp(sunTargetColorRef.current, t);
+      sunMatRef.current.opacity = THREE.MathUtils.lerp(
+        sunMatRef.current.opacity,
+        preset.sunDiscOpacity,
+        t,
+      );
+      sunMeshRef.current.visible = sunMatRef.current.opacity > 0.02;
+    }
+
+    if (moonGroupRef.current && moonDiscMatRef.current && moonCutMatRef.current) {
+      moonDiscMatRef.current.opacity = THREE.MathUtils.lerp(
+        moonDiscMatRef.current.opacity,
+        preset.nightFactor,
+        t,
+      );
+      moonCutMatRef.current.opacity = moonDiscMatRef.current.opacity;
+      moonCutMatRef.current.color.copy(skyMaterial.uniforms.uTopColor.value);
+      moonGroupRef.current.visible = moonDiscMatRef.current.opacity > 0.02;
+    }
+
+    starMaterial.opacity = THREE.MathUtils.lerp(
+      starMaterial.opacity,
+      preset.nightFactor * 0.9,
+      t,
+    );
+
+    const targetCloud =
+      timeOfDay === 'night'
+        ? '#313C52'
+        : timeOfDay === 'afternoon'
+          ? '#F6DFC7'
+          : '#FAF6F0';
+    cloudColorRef.current.set(targetCloud);
+    cloudMaterial.color.lerp(cloudColorRef.current, t);
+
+    INITIAL_CLOUDS.forEach((cfg, index) => {
+      const cloud = cloudRefs.current[index];
+      if (!cloud) return;
+      cloud.position.x += cfg.speed * dt;
+      if (cloud.position.x > 8.5) {
+        cloud.position.x = -8.5;
+      }
+    });
+
+    DUST_MOTES.forEach((mote, index) => {
+      const mesh = moteRefs.current[index];
+      if (!mesh) return;
+      mesh.position.y = mote.y + Math.sin(elapsed * 0.7 + mote.phase) * 0.09;
+      mesh.position.x = mote.x + Math.cos(elapsed * 0.5 + mote.phase) * 0.06;
+    });
+  });
+
+  return (
+    <group name="sky-backdrop">
+      <mesh material={skyMaterial}>
+        <sphereGeometry args={[42, 32, 24]} />
+      </mesh>
+
+      {/* Warm sun disc */}
+      <mesh ref={sunMeshRef} position={TIME_OF_DAY_PRESETS[timeOfDay].sunDiscPosition}>
+        <circleGeometry args={[1.1, 32]} />
+        <meshBasicMaterial
+          ref={sunMatRef}
+          color={TIME_OF_DAY_PRESETS[timeOfDay].sunDiscColor}
+          transparent
+          opacity={TIME_OF_DAY_PRESETS[timeOfDay].sunDiscOpacity}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Cozy crescent moon */}
+      <group ref={moonGroupRef} position={[2.3, 4.9, -16.2]}>
+        <mesh>
+          <circleGeometry args={[0.85, 32]} />
+          <meshBasicMaterial
+            ref={moonDiscMatRef}
+            color="#FFF2BD"
+            transparent
+            opacity={TIME_OF_DAY_PRESETS[timeOfDay].nightFactor}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh position={[0.32, 0.2, 0.02]}>
+          <circleGeometry args={[0.72, 32]} />
+          <meshBasicMaterial
+            ref={moonCutMatRef}
+            color={TIME_OF_DAY_PRESETS[timeOfDay].skyTop}
+            transparent
+            opacity={TIME_OF_DAY_PRESETS[timeOfDay].nightFactor}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Night stars */}
+      <group name="night-stars">
+        {STAR_POSITIONS.map((pos, idx) => (
+          <mesh key={idx} position={pos} material={starMaterial}>
+            <sphereGeometry args={[idx % 3 === 0 ? 0.065 : 0.045, 8, 8]} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Drifting low-poly clouds */}
+      <group name="drifting-clouds">
+        {INITIAL_CLOUDS.map((cloud, idx) => (
+          <group
+            key={idx}
+            ref={(el) => {
+              cloudRefs.current[idx] = el;
+            }}
+            position={[cloud.x, cloud.y, cloud.z]}
+            scale={cloud.scale}
+          >
+            <mesh position={[-0.65, -0.08, 0]} material={cloudMaterial}>
+              <icosahedronGeometry args={[0.45, 2]} />
+            </mesh>
+            <mesh position={[0, 0.14, 0]} material={cloudMaterial}>
+              <icosahedronGeometry args={[0.62, 2]} />
+            </mesh>
+            <mesh position={[0.72, -0.1, 0]} material={cloudMaterial}>
+              <icosahedronGeometry args={[0.48, 2]} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Cozy floating dust motes in the window light */}
+      <group name="dust-motes">
+        {DUST_MOTES.map((mote, idx) => (
+          <mesh
+            key={idx}
+            ref={(el) => {
+              moteRefs.current[idx] = el;
+            }}
+            position={[mote.x, mote.y, mote.z]}
+            material={moteMaterial}
+          >
+            <sphereGeometry args={[0.012, 6, 6]} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+interface AtmosphereLightsProps {
+  timeOfDay: TimeOfDay;
+  batterySaver: boolean;
+}
+
+function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
+  const { scene } = useThree();
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const sunRef = useRef<THREE.DirectionalLight>(null);
+  const lampRef = useRef<THREE.PointLight>(null);
+
+  const bgTargetRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].bgColor));
+  const hemiSkyRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].hemiSkyColor));
+  const hemiGroundRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].hemiGroundColor));
+  const ambientColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].ambientColor));
+  const sunColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].sunColor));
+  const lampColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].lampColor));
+  const sunPosRef = useRef(new THREE.Vector3(...TIME_OF_DAY_PRESETS[timeOfDay].sunPosition));
+
+  useEffect(() => {
+    if (!scene.background) {
+      scene.background = new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].bgColor);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.1);
+    const t = 1 - Math.exp(-dt * 2.8);
+    const preset = TIME_OF_DAY_PRESETS[timeOfDay];
+
+    bgTargetRef.current.set(preset.bgColor);
+    if (scene.background instanceof THREE.Color) {
+      scene.background.lerp(bgTargetRef.current, t);
+    }
+
+    if (hemiRef.current) {
+      hemiSkyRef.current.set(preset.hemiSkyColor);
+      hemiGroundRef.current.set(preset.hemiGroundColor);
+      hemiRef.current.color.lerp(hemiSkyRef.current, t);
+      hemiRef.current.groundColor.lerp(hemiGroundRef.current, t);
+      hemiRef.current.intensity = THREE.MathUtils.lerp(
+        hemiRef.current.intensity,
+        preset.hemiIntensity,
+        t,
+      );
+    }
+
+    if (ambientRef.current) {
+      ambientColorRef.current.set(preset.ambientColor);
+      ambientRef.current.color.lerp(ambientColorRef.current, t);
+      ambientRef.current.intensity = THREE.MathUtils.lerp(
+        ambientRef.current.intensity,
+        preset.ambientIntensity,
+        t,
+      );
+    }
+
+    if (sunRef.current) {
+      sunColorRef.current.set(preset.sunColor);
+      sunRef.current.color.lerp(sunColorRef.current, t);
+      sunRef.current.intensity = THREE.MathUtils.lerp(
+        sunRef.current.intensity,
+        preset.sunIntensity,
+        t,
+      );
+      sunPosRef.current.set(
+        timeOfDay === 'morning' ? -0.8 : timeOfDay === 'afternoon' ? 0.85 : 0.35,
+        timeOfDay === 'noon' ? 4.8 : 2.9,
+        -4.2,
+      );
+      sunRef.current.position.lerp(sunPosRef.current, t);
+    }
+
+    if (lampRef.current) {
+      lampColorRef.current.set(preset.lampColor);
+      lampRef.current.color.lerp(lampColorRef.current, t);
+      lampRef.current.intensity = THREE.MathUtils.lerp(
+        lampRef.current.intensity,
+        preset.lampIntensity,
+        t,
+      );
+    }
+  });
+
+  const initial = TIME_OF_DAY_PRESETS[timeOfDay];
+  const shadowSize = batterySaver ? 1024 : 2048;
+
+  return (
+    <>
+      <hemisphereLight
+        ref={hemiRef}
+        args={[initial.hemiSkyColor, initial.hemiGroundColor, initial.hemiIntensity]}
+      />
+      <ambientLight
+        ref={ambientRef}
+        color={initial.ambientColor}
+        intensity={initial.ambientIntensity}
+      />
+      <directionalLight
+        ref={sunRef}
+        color={initial.sunColor}
+        intensity={initial.sunIntensity}
+        position={[0.5, 4.2, -6.5]}
+        castShadow
+        shadow-mapSize={[shadowSize, shadowSize]}
+        shadow-radius={3}
+        shadow-camera-left={-3.8}
+        shadow-camera-right={3.8}
+        shadow-camera-top={3.8}
+        shadow-camera-bottom={-3.8}
+        shadow-camera-near={0.5}
+        shadow-camera-far={25}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.025}
+      />
+      {/* Warm desk lamp, LED shelf glow, mushroom lamp & credenza cubby orb aligned to Blender GLB */}
+      <pointLight
+        ref={lampRef}
+        position={[-1.75, 1.04, 0.86]}
+        color={initial.lampColor}
+        intensity={Math.max(1.3, initial.lampIntensity)}
+        distance={5.4}
+        decay={2}
+      />
+      <pointLight
+        position={[-1.72, 1.56, -0.06]}
+        color="#FFBE73"
+        intensity={timeOfDay === 'night' ? 1.9 : 0.95}
+        distance={4.2}
+        decay={2}
+      />
+      <pointLight
+        position={[1.3, 1.0, -1.74]}
+        color="#FF9C52"
+        intensity={timeOfDay === 'night' ? 1.55 : 0.72}
+        distance={3.8}
+        decay={2}
+      />
+      <pointLight
+        position={[-0.24, 0.56, -1.72]}
+        color="#FFB86C"
+        intensity={timeOfDay === 'night' ? 1.15 : 0.55}
+        distance={2.6}
+        decay={2}
+      />
+    </>
+  );
+}
+
+interface FrameLoopControllerProps {
+  targetFps: number;
+}
+
+function FrameLoopController({ targetFps }: FrameLoopControllerProps) {
+  const invalidate = useThree((s) => s.invalidate);
+
+  useEffect(() => {
+    let rafId: number | null = null;
+    let lastFrameTime = 0;
+    const frameIntervalMs = 1000 / Math.max(1, targetFps);
+
+    const tick = (now: number) => {
+      if (document.visibilityState === 'hidden') {
+        rafId = null;
+        return;
+      }
+
+      if (now - lastFrameTime >= frameIntervalMs - 1) {
+        lastFrameTime = now;
+        invalidate();
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (document.visibilityState === 'hidden' || rafId !== null) return;
+      lastFrameTime = 0;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+
+    startLoop();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      stopLoop();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [invalidate, targetFps]);
+
+  return null;
+}
+
+interface SceneProps {
+  timeOfDay: TimeOfDay;
+  characterState: CharacterState;
+  petMood: PetMood;
+  pendingItemId: string | null;
+  pendingRotation: RotationDeg;
+  selectedInstanceId: string | null;
+  isMovingSelected: boolean;
+  onPlaceOnCell: (gridX: number, gridZ: number) => void;
+  onPlaceOnSlot: (slotId: string) => void;
+  onSelectInstance: (instanceId: string | null) => void;
+  onPetted?: (petName: string) => void;
+}
+
+export function Scene({
+  timeOfDay,
+  characterState,
+  petMood,
+  pendingItemId,
+  pendingRotation,
+  selectedInstanceId,
+  isMovingSelected,
+  onPlaceOnCell,
+  onPlaceOnSlot,
+  onSelectInstance,
+  onPetted,
+}: SceneProps) {
+  const cameraMode = useRoomStore((s) => s.cameraMode);
+  const isLockingIn = useSessionStore(selectIsLockingIn);
+  const batterySaver = useUserStore((s) => s.batterySaver);
+  const renderStyle = useUserStore((s) => s.renderStyle);
+  const activeWeather = useUserStore((s) => s.activeWeather);
+  const activePetId = useUserStore((s) => s.activePetId);
+  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
+
+  const targetFps = batterySaver || isLockingIn ? 28 : 60;
+  const isPixelMode = renderStyle === 'pixel';
+  const dpr: number | [number, number] = isPixelMode
+    ? 0.28
+    : batterySaver
+      ? [1, 1]
+      : [1, 1.5];
+
+  return (
+    <div className={`h-full w-full ${isPixelMode ? 'pixel-canvas' : ''}`}>
+      <Canvas
+        frameloop="demand"
+        shadows
+        dpr={dpr}
+        camera={{ fov: 30, near: 0.1, far: 120, position: [5.35, 4.55, 5.35] }}
+        gl={{
+          antialias: !isPixelMode,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.08,
+        }}
+      >
+        <FrameLoopController targetFps={targetFps} />
+        {/* Offline procedural studio Environment for soft realistic material reflections */}
+        <Environment resolution={256} frames={1}>
+          <Lightformer
+            form="rect"
+            intensity={timeOfDay === 'night' ? 0.6 : 1.6}
+            color={timeOfDay === 'night' ? '#8CA8DE' : '#FFF1D6'}
+            position={[0.4, 2.2, -5]}
+            scale={[5, 3, 1]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={timeOfDay === 'night' ? 1.4 : 0.9}
+            color="#FFC87A"
+            position={[-4, 1.8, 0]}
+            rotation={[0, Math.PI / 2, 0]}
+            scale={[4, 2.5, 1]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={timeOfDay === 'night' ? 0.4 : 0.8}
+            color="#F5EDE0"
+            position={[0, 6, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={6}
+          />
+        </Environment>
+        <SkyBackdrop timeOfDay={timeOfDay} />
+        <WeatherEffects weather={activeWeather} />
+        <AtmosphereLights timeOfDay={timeOfDay} batterySaver={batterySaver} />
+        <CameraRig cameraMode={cameraMode} />
+        <Room
+          timeOfDay={timeOfDay}
+          pendingItemId={pendingItemId}
+          pendingRotation={pendingRotation}
+          selectedInstanceId={selectedInstanceId}
+          isMovingSelected={isMovingSelected}
+          onPlaceOnCell={onPlaceOnCell}
+          onPlaceOnSlot={onPlaceOnSlot}
+          onSelectInstance={onSelectInstance}
+        />
+        <ContactShadows
+          position={[0, 0.003, 0]}
+          opacity={0.28}
+          scale={5.2}
+          blur={2.2}
+          far={2.2}
+          frames={1}
+          resolution={256}
+        />
+        <Character state={characterState} />
+        <Pet
+          petId={roomPreset === 'showcase' ? (activePetId ?? 'pet_cat') : activePetId}
+          mood={petMood}
+          onPetted={onPetted}
+        />
+      </Canvas>
+    </div>
+  );
+}

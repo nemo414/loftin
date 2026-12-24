@@ -1,0 +1,125 @@
+export type CameraMode = 'isometric' | 'topdown' | 'lockin';
+export type CharacterState = 'Idle_Stand' | 'Walk' | 'Sit_Focus' | 'Sit_Break' | 'Celebrate';
+export type StudyMethod = 'pomodoro' | 'flowtime' | 'feynman' | 'active_recall';
+export type ItemLayer = 'flooring' | 'main' | 'surface' | 'wall';
+export type RotationDeg = 0 | 90 | 180 | 270;
+export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
+export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
+export type RenderStyle = 'flat3d' | 'pixel';
+export type RoomPreset = 'showcase' | 'starter';
+export type WeatherType = 'rain' | 'snow' | 'petals';
+export type CosmeticCategory = 'weather' | 'pet' | 'render_style';
+
+export interface CharacterStyle {
+  sweaterTint: string;
+  hairTint: string;
+  glassesEnabled: boolean;
+  glassesColor: string;
+}
+
+export interface CosmeticItem {
+  id: string;
+  name: string;
+  category: CosmeticCategory;
+  description: string;
+  price: number;
+  color: string;
+  weatherType?: WeatherType;
+}
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+  layer: ItemLayer;
+  price: number;
+  footprint: [number, number]; // [width, depth] in grid units (1x1 for surface/wall)
+  color: string; // Primary procedural color hex
+  modelUrl?: string; // Optional future .glb path
+}
+
+export interface PlacedItem {
+  instanceId: string;
+  itemId: string;
+  layer: ItemLayer;
+  gridX?: number; // flooring/main only: smallest X cell AFTER rotation
+  gridZ?: number; // flooring/main only: smallest Z cell AFTER rotation
+  slotId?: string; // For 'surface' or 'wall' snap points
+  rotation: RotationDeg;
+}
+
+export interface TaskItem {
+  id: string;
+  title: string;
+  isCompleted: boolean;
+  createdAt: number;
+  completedAt?: number;
+  rewardedAt?: number; // set once the coin bonus is paid
+}
+
+export interface StudySessionLog {
+  id: string;
+  method: StudyMethod;
+  durationMinutes: number;
+  completedFullCycle: boolean;
+  focusRating: 1 | 2 | 3 | 4 | 5;
+  reflectionNote?: string;
+  coinsEarned: number;
+  completedAt: number;
+}
+
+export interface ActiveSession {
+  method: StudyMethod;
+  phase: SessionPhase;
+  startedAt: number; // start of the current phase
+  focusMs: number; // planned focus length; 0 for flowtime
+  breakMs: number; // 0 until known (flowtime)
+}
+
+export interface UserStore {
+  coins: number; // starts at 50
+  ownedItemIds: string[];
+  equippedChairId: string | null;
+  atmosphereLock: TimeOfDay | null; // null = follow device clock
+  focusCamera: CameraMode; // default 'lockin'
+  batterySaver: boolean;
+  renderStyle: RenderStyle;
+  activeWeather: WeatherType | null;
+  activePetId: string | null;
+  roomPreset: RoomPreset;
+  characterStyle: CharacterStyle;
+  addCoins(amount: number): void;
+  buyItem(itemId: string): boolean; // false if owned or too poor
+  setAtmosphereLock(time: TimeOfDay | null): void;
+  setFocusCamera(mode: CameraMode): void;
+  toggleBatterySaver(): void;
+  setRenderStyle(style: RenderStyle): void;
+  setActiveWeather(weather: WeatherType | null): void;
+  setActivePetId(petId: string | null): void;
+  setRoomPreset(preset: RoomPreset): void;
+  setCharacterStyle(patch: Partial<CharacterStyle>): void;
+}
+
+export interface RoomStore {
+  cameraMode: CameraMode; // not persisted
+  isEditMode: boolean; // not persisted
+  placedItems: PlacedItem[];
+  setCameraMode(mode: CameraMode): void;
+  setEditMode(on: boolean): void;
+  placeItem(item: PlacedItem): boolean;
+  moveItem(instanceId: string, gridX: number, gridZ: number): boolean;
+  rotateItem(instanceId: string): boolean;
+  removeItem(instanceId: string): void;
+}
+
+export interface SessionStore {
+  active: ActiveSession | null; // persisted, restored from Date.now()
+  tasks: TaskItem[];
+  sessionLogs: StudySessionLog[];
+  startSession(method: StudyMethod, focusMs: number, breakMs: number): void;
+  finishFocus(): void;
+  submitReflection(rating: StudySessionLog['focusRating'], note?: string): void;
+  abortSession(): void;
+  addTask(title: string): void;
+  toggleTask(id: string): void;
+  removeTask(id: string): void;
+}
