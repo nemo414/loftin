@@ -254,18 +254,111 @@ function ProceduralPetFallback({
       }}
     >
       <group ref={bodyGroupRef} position={[0, 0.055, 0]}>
-        <mesh position={[0, 0.09, 0]} castShadow receiveShadow>
-          <sphereGeometry args={[0.13, 18, 16]} />
-          <meshStandardMaterial color={furPrimary} roughness={0.85} />
+        {/* Main plush torso */}
+        <mesh position={[0, 0.095, -0.01]} scale={[1.0, 0.92, 1.18]} castShadow receiveShadow>
+          <sphereGeometry args={[0.125, 18, 16]} />
+          <meshStandardMaterial color={furPrimary} roughness={0.86} />
         </mesh>
-        <mesh ref={tailRef} position={[0, 0.11, -0.13]} rotation={[0.6, 0, 0]} castShadow>
-          <capsuleGeometry args={[0.024, 0.12, 6, 10]} />
-          <meshStandardMaterial color={furAccent} roughness={0.85} />
+        {/* Soft cream chest ruff & belly */}
+        <mesh position={[0, 0.085, 0.075]} scale={[0.78, 0.85, 0.72]}>
+          <sphereGeometry args={[0.1, 14, 12]} />
+          <meshStandardMaterial color={furAccent} roughness={0.9} />
         </mesh>
-        <group ref={headGroupRef} position={[0, 0.22, 0.06]}>
-          <mesh castShadow receiveShadow>
+        {/* Front sitting paws */}
+        <mesh position={[-0.055, 0.018, 0.095]} scale={[1, 0.75, 1.35]} castShadow>
+          <sphereGeometry args={[0.032, 12, 10]} />
+          <meshStandardMaterial color={furAccent} roughness={0.88} />
+        </mesh>
+        <mesh position={[0.055, 0.018, 0.095]} scale={[1, 0.75, 1.35]} castShadow>
+          <sphereGeometry args={[0.032, 12, 10]} />
+          <meshStandardMaterial color={furAccent} roughness={0.88} />
+        </mesh>
+        {/* Hind tucked legs */}
+        <mesh position={[-0.088, 0.038, -0.04]} scale={[0.85, 0.72, 1.2]} castShadow>
+          <sphereGeometry args={[0.048, 12, 10]} />
+          <meshStandardMaterial color={furPrimary} roughness={0.88} />
+        </mesh>
+        <mesh position={[0.088, 0.038, -0.04]} scale={[0.85, 0.72, 1.2]} castShadow>
+          <sphereGeometry args={[0.048, 12, 10]} />
+          <meshStandardMaterial color={furPrimary} roughness={0.88} />
+        </mesh>
+        {/* Cozy red collar & tiny brass bell */}
+        <mesh position={[0, 0.165, 0.055]} rotation={[0.35, 0, 0]}>
+          <torusGeometry args={[0.072, 0.012, 8, 20]} />
+          <meshStandardMaterial color="#C84B31" roughness={0.75} />
+        </mesh>
+        <mesh position={[0, 0.145, 0.125]}>
+          <sphereGeometry args={[0.016, 10, 10]} />
+          <meshStandardMaterial color="#E6B85C" roughness={0.4} metalness={0.55} />
+        </mesh>
+        {/* Curly Shiba tail */}
+        <mesh
+          ref={tailRef}
+          position={[0, 0.145, -0.145]}
+          rotation={[0.2, Math.PI / 2, 0.45]}
+          castShadow
+        >
+          <torusGeometry args={[0.052, 0.022, 10, 18, Math.PI * 1.45]} />
+          <meshStandardMaterial color={furAccent} roughness={0.88} />
+        </mesh>
+
+        {/* Sculpted Shiba head */}
+        <group ref={headGroupRef} position={[0, 0.235, 0.068]}>
+          <mesh scale={[1.08, 0.96, 1.0]} castShadow receiveShadow>
             <sphereGeometry args={[0.1, 18, 16]} />
-            <meshStandardMaterial color={furPrimary} roughness={0.85} />
+            <meshStandardMaterial color={furPrimary} roughness={0.86} />
+          </mesh>
+          {/* Cream cheeks */}
+          <mesh position={[-0.046, -0.024, 0.068]} scale={[1.0, 0.85, 0.72]}>
+            <sphereGeometry args={[0.048, 12, 10]} />
+            <meshStandardMaterial color={furAccent} roughness={0.9} />
+          </mesh>
+          <mesh position={[0.046, -0.024, 0.068]} scale={[1.0, 0.85, 0.72]}>
+            <sphereGeometry args={[0.048, 12, 10]} />
+            <meshStandardMaterial color={furAccent} roughness={0.9} />
+          </mesh>
+          {/* Snout & black nose */}
+          <mesh position={[0, -0.022, 0.105]} scale={[1.05, 0.78, 0.95]}>
+            <sphereGeometry args={[0.038, 12, 10]} />
+            <meshStandardMaterial color={furAccent} roughness={0.88} />
+          </mesh>
+          <mesh position={[0, -0.006, 0.138]}>
+            <sphereGeometry args={[0.014, 10, 10]} />
+            <meshStandardMaterial color="#242120" roughness={0.35} />
+          </mesh>
+          {/* Dark glossy eyes + Shiba cream eyebrow dots */}
+          <mesh position={[-0.042, 0.018, 0.088]}>
+            <sphereGeometry args={[0.013, 10, 10]} />
+            <meshStandardMaterial color="#1E1B19" roughness={0.25} />
+          </mesh>
+          <mesh position={[0.042, 0.018, 0.088]}>
+            <sphereGeometry args={[0.013, 10, 10]} />
+            <meshStandardMaterial color="#1E1B19" roughness={0.25} />
+          </mesh>
+          <mesh position={[-0.038, 0.044, 0.084]} scale={[1.2, 0.7, 0.6]}>
+            <sphereGeometry args={[0.011, 8, 8]} />
+            <meshStandardMaterial color={furAccent} roughness={0.9} />
+          </mesh>
+          <mesh position={[0.038, 0.044, 0.084]} scale={[1.2, 0.7, 0.6]}>
+            <sphereGeometry args={[0.011, 8, 8]} />
+            <meshStandardMaterial color={furAccent} roughness={0.9} />
+          </mesh>
+          {/* Pointed Shiba ears */}
+          <mesh position={[-0.064, 0.095, -0.005]} rotation={[0.12, 0.18, 0.28]} castShadow>
+            <coneGeometry args={[0.038, 0.078, 4]} />
+            <meshStandardMaterial color={furPrimary} roughness={0.86} />
+          </mesh>
+          <mesh position={[0.064, 0.095, -0.005]} rotation={[0.12, -0.18, -0.28]} castShadow>
+            <coneGeometry args={[0.038, 0.078, 4]} />
+            <meshStandardMaterial color={furPrimary} roughness={0.86} />
+          </mesh>
+          <mesh position={[-0.062, 0.092, 0.006]} rotation={[0.12, 0.18, 0.28]}>
+            <coneGeometry args={[0.022, 0.052, 4]} />
+            <meshStandardMaterial color="#E6B8AA" roughness={0.9} />
+          </mesh>
+          <mesh position={[0.062, 0.092, 0.006]} rotation={[0.12, -0.18, -0.28]}>
+            <coneGeometry args={[0.022, 0.052, 4]} />
+            <meshStandardMaterial color="#E6B8AA" roughness={0.9} />
           </mesh>
         </group>
       </group>
