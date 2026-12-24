@@ -419,27 +419,34 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
       />
-      {/* Warm desk lamp & LED shelf glow */}
+      {/* Warm desk lamp, LED shelf glow, mushroom lamp & credenza cubby orb aligned to Blender GLB */}
       <pointLight
         ref={lampRef}
-        position={[-1.45, 1.25, 0.72]}
+        position={[-1.75, 1.04, 0.86]}
         color={initial.lampColor}
-        intensity={Math.max(1.2, initial.lampIntensity)}
-        distance={5.2}
+        intensity={Math.max(1.3, initial.lampIntensity)}
+        distance={5.4}
         decay={2}
       />
       <pointLight
-        position={[-1.25, 1.68, -0.1]}
+        position={[-1.72, 1.56, -0.06]}
         color="#FFBE73"
-        intensity={timeOfDay === 'night' ? 1.8 : 0.95}
+        intensity={timeOfDay === 'night' ? 1.9 : 0.95}
         distance={4.2}
         decay={2}
       />
       <pointLight
-        position={[1.18, 1.06, -1.52]}
+        position={[1.3, 1.0, -1.74]}
         color="#FF9C52"
-        intensity={timeOfDay === 'night' ? 1.4 : 0.65}
-        distance={3.6}
+        intensity={timeOfDay === 'night' ? 1.55 : 0.72}
+        distance={3.8}
+        decay={2}
+      />
+      <pointLight
+        position={[-0.24, 0.56, -1.72]}
+        color="#FFB86C"
+        intensity={timeOfDay === 'night' ? 1.15 : 0.55}
+        distance={2.6}
         decay={2}
       />
     </>
