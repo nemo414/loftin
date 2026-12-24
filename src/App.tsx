@@ -9,6 +9,7 @@ import { StudyProfileModal } from './components/hud/StudyProfileModal.tsx';
 import { TaskDrawer } from './components/hud/TaskDrawer.tsx';
 import { TimerWidget } from './components/hud/TimerWidget.tsx';
 import { TopBar } from './components/hud/TopBar.tsx';
+import { WardrobeModal } from './components/hud/WardrobeModal.tsx';
 import {
   CATALOG,
   ERGONOMIC_CHAIR_ID,
@@ -57,6 +58,7 @@ export function App() {
   const [isSoundOpen, setIsSoundOpen] = useState(false);
   const [hasActiveSound, setHasActiveSound] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isWardrobeOpen, setIsWardrobeOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
   const [isCelebrating, setIsCelebrating] = useState(false);
@@ -117,6 +119,7 @@ export function App() {
 
     if (currentPhase === 'focus') {
       setIsShopOpen(false);
+      setIsWardrobeOpen(false);
       setPendingItemId(null);
       setSelectedInstanceId(null);
       setIsMovingSelected(false);
@@ -255,6 +258,7 @@ export function App() {
         }
       } else if (event.key === 'Escape' && !isEditMode) {
         setIsShopOpen(false);
+        setIsWardrobeOpen(false);
         setIsProfileOpen(false);
         setIsTasksOpen(false);
         setIsSoundOpen(false);
@@ -389,6 +393,7 @@ export function App() {
           setIsMovingSelected(false);
           setSelectedInstanceId(id);
         }}
+        onPetted={(petName) => showToast(`${petName} purrs happily!`)}
       />
 
       <TopBar
@@ -405,6 +410,7 @@ export function App() {
           setIsSoundOpen((open) => !open);
         }}
         onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenWardrobe={() => setIsWardrobeOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
         onToggleEditMode={handleToggleEditMode}
       />
@@ -603,6 +609,14 @@ export function App() {
       <StudyProfileModal
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
+        timeOfDay={timeOfDay}
+      />
+
+      <WardrobeModal
+        isOpen={isWardrobeOpen}
+        onClose={() => setIsWardrobeOpen(false)}
+        onOpenShop={() => setIsShopOpen(true)}
+        onNotify={showToast}
         timeOfDay={timeOfDay}
       />
 

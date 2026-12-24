@@ -10,6 +10,7 @@ import {
   Menu,
   Moon,
   PencilRuler,
+  Shirt,
   ShoppingBag,
   Sun,
   Sunrise,
@@ -55,6 +56,7 @@ interface TopBarProps {
   onToggleTasks: () => void;
   onToggleSound: () => void;
   onOpenProfile: () => void;
+  onOpenWardrobe: () => void;
   onOpenShop: () => void;
   onToggleEditMode: () => void;
 }
@@ -67,6 +69,7 @@ export function TopBar({
   onToggleTasks,
   onToggleSound,
   onOpenProfile,
+  onOpenWardrobe,
   onOpenShop,
   onToggleEditMode,
 }: TopBarProps) {
@@ -278,6 +281,17 @@ export function TopBar({
                     <button
                       type="button"
                       onClick={() => {
+                        onOpenWardrobe();
+                        setIsCompactMenuOpen(false);
+                      }}
+                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
+                    >
+                      <Shirt className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Style & Pet</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
                         onOpenShop();
                         setIsCompactMenuOpen(false);
                       }}
@@ -412,6 +426,16 @@ export function TopBar({
         {/* Focus Lock: hidden whenever isLockingIn === true */}
         {!isLockingIn && (
           <>
+            <button
+              type="button"
+              onClick={onOpenWardrobe}
+              aria-label="Character wardrobe, pet, and room mode"
+              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
+            >
+              <Shirt className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+              <span className="hidden lg:inline">Style</span>
+            </button>
+
             <button
               type="button"
               onClick={onOpenShop}
