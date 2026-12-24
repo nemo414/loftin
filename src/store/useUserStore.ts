@@ -16,6 +16,7 @@ import type {
   WeatherType,
 } from '../types/loftin.ts';
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
+import { useAuthStore } from './useAuthStore.ts';
 
 export const DEFAULT_CHARACTER_STYLE: CharacterStyle = {
   sweaterTint: '#FFFFFF',
@@ -53,12 +54,13 @@ export const useUserStore = create<UserStore>()(
         const catalogItem = getCatalogItem(itemId);
         const cosmeticItem = getCosmeticItem(itemId);
         const price = catalogItem?.price ?? cosmeticItem?.price;
-        if (price === undefined || state.coins < price) return false;
+        const isAdmin = useAuthStore.getState().currentUser?.role === 'admin';
+        if (price === undefined || (!isAdmin && state.coins < price)) return false;
 
         const nextOwned = [...state.ownedItemIds, itemId];
 
         set({
-          coins: state.coins - price,
+          coins: isAdmin ? state.coins : state.coins - price,
           ownedItemIds: nextOwned,
           equippedChairId:
             itemId === ERGONOMIC_CHAIR_ID ? ERGONOMIC_CHAIR_ID : state.equippedChairId,
