@@ -49,8 +49,8 @@ function AnimatedGlbCharacter({
 
   const rig = useMemo(() => {
     const clone = gltf.scene.clone(true);
-    const sweaterMats: THREE.MeshStandardMaterial[] = [];
-    const hairMats: THREE.MeshStandardMaterial[] = [];
+    const sweaterMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
+    const hairMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
     const glassesMats: THREE.MeshStandardMaterial[] = [];
     const glassesMeshes: THREE.Object3D[] = [];
     const eyeMeshes: THREE.Object3D[] = [];
@@ -74,13 +74,13 @@ function AnimatedGlbCharacter({
             if (mat.name === 'Girl_SweaterKnit' || mat.name === 'Girl_SweaterRib') {
               const c = mat.clone();
               clonedMats.push(c);
-              sweaterMats.push(c);
+              sweaterMats.push({ mat: c, baseColor: c.color.clone() });
               return c;
             }
             if (mat.name === 'Girl_HairChestnut') {
               const c = mat.clone();
               clonedMats.push(c);
-              hairMats.push(c);
+              hairMats.push({ mat: c, baseColor: c.color.clone() });
               return c;
             }
             if (mat.name === 'Girl_GlassesLavender') {
@@ -125,13 +125,15 @@ function AnimatedGlbCharacter({
     };
   }, [rig]);
 
-  // Apply live Wardrobe colors & glasses toggle
+  // Apply live Wardrobe colors & glasses toggle (multiply against each material's baseColor)
   useEffect(() => {
-    for (const m of rig.sweaterMats) {
-      m.color.set(characterStyle.sweaterTint);
+    const sweaterTint = new THREE.Color(characterStyle.sweaterTint);
+    for (const { mat, baseColor } of rig.sweaterMats) {
+      mat.color.copy(baseColor).multiply(sweaterTint);
     }
-    for (const m of rig.hairMats) {
-      m.color.set(characterStyle.hairTint);
+    const hairTint = new THREE.Color(characterStyle.hairTint);
+    for (const { mat, baseColor } of rig.hairMats) {
+      mat.color.copy(baseColor).multiply(hairTint);
     }
     for (const m of rig.glassesMats) {
       m.color.set(characterStyle.glassesColor);
