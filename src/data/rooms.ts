@@ -1,5 +1,11 @@
 import type { CharacterId, RoomThemeId } from '../types/loftin.ts';
 
+export interface RoomCameraOverride {
+  position: readonly [number, number, number];
+  target: readonly [number, number, number];
+  fov: number;
+}
+
 export interface RoomThemeConfig {
   id: RoomThemeId;
   name: string;
@@ -9,6 +15,7 @@ export interface RoomThemeConfig {
   characterRotationY: number;
   petPosition: readonly [number, number, number];
   petRotationY: number;
+  lockinCamera: RoomCameraOverride;
 }
 
 export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
@@ -21,6 +28,11 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     characterRotationY: 0,
     petPosition: [-0.22, 0.012, 0.58],
     petRotationY: -0.45,
+    lockinCamera: {
+      position: [0.64, 1.52, 0.82],
+      target: [-1.48, 1.02, -0.28],
+      fov: 42,
+    },
   },
   nyc_apartment: {
     id: 'nyc_apartment',
@@ -31,6 +43,11 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     characterRotationY: -Math.PI / 2,
     petPosition: [0.32, 0.012, 0.22],
     petRotationY: -2.2,
+    lockinCamera: {
+      position: [-0.17, 1.46, 1.25],
+      target: [-0.17, 1.1, -1.65],
+      fov: 46,
+    },
   },
 };
 

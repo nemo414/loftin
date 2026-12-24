@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { CameraMode } from '../../types/loftin.ts';
+import { ROOM_THEMES } from '../../data/rooms.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
+import type { CameraMode, RoomThemeId } from '../../types/loftin.ts';
 
 interface CameraPreset {
   position: readonly [number, number, number];
@@ -71,8 +73,21 @@ interface CameraRigProps {
   cameraMode: CameraMode;
 }
 
+function getActivePreset(cameraMode: CameraMode, activeRoomId: RoomThemeId): CameraPreset {
+  const base = CAMERA_PRESETS[cameraMode];
+  if (cameraMode !== 'lockin') return base;
+  const roomCam = (ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.walnut_studio).lockinCamera;
+  return {
+    ...base,
+    position: roomCam.position,
+    target: roomCam.target,
+    fov: roomCam.fov,
+  };
+}
+
 export function CameraRig({ cameraMode }: CameraRigProps) {
   const { camera, size, pointer } = useThree();
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
   const initializedRef = useRef(false);
 
   const desiredPositionRef = useRef(new THREE.Vector3());
@@ -84,7 +99,7 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
     if (initializedRef.current) return;
     initializedRef.current = true;
 
-    const preset = CAMERA_PRESETS[cameraMode];
+    const preset = getActivePreset(cameraMode, activeRoomId);
     computeDesiredCamera(
       preset,
       size.width,
@@ -104,12 +119,12 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
       camera.fov = preset.fov;
       camera.updateProjectionMatrix();
     }
-  }, [camera, cameraMode, size.height, size.width]);
+  }, [activeRoomId, camera, cameraMode, size.height, size.width]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1);
     const t = 1 - Math.exp(-dt * 5.2);
-    const preset = CAMERA_PRESETS[cameraMode];
+    const preset = getActivePreset(cameraMode, activeRoomId);
 
     computeDesiredCamera(
       preset,
