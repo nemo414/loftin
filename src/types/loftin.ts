@@ -7,6 +7,8 @@ export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
 export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
 export type RenderStyle = 'flat3d' | 'pixel';
 export type RoomPreset = 'showcase' | 'starter';
+export type RoomThemeId = 'walnut_studio' | 'nyc_apartment';
+export type CharacterId = 'anime_girl' | 'nyc_guy';
 export type UserRole = 'admin' | 'user';
 export type WeatherType = 'rain' | 'snow' | 'petals';
 export type CosmeticCategory = 'weather' | 'pet' | 'render_style';
@@ -118,6 +120,8 @@ export interface UserStore {
   activeWeather: WeatherType | null;
   activePetId: string | null;
   roomPreset: RoomPreset;
+  activeRoomId: RoomThemeId;
+  activeCharacterId: CharacterId;
   characterStyle: CharacterStyle;
   addCoins(amount: number): void;
   buyItem(itemId: string): boolean; // false if owned or too poor
@@ -128,6 +132,8 @@ export interface UserStore {
   setActiveWeather(weather: WeatherType | null): void;
   setActivePetId(petId: string | null): void;
   setRoomPreset(preset: RoomPreset): void;
+  setActiveRoomId(roomId: RoomThemeId): void;
+  setActiveCharacterId(characterId: CharacterId): void;
   setCharacterStyle(patch: Partial<CharacterStyle>): void;
 }
 

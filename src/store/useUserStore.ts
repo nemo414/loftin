@@ -8,9 +8,11 @@ import {
 } from '../data/catalog.ts';
 import type {
   CameraMode,
+  CharacterId,
   CharacterStyle,
   RenderStyle,
   RoomPreset,
+  RoomThemeId,
   TimeOfDay,
   UserStore,
   WeatherType,
@@ -38,6 +40,8 @@ export const useUserStore = create<UserStore>()(
       activeWeather: null,
       activePetId: 'pet_cat',
       roomPreset: 'showcase',
+      activeRoomId: 'walnut_studio',
+      activeCharacterId: 'anime_girl',
       characterStyle: { ...DEFAULT_CHARACTER_STYLE },
 
       addCoins(amount: number) {
@@ -132,6 +136,14 @@ export const useUserStore = create<UserStore>()(
         set({ roomPreset: preset, activePetId: nextPet });
       },
 
+      setActiveRoomId(roomId: RoomThemeId) {
+        set({ activeRoomId: roomId });
+      },
+
+      setActiveCharacterId(characterId: CharacterId) {
+        set({ activeCharacterId: characterId });
+      },
+
       setCharacterStyle(patch: Partial<CharacterStyle>) {
         set((state) => ({
           characterStyle: { ...state.characterStyle, ...patch },
@@ -152,6 +164,8 @@ export const useUserStore = create<UserStore>()(
         activeWeather: state.activeWeather,
         activePetId: state.activePetId,
         roomPreset: state.roomPreset,
+        activeRoomId: state.activeRoomId,
+        activeCharacterId: state.activeCharacterId,
         characterStyle: state.characterStyle,
       }),
     },
