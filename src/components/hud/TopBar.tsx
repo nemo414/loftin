@@ -7,9 +7,11 @@ import {
   Grid2x2,
   LampDesk,
   ListTodo,
+  LogOut,
   Menu,
   Moon,
   PencilRuler,
+  ShieldCheck,
   Shirt,
   ShoppingBag,
   Sun,
@@ -23,6 +25,7 @@ import {
   TIME_OF_DAY_PRESETS,
   isDarkAtmosphere,
 } from '../../lib/timeOfDay.ts';
+import { useAuthStore } from '../../store/useAuthStore.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import {
   selectIsLockingIn,
@@ -77,6 +80,10 @@ export function TopBar({
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
   const setAtmosphereLock = useUserStore((s) => s.setAtmosphereLock);
   const setFocusCamera = useUserStore((s) => s.setFocusCamera);
+
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const logout = useAuthStore((s) => s.logout);
+  const isAdmin = currentUser?.role === 'admin';
 
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const isEditMode = useRoomStore((s) => s.isEditMode);
@@ -149,10 +156,15 @@ export function TopBar({
       <div className="pointer-events-auto flex items-center gap-2">
         <div
           className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${glassClass}`}
-          aria-label={`Balance: ${coins} coins`}
+          aria-label={isAdmin ? 'Balance: Unlimited admin coins' : `Balance: ${coins} coins`}
         >
           <Coins className="h-4 w-4 text-accent-primary" aria-hidden="true" />
-          <span className="font-mono tabular-nums">{coins}</span>
+          <span className="font-mono tabular-nums">{isAdmin ? '∞' : coins}</span>
+          {isAdmin && (
+            <span className="rounded-full bg-accent-secondary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent-secondary">
+              Admin
+            </span>
+          )}
         </div>
 
         {/* Desktop Camera Switcher (>= 600px) */}
@@ -361,6 +373,25 @@ export function TopBar({
                   );
                 })}
               </div>
+
+              {currentUser && (
+                <>
+                  <div className={`my-2 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logout();
+                      setIsCompactMenuOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-danger transition-colors hover:bg-danger/10`}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Logout ({currentUser.displayName})</span>
+                    </span>
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -515,6 +546,24 @@ export function TopBar({
             </div>
           )}
         </div>
+
+        {currentUser && (
+          <button
+            type="button"
+            onClick={logout}
+            title={`Signed in as ${currentUser.displayName} (@${currentUser.username}) — click to logout`}
+            aria-label={`Logout ${currentUser.displayName}`}
+            className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
+          >
+            {isAdmin && (
+              <ShieldCheck className="h-3.5 w-3.5 text-accent-secondary" aria-hidden="true" />
+            )}
+            <span className="hidden max-w-20 truncate xl:inline">
+              {currentUser.displayName}
+            </span>
+            <LogOut className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </header>
   );

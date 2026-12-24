@@ -1,0 +1,263 @@
+import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff, Infinity as InfinityIcon, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
+import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
+import { ADMIN_DEMO_CREDENTIALS, useAuthStore } from '../../store/useAuthStore.ts';
+import type { TimeOfDay } from '../../types/loftin.ts';
+
+type AuthTab = 'login' | 'register';
+
+interface AuthModalProps {
+  timeOfDay: TimeOfDay;
+  onAuthenticated: (message: string) => void;
+}
+
+export function AuthModal({ timeOfDay, onAuthenticated }: AuthModalProps) {
+  const login = useAuthStore((s) => s.login);
+  const register = useAuthStore((s) => s.register);
+
+  const [tab, setTab] = useState<AuthTab>('login');
+  const [identifier, setIdentifier] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isDark = isDarkAtmosphere(timeOfDay);
+  const cardClass = isDark
+    ? 'bg-[#1D212B]/96 border border-white/12 text-[#F3EFE6] shadow-2xl'
+    : 'bg-[#FBF9F6]/97 border border-black/8 text-[#2C2A29] shadow-2xl';
+  const inputClass = isDark
+    ? 'bg-white/6 border border-white/12 text-[#F3EFE6] placeholder:text-[#8E8B86] focus:border-accent-primary'
+    : 'bg-white border border-black/10 text-[#2C2A29] placeholder:text-[#8E8B86] focus:border-accent-primary';
+  const mutedText = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+
+    if (tab === 'login') {
+      const res = login(identifier, password);
+      if (!res.ok) {
+        setError(res.error ?? 'Gagal masuk.');
+        return;
+      }
+      const user = useAuthStore.getState().currentUser;
+      onAuthenticated(
+        user?.role === 'admin'
+          ? 'Masuk sebagai Admin (Koin Unlimited ∞)'
+          : `Selamat datang, ${user?.displayName ?? 'Learner'}!`,
+      );
+      return;
+    }
+
+    const res = register(displayName, username, email, password);
+    if (!res.ok) {
+      setError(res.error ?? 'Gagal mendaftar.');
+      return;
+    }
+    onAuthenticated(`Akun ${displayName.trim()} berhasil dibuat!`);
+  };
+
+  const handleQuickAdminLogin = () => {
+    setError(null);
+    const res = login(ADMIN_DEMO_CREDENTIALS.username, ADMIN_DEMO_CREDENTIALS.password);
+    if (res.ok) {
+      onAuthenticated('Masuk sebagai Admin (Koin Unlimited ∞)');
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Loftin Account Login and Register"
+      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/48 p-4"
+    >
+      <div className={`animate-loftin-in w-full max-w-sm rounded-3xl p-6 ${cardClass}`}>
+        <div className="mb-5 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent-primary">
+            Loftin Studio
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">
+            {tab === 'login' ? 'Masuk ke Ruang Belajarmu' : 'Buat Akun Baru'}
+          </h1>
+          <p className={`mt-1 text-xs ${mutedText}`}>
+            {tab === 'login'
+              ? 'Masuk sebagai Admin (unlimited coins) atau akun user.'
+              : 'Akun user baru mulai dengan 50 koin fokus.'}
+          </p>
+        </div>
+
+        {/* Mode Switcher */}
+        <div
+          className={`mb-4 grid grid-cols-2 gap-1 rounded-2xl p-1 ${
+            isDark ? 'bg-white/6' : 'bg-black/[0.04]'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setTab('login');
+              setError(null);
+            }}
+            className={`flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors ${
+              tab === 'login' ? 'bg-accent-primary text-white shadow-xs' : mutedText
+            }`}
+          >
+            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Login</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('register');
+              setError(null);
+            }}
+            className={`flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors ${
+              tab === 'register' ? 'bg-accent-primary text-white shadow-xs' : mutedText
+            }`}
+          >
+            <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Register</span>
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+          {tab === 'login' ? (
+            <div>
+              <label className={`mb-1 block font-medium ${mutedText}`} htmlFor="auth-id">
+                Username atau Email
+              </label>
+              <input
+                id="auth-id"
+                type="text"
+                autoComplete="username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="admin atau email@contoh.com"
+                className={`h-10 w-full rounded-xl px-3 outline-none transition-colors ${inputClass}`}
+              />
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className={`mb-1 block font-medium ${mutedText}`} htmlFor="auth-name">
+                  Nama Panggilan
+                </label>
+                <input
+                  id="auth-name"
+                  type="text"
+                  autoComplete="name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Nama kamu"
+                  className={`h-10 w-full rounded-xl px-3 outline-none transition-colors ${inputClass}`}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className={`mb-1 block font-medium ${mutedText}`} htmlFor="auth-user">
+                    Username
+                  </label>
+                  <input
+                    id="auth-user"
+                    type="text"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="dzaki"
+                    className={`h-10 w-full rounded-xl px-3 outline-none transition-colors ${inputClass}`}
+                  />
+                </div>
+                <div>
+                  <label className={`mb-1 block font-medium ${mutedText}`} htmlFor="auth-email">
+                    Email
+                  </label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="kamu@mail.com"
+                    className={`h-10 w-full rounded-xl px-3 outline-none transition-colors ${inputClass}`}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className={`mb-1 block font-medium ${mutedText}`} htmlFor="auth-pass">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="auth-pass"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={tab === 'login' ? '••••••••' : 'Minimal 6 karakter'}
+                className={`h-10 w-full rounded-xl pl-3 pr-9 outline-none transition-colors ${inputClass}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className={`absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1 ${mutedText}`}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl bg-danger/12 px-3 py-2 text-[11px] font-medium text-danger"
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="h-10 w-full cursor-pointer rounded-xl bg-accent-primary text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-92"
+          >
+            {tab === 'login' ? 'Masuk' : 'Daftar & Masuk'}
+          </button>
+        </form>
+
+        {/* Local Admin Testing Quick Access */}
+        <div className="mt-4 border-t border-current/10 pt-4">
+          <button
+            type="button"
+            onClick={handleQuickAdminLogin}
+            className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+              isDark
+                ? 'border-accent-secondary/40 bg-accent-secondary/15 text-[#A7D3AC] hover:bg-accent-secondary/25'
+                : 'border-accent-secondary/35 bg-accent-secondary/10 text-[#486B4D] hover:bg-accent-secondary/20'
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Masuk Cepat Admin</span>
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-secondary/20 px-1.5 py-0.5 font-mono text-[10px]">
+              <InfinityIcon className="h-3 w-3" aria-hidden="true" />
+              Coins
+            </span>
+          </button>
+          <p className={`mt-2 text-center font-mono text-[10px] ${mutedText}`}>
+            Admin lokal: {ADMIN_DEMO_CREDENTIALS.username} / {ADMIN_DEMO_CREDENTIALS.password}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

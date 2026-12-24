@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Move, RotateCw, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
 import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
+import { AuthModal } from './components/hud/AuthModal.tsx';
 import { ReflectionModal } from './components/hud/ReflectionModal.tsx';
 import { ShopModal } from './components/hud/ShopModal.tsx';
 import { SoundMixer } from './components/hud/SoundMixer.tsx';
@@ -17,6 +18,7 @@ import {
 } from './data/catalog.ts';
 import { playCompletionChime } from './lib/soundEffects.ts';
 import { getTimeOfDayFromDate, isDarkAtmosphere } from './lib/timeOfDay.ts';
+import { useAuthStore } from './store/useAuthStore.ts';
 import { useRoomStore } from './store/useRoomStore.ts';
 import {
   selectIsLockingIn,
@@ -38,6 +40,7 @@ function createInstanceId(itemId: string): string {
 }
 
 export function App() {
+  const currentUser = useAuthStore((s) => s.currentUser);
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
   const active = useSessionStore((s) => s.active);
@@ -394,7 +397,7 @@ export function App() {
           setSelectedInstanceId(id);
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
-        isOverlayPaused={isShopOpen || isProfileOpen}
+        isOverlayPaused={isShopOpen || isProfileOpen || !currentUser}
         isLiveModalOpen={isWardrobeOpen}
       />
 
@@ -629,6 +632,10 @@ export function App() {
         onStartPlaceItem={handleStartPlaceItem}
         onNotify={showToast}
       />
+
+      {!currentUser && (
+        <AuthModal timeOfDay={timeOfDay} onAuthenticated={showToast} />
+      )}
     </main>
   );
 }

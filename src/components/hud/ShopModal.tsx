@@ -7,6 +7,7 @@ import {
   PIXEL_MODE_ITEM_ID,
 } from '../../data/catalog.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
+import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { CosmeticCategory, ItemLayer, TimeOfDay } from '../../types/loftin.ts';
@@ -51,6 +52,7 @@ export function ShopModal({
   const setRenderStyle = useUserStore((s) => s.setRenderStyle);
 
   const placedItems = useRoomStore((s) => s.placedItems);
+  const isAdmin = useAuthStore(selectIsAdmin);
 
   const [filter, setFilter] = useState<ShopFilter>('all');
 
@@ -97,7 +99,12 @@ export function ShopModal({
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 rounded-full bg-accent-primary/15 px-3 py-1 text-xs font-semibold text-accent-primary">
               <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="font-mono tabular-nums">{coins}</span>
+              <span className="font-mono tabular-nums">{isAdmin ? '∞' : coins}</span>
+              {isAdmin && (
+                <span className="ml-0.5 rounded-full bg-accent-primary/20 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wide">
+                  Admin
+                </span>
+              )}
             </div>
             <button
               type="button"
@@ -137,7 +144,7 @@ export function ShopModal({
           {isCosmeticTab
             ? cosmeticItems.map((item) => {
                 const isOwned = ownedItemIds.includes(item.id);
-                const canAfford = coins >= item.price;
+                const canAfford = isAdmin || coins >= item.price;
                 const isActive =
                   (item.category === 'weather' &&
                     item.weatherType !== undefined &&
@@ -218,7 +225,7 @@ export function ShopModal({
                 const isErgoChair = item.id === ERGONOMIC_CHAIR_ID;
                 const isPlaced = placedItems.some((p) => p.itemId === item.id);
                 const isEquipped = isErgoChair && equippedChairId === ERGONOMIC_CHAIR_ID;
-                const canAfford = coins >= item.price;
+                const canAfford = isAdmin || coins >= item.price;
 
                 const sizeLabel =
                   item.layer === 'surface' || item.layer === 'wall'
