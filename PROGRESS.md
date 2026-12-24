@@ -3,7 +3,7 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Blender 3D Studio Overhaul, Live Screens, Wardrobe & Shop GLB Pipeline (Complete — Verified)
+- **Active Phase:** Deploy-Ready Polish — Multi-Room, Poly Haven NYC Apartment, Full 3D Shop Placement & 24 Illustrated Shop Thumbnails (Complete — Verified)
 - **Last Verified Build:** 2026-12-24 — `npx tsc -b` (0 errors), `npx vitest run` (13/13 passed), `npm run build` (clean, 0 warnings)
 
 ---
@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-24:* Completed **Deploy-Ready Shop & Multi-Room Polish** on `main`:
+  - **Per-Room 3D Placement (`gridUtils.ts`, `Room.tsx`):** Added `getSlotTransformsForRoom(roomId)` so all 7 surface slots (including a 5th general slot `desk_side_shelf`) and 3 wall slots snap accurately onto the real desks, credenza/workbench, and walls of both `walnut_studio` and `nyc_apartment`. Wired `equippedChairId === ERGONOMIC_CHAIR_ID` to hide default studio `Chair_*` meshes and render `<ErgonomicChairMesh />` in place.
+  - **Upgraded 3D Shiba Pet (`Pet.tsx`):** Replaced plain fallback spheres for `pet_shiba` (Kuro) with a detailed sitting 3D Shiba Inu (pointed ears, cream muzzle/cheeks/eyebrows, red collar + brass bell, curly tail, paws).
+  - **24 Illustrated Shop Display Thumbnails (`ItemThumbnail.tsx`, `ShopModal.tsx`):** Replaced plain solid-color squares with custom shaded SVG product displays for all 18 room items and 6 cosmetic items.
+  - **NYC Winter Apartment (`loftin_room_nyc.glb`):** Upgraded with Poly Haven CC0 PBR textures (`old_wooden_floor_02`, `beige_wall_001`, `red_bricks_04`, `oak_veneer_03`) and sculpted models (`modern_arm_chair_01`, `desk_lamp_arm_01`, `potted_plant_04`, `decorative_book_set_01`), plus per-room Lock In camera (`CameraRig.tsx`) and baseColor-preserving character tinting (`Character.tsx`).
 - *2026-12-24:* Completed full **Blender 3D Studio, Anime Girl, Persian Cat, Real-Time Screens, Wardrobe & Shop GLB** milestone on `feat/design-overhaul`:
   - **Blender Draco `.glb` Assets (`public/models/`):**
     - `loftin_studio.glb` (`853.7 KB`): beveled honey-oak plank floor, cream rug, exposed brick pillar, 3×3 cutout window, warm walnut alcove bookcase & credenza with frosted orb lamp, floating shelves with LEDs & trailing ivy, Alex 5-drawer desk, curved ultrawide monitor, mechanical keyboard, `10:24` desk clock, ergonomic mesh chair.
