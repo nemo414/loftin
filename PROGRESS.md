@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Post-MVP Features & UX Polish (Complete — Ready for Review)
-- **Last Verified Build:** 2026-12-23 — `npx tsc -b` (0 errors), `npx vitest run` (13/13 passed), `npm run build` (clean, 0 warnings)
+- **Active Phase:** Blender 3D Studio Overhaul, Live Screens, Wardrobe & Shop GLB Pipeline (Complete — Verified)
+- **Last Verified Build:** 2026-12-24 — `npx tsc -b` (0 errors), `npx vitest run` (13/13 passed), `npm run build` (clean, 0 warnings)
 
 ---
 
@@ -40,6 +40,16 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-24:* Completed full **Blender 3D Studio, Anime Girl, Persian Cat, Real-Time Screens, Wardrobe & Shop GLB** milestone on `feat/design-overhaul`:
+  - **Blender Draco `.glb` Assets (`public/models/`):**
+    - `loftin_studio.glb` (`853.7 KB`): beveled honey-oak plank floor, cream rug, exposed brick pillar, 3×3 cutout window, warm walnut alcove bookcase & credenza with frosted orb lamp, floating shelves with LEDs & trailing ivy, Alex 5-drawer desk, curved ultrawide monitor, mechanical keyboard, `10:24` desk clock, ergonomic mesh chair.
+    - `loftin_character.glb` (`936.3 KB`, downscaled `256×256` bump/hair textures): sculpted Cute 3D Anime Girl with rounded wavy bob, top bun, wispy bangs, round lavender glasses, chunky V-stitch knit sweater, continuous pleated skirt, ribbed crew socks, and platform loafers.
+    - `loftin_pet_cat.glb` (`210.1 KB`, downscaled `256×256` velvet fur textures): Fluffy Silver-Cream Persian Cat with seamless curved plume tail, integrated chest ruff, olive eyes, and graceful whiskers.
+    - **First 3 Blender Shop Props (`137.4 KB` combined):** `loftin_cat_bed.glb` (`12.4 KB`), `loftin_coffee_station.glb` (`119.0 KB`), `loftin_floor_lamp.glb` (`6.0 KB`) wired into `catalog.ts` & `FurnitureItem.tsx` (`GlbModel` on-demand loading).
+  - **Real-Time 3D Screens (`src/lib/liveScreenTextures.ts` + `Room.tsx`):** `CanvasTexture` synced to `Date.now()` for the desk LED clock (`HH:MM` + blinking colon) and ultrawide monitor (live clock, date, dynamic monthly calendar, live `useSessionStore` focus/break ring timer, live `Today's Goals` checklist, and time-of-day sky palette).
+  - **Live Window & Lighting (`GlbModel.tsx`, `Room.tsx`, `Scene.tsx`):** `Win_GlowPane` converted to translucent tinted window glass so live sky, moon, stars, clouds, and weather show through; `pointLight`s aligned to exact Blender lamp coordinates; lamp/LED/screen emissive intensity reactive to `timeOfDay`.
+  - **Wardrobe, Pet Switcher & Room Mode (`WardrobeModal.tsx`, `useUserStore.ts`, `Character.tsx`, `Pet.tsx`):** Live sweater/hair/glasses customization (Focus-Locked during sessions), Mochi/Kuro/None pet switcher, Dream Showcase vs Minimal Starter room toggle, natural character eye blinking, and click-to-pet cat interaction with floating sparkles + procedural `playPetPurrChime()`.
+  - **Steam/Desktop Packaging Note:** `cargo 1.100.1` is available locally; keep `package.json` locked and run `npm create tauri-app` / `@tauri-apps/cli` init when ready to wrap `dist/` for Steam.
 - *2026-12-23:* Completed cozy lofi diorama **Design Overhaul** on branch `feat/design-overhaul`: upgraded `Room.tsx` & `Character.tsx` with `@react-three/drei` `RoundedBox` & capsule silhouettes, added pleated window curtains, two-tone wainscoting + dado rail, upper-left floating wall shelf, window sill succulent, glowing open laptop, volumetric warm desk lamp light cone, angled window sunbeam, floating dust motes, 3-stop atmospheric sky shader + `hemisphereLight` bounce fill, closer hero diorama `CameraRig` with subtle pointer parallax, and 24-tick radial `TimerWidget` dial + frosted glass `TopBar`.
 - *2026-12-23:* Completed client-side **Post-MVP & UX Polish** on branch `feat/post-mvp-polish` with atomic Conventional Commits:
   - **Weather System:** `WeatherEffects.tsx` (InstancedMesh rain, snowfall, and sakura petals strictly outside the room & through the window) + matching procedural Web Audio weather channels (`snow` winter wind, `petals` sakura breeze) in `SoundMixer.tsx`.
