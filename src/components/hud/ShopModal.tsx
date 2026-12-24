@@ -14,7 +14,7 @@ import type { CosmeticCategory, ItemLayer, TimeOfDay } from '../../types/loftin.
 type ShopFilter = 'all' | ItemLayer | CosmeticCategory;
 
 const SHOP_TABS: readonly { value: ShopFilter; label: string }[] = [
-  { value: 'all', label: 'Room (15)' },
+  { value: 'all', label: `Room (${CATALOG.length})` },
   { value: 'surface', label: 'Desk' },
   { value: 'wall', label: 'Wall' },
   { value: 'flooring', label: 'Floor' },
@@ -58,8 +58,8 @@ export function ShopModal({
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark
-    ? 'bg-[#1E222B]/92 border border-white/10 text-[#F3EFE6] shadow-md backdrop-blur-md'
-    : 'bg-white/92 border border-black/5 text-[#2C2A29] shadow-md backdrop-blur-md';
+    ? 'bg-[#1E222B]/96 border border-white/10 text-[#F3EFE6] shadow-xl'
+    : 'bg-[#FBF9F6]/97 border border-black/8 text-[#2C2A29] shadow-xl';
   const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
   const cardBgClass = isDark ? 'bg-white/5 border-white/10' : 'bg-black/[0.03] border-black/5';
   const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
@@ -84,7 +84,7 @@ export function ShopModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
+      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/42 p-4"
     >
       <div className={`animate-loftin-in flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl p-5 ${glassClass}`}>
         {/* Header */}

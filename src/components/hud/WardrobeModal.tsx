@@ -52,8 +52,8 @@ export function WardrobeModal({
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const cardClass = isDark
-    ? 'bg-[#1D212B]/92 border border-white/12 text-[#F3EFE6] shadow-2xl backdrop-blur-xl'
-    : 'bg-white/92 border border-black/8 text-[#2C2A29] shadow-2xl backdrop-blur-xl';
+    ? 'bg-[#1D212B]/96 border border-white/12 text-[#F3EFE6] shadow-2xl'
+    : 'bg-[#FBF9F6]/97 border border-black/8 text-[#2C2A29] shadow-2xl';
   const subtleClass = isDark ? 'bg-white/6 border border-white/10' : 'bg-black/[0.03] border border-black/6';
   const mutedText = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
 
@@ -71,7 +71,7 @@ export function WardrobeModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-3 backdrop-blur-xs sm:p-5"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Character wardrobe, pet, and room mode"
