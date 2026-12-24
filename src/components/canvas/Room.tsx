@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { getCatalogItem } from '../../data/catalog.ts';
 import {
@@ -18,6 +18,24 @@ import { FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
 
 const STUDIO_GLB_URL = '/models/loftin_studio.glb';
+
+const WINDOW_TINT_BY_TIME: Record<TimeOfDay, { color: string; opacity: number }> = {
+  morning: { color: '#FFEED4', opacity: 0.14 },
+  noon: { color: '#E8F4FF', opacity: 0.11 },
+  afternoon: { color: '#FFD2A6', opacity: 0.16 },
+  night: { color: '#4B6391', opacity: 0.2 },
+};
+
+const LAMP_GLOW_BY_TIME: Record<TimeOfDay, { lamp: number; led: number; screen: number }> = {
+  morning: { lamp: 0.75, led: 0.65, screen: 0.55 },
+  noon: { lamp: 0.45, led: 0.4, screen: 0.5 },
+  afternoon: { lamp: 1.35, led: 1.1, screen: 0.68 },
+  night: { lamp: 2.35, led: 1.85, screen: 0.92 },
+};
+
+const LAMP_MESH_NAMES = new Set(['DeskLamp_Glow', 'MushroomLamp_Dome', 'Cred_InnerGlowObj']);
+const LED_MESH_NAMES = new Set(['Desk_BackLED', 'FloatShelf_LED_0', 'FloatShelf_LED_1']);
+const SCREEN_MESH_NAMES = new Set(['Monitor_Screen', 'Desk_MiniClockFace']);
 
 const GRID_CELLS: readonly { gridX: number; gridZ: number }[] = Array.from(
   { length: GRID_SIZE * GRID_SIZE },
@@ -58,6 +76,7 @@ interface RoomProps {
 }
 
 export function Room({
+  timeOfDay,
   pendingItemId,
   pendingRotation,
   selectedInstanceId,
@@ -67,6 +86,94 @@ export function Room({
   onSelectInstance,
 }: RoomProps) {
   const [hoveredCell, setHoveredCell] = useState<{ gridX: number; gridZ: number } | null>(null);
+  const windowGlassMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lampMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const screenMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+
+  const applyTimeMaterials = useCallback((tod: TimeOfDay) => {
+    const win = WINDOW_TINT_BY_TIME[tod];
+    if (windowGlassMatRef.current) {
+      windowGlassMatRef.current.color.set(win.color);
+      windowGlassMatRef.current.opacity = win.opacity;
+      windowGlassMatRef.current.needsUpdate = true;
+    }
+    const glow = LAMP_GLOW_BY_TIME[tod];
+    for (const m of lampMatsRef.current) m.emissiveIntensity = glow.lamp;
+    for (const m of ledMatsRef.current) m.emissiveIntensity = glow.led;
+    for (const m of screenMatsRef.current) m.emissiveIntensity = glow.screen;
+  }, []);
+
+  const handlePrepareStudio = useCallback(
+    (studio: THREE.Group) => {
+      const lamps: THREE.MeshStandardMaterial[] = [];
+      const leds: THREE.MeshStandardMaterial[] = [];
+      const screens: THREE.MeshStandardMaterial[] = [];
+
+      studio.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const name = child.name;
+
+        if (name === 'Win_GlowPane') {
+          // Turn opaque white pane into clear architectural glass so live sky, moon, stars & weather show through!
+          child.castShadow = false;
+          child.receiveShadow = false;
+          const glassMat = new THREE.MeshStandardMaterial({
+            color: WINDOW_TINT_BY_TIME[timeOfDay].color,
+            transparent: true,
+            opacity: WINDOW_TINT_BY_TIME[timeOfDay].opacity,
+            roughness: 0.08,
+            metalness: 0.06,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+          child.material = glassMat;
+          windowGlassMatRef.current = glassMat;
+          return;
+        }
+
+        const isLamp = LAMP_MESH_NAMES.has(name);
+        const isLed = LED_MESH_NAMES.has(name);
+        const isScreen = SCREEN_MESH_NAMES.has(name);
+
+        if (isLamp || isLed || isScreen) {
+          child.castShadow = false;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          const nextMats = mats.map((mat) => {
+            if (mat instanceof THREE.MeshStandardMaterial) {
+              const cloned = mat.clone();
+              if (isLamp) lamps.push(cloned);
+              if (isLed) leds.push(cloned);
+              if (isScreen && cloned.emissiveIntensity > 0.05) screens.push(cloned);
+              return cloned;
+            }
+            return mat;
+          });
+          child.material = Array.isArray(child.material) ? nextMats : nextMats[0];
+        }
+      });
+
+      lampMatsRef.current = lamps;
+      ledMatsRef.current = leds;
+      screenMatsRef.current = screens;
+      applyTimeMaterials(timeOfDay);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      windowGlassMatRef.current?.dispose();
+      for (const m of lampMatsRef.current) m.dispose();
+      for (const m of ledMatsRef.current) m.dispose();
+      for (const m of screenMatsRef.current) m.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    applyTimeMaterials(timeOfDay);
+  }, [applyTimeMaterials, timeOfDay]);
 
   const isEditMode = useRoomStore((s) => s.isEditMode);
   const placedItems = useRoomStore((s) => s.placedItems);
@@ -157,7 +264,11 @@ export function Room({
   return (
     <group name="room-diorama">
       {/* Blender-authored Draco GLB Studio Room (auto-falls back to placeholder if missing) */}
-      <GlbModel url={STUDIO_GLB_URL} fallback={<RoomPlaceholderFallback />} />
+      <GlbModel
+        url={STUDIO_GLB_URL}
+        fallback={<RoomPlaceholderFallback />}
+        onPrepare={handlePrepareStudio}
+      />
 
       {/* Placed Furniture & Props from Shop */}
       <group name="placed-items">

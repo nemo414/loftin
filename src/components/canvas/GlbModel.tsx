@@ -28,9 +28,10 @@ class GlbErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState>
 
 interface LoadedGlbProps {
   url: string;
+  onPrepare?: (scene: THREE.Group) => void;
 }
 
-function LoadedGlb({ url }: LoadedGlbProps) {
+function LoadedGlb({ url, onPrepare }: LoadedGlbProps) {
   // Uses local offline Draco decoder from public/draco/ (zero CDN dependency)
   const gltf = useGLTF(url, '/draco/');
 
@@ -42,7 +43,9 @@ function LoadedGlb({ url }: LoadedGlbProps) {
         child.receiveShadow = true;
       }
     });
+    onPrepare?.(clone);
     return clone;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gltf.scene]);
 
   return <primitive object={clonedScene} />;
@@ -51,13 +54,14 @@ function LoadedGlb({ url }: LoadedGlbProps) {
 interface GlbModelProps {
   url: string;
   fallback: ReactNode;
+  onPrepare?: (scene: THREE.Group) => void;
 }
 
-export function GlbModel({ url, fallback }: GlbModelProps) {
+export function GlbModel({ url, fallback, onPrepare }: GlbModelProps) {
   return (
     <GlbErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
-        <LoadedGlb url={url} />
+        <LoadedGlb url={url} onPrepare={onPrepare} />
       </Suspense>
     </GlbErrorBoundary>
   );
