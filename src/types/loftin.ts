@@ -7,8 +7,40 @@ export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
 export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
 export type RenderStyle = 'flat3d' | 'pixel';
 export type RoomPreset = 'showcase' | 'starter';
+export type UserRole = 'admin' | 'user';
 export type WeatherType = 'rain' | 'snow' | 'petals';
 export type CosmeticCategory = 'weather' | 'pet' | 'render_style';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  createdAt: number;
+}
+
+export interface AuthAccount extends AuthUser {
+  password: string; // Local offline testing only; replace with backend auth in production
+}
+
+export interface AuthResult {
+  ok: boolean;
+  error?: string;
+}
+
+export interface AuthStore {
+  accounts: AuthAccount[];
+  currentUser: AuthUser | null;
+  login(identifier: string, password: string): AuthResult;
+  register(
+    displayName: string,
+    username: string,
+    email: string,
+    password: string,
+  ): AuthResult;
+  logout(): void;
+}
 
 export interface CharacterStyle {
   sweaterTint: string;

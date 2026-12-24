@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   USER: 'loftin-user-v1',
   ROOM: 'loftin-room-v1',
   SESSION: 'loftin-session-v1',
+  AUTH: 'loftin-auth-v1',
 } as const;
 
 const localStorageAdapter: StorageAdapter = {
