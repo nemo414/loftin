@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#1C1B19" />
+  <!-- Horizontal burnt terracotta bar -->
+  <rect x="28" y="37" width="18" height="12" rx="3.2" fill="#D9683F" />
+  <!-- Subtle fold shadow where the vertical ribbon overlaps -->
+  <path d="M29 37h5.5c-2.5 2.4-2.5 9.6 0 12H29c-2.2 0-3-2.5-3-6s.8-6 3-6Z" fill="#B84F2C" opacity="0.55" />
+  <!-- Vertical warm sand-cream stem -->
+  <path d="M18 18.2A3.2 3.2 0 0 1 21.2 15h6.6a3.2 3.2 0 0 1 3.2 3.2V37H18V18.2Z" fill="#EBD5BE" />
+  <!-- Smooth folded warm-white corner ribbon -->
+  <path d="M18 28.5c0 5.4 3.4 8.5 11.8 8.5H31c-2.6 2.8-2.4 9.5 1.8 12H25.5C20.2 49 18 46.2 18 40.8V28.5Z" fill="#FAF6F0" />
+</svg>
