@@ -37,11 +37,12 @@ import type { CameraMode, TimeOfDay } from '../../types/loftin.ts';
 const CAMERA_OPTIONS: readonly {
   mode: CameraMode;
   label: string;
+  shortcut: string;
   Icon: typeof Box;
 }[] = [
-  { mode: 'isometric', label: 'Isometric', Icon: Box },
-  { mode: 'topdown', label: 'Top-Down', Icon: Grid2x2 },
-  { mode: 'lockin', label: 'Lock In', Icon: LampDesk },
+  { mode: 'isometric', label: 'Isometric', shortcut: '1', Icon: Box },
+  { mode: 'topdown', label: 'Top-Down', shortcut: '2', Icon: Grid2x2 },
+  { mode: 'lockin', label: 'Lock In', shortcut: '3', Icon: LampDesk },
 ];
 
 const TIME_ICONS: Record<TimeOfDay, typeof Sun> = {
@@ -95,9 +96,11 @@ export function TopBar({
   );
 
   const [isAtmosphereOpen, setIsAtmosphereOpen] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(false);
 
   const atmosphereRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
   const compactMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -105,6 +108,9 @@ export function TopBar({
       const target = event.target as Node;
       if (atmosphereRef.current && !atmosphereRef.current.contains(target)) {
         setIsAtmosphereOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(target)) {
+        setIsAccountOpen(false);
       }
       if (compactMenuRef.current && !compactMenuRef.current.contains(target)) {
         setIsCompactMenuOpen(false);
@@ -114,6 +120,7 @@ export function TopBar({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setIsAtmosphereOpen(false);
+        setIsAccountOpen(false);
         setIsCompactMenuOpen(false);
       }
     }
@@ -127,11 +134,18 @@ export function TopBar({
   }, []);
 
   const isDark = isDarkAtmosphere(timeOfDay);
-  const glassClass = isDark
-    ? 'bg-[#1B1F29]/74 border border-white/12 text-[#F3EFE6] shadow-md backdrop-blur-lg'
-    : 'bg-white/74 border border-black/[0.06] text-[#2C2A29] shadow-md backdrop-blur-lg';
-  const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
-  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
+  const cozySurface = isDark
+    ? 'bg-[#1C2029]/82 border border-white/10 text-[#F4EFE6] shadow-[0_6px_24px_rgba(0,0,0,0.28)] backdrop-blur-md'
+    : 'bg-[#FAF6F0]/86 border border-[#DDD3C4]/80 text-[#2E2A27] shadow-[0_6px_22px_rgba(68,52,36,0.09)] backdrop-blur-md';
+  const popoverSurface = isDark
+    ? 'bg-[#1D212B]/96 border border-white/12 text-[#F4EFE6] shadow-xl'
+    : 'bg-[#FBF8F3]/97 border border-[#DDD3C4] text-[#2E2A27] shadow-xl';
+  const tooltipSurface = isDark
+    ? 'bg-[#1E222B]/95 border border-white/12 text-[#F4EFE6]'
+    : 'bg-[#2E2A27]/92 text-[#FAF6F0]';
+  const mutedText = isDark ? 'text-[#B5B0A8]' : 'text-[#756D65]';
+  const hoverItem = isDark ? 'hover:bg-white/10' : 'hover:bg-[#E8DFD1]/70';
+  const dividerColor = isDark ? 'bg-white/12' : 'bg-[#D6CBB9]';
 
   const ActiveTimeIcon = atmosphereLock ? TIME_ICONS[atmosphereLock] : TIME_ICONS[timeOfDay];
   const atmosphereLabel = atmosphereLock
@@ -150,207 +164,66 @@ export function TopBar({
     setIsAtmosphereOpen(false);
   };
 
+  const userInitial = (currentUser?.displayName?.trim()[0] ?? 'L').toUpperCase();
+
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between p-3 sm:p-4">
-      {/* Top-Left: Coin Badge + Desktop Camera Switcher / Compact Menu */}
-      <div className="pointer-events-auto flex items-center gap-2">
-        <div
-          className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${glassClass}`}
-          aria-label={isAdmin ? 'Balance: Unlimited admin coins' : `Balance: ${coins} coins`}
-        >
-          <Coins className="h-4 w-4 text-accent-primary" aria-hidden="true" />
-          <span className="font-mono tabular-nums">{isAdmin ? '∞' : coins}</span>
-          {isAdmin && (
-            <span className="rounded-full bg-accent-secondary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent-secondary">
-              Admin
-            </span>
-          )}
-        </div>
-
-        {/* Desktop Camera Switcher (>= 600px) */}
-        <nav
-          aria-label="Camera angle"
-          className={`hidden h-9 items-center gap-0.5 rounded-full p-1 min-[600px]:flex ${glassClass}`}
-        >
-          {CAMERA_OPTIONS.map(({ mode, label, Icon }) => {
-            const isActive = cameraMode === mode;
-            return (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => handleCameraSelect(mode)}
-                aria-pressed={isActive}
-                className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
-                  isActive
-                    ? 'bg-accent-primary text-white shadow-xs'
-                    : `${mutedTextClass} ${hoverItemClass}`
-                }`}
+    <>
+      {/* Minimal Top Header — Only 2 calm corner clusters so the 3D studio breathes */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between p-3.5 sm:p-5">
+        {/* Top-Left: Unified Coin + Atmosphere Pill (plus compact menu on < 600px) */}
+        <div className="pointer-events-auto flex items-center gap-2">
+          <div ref={atmosphereRef} className="relative">
+            <div className={`flex h-9 items-center rounded-full px-1.5 ${cozySurface}`}>
+              <div
+                className="flex items-center gap-1.5 px-2 text-xs font-semibold"
+                aria-label={isAdmin ? 'Balance: Unlimited admin coins' : `Balance: ${coins} coins`}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Compact Menu Toggle (< 600px) */}
-        <div ref={compactMenuRef} className="relative min-[600px]:hidden">
-          <button
-            type="button"
-            onClick={() => setIsCompactMenuOpen((open) => !open)}
-            aria-expanded={isCompactMenuOpen}
-            aria-label="Open menu"
-            className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors ${glassClass}`}
-          >
-            {isCompactMenuOpen ? (
-              <X className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-
-          {isCompactMenuOpen && (
-            <div className={`absolute left-0 top-11 w-56 rounded-2xl p-2 ${glassClass}`}>
-              <p className={`px-2 pb-1.5 pt-0.5 text-[11px] font-semibold uppercase tracking-wide ${mutedTextClass}`}>
-                Camera
-              </p>
-              <div className="flex flex-col gap-1">
-                {CAMERA_OPTIONS.map(({ mode, label, Icon }) => {
-                  const isActive = cameraMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => {
-                        handleCameraSelect(mode);
-                        setIsCompactMenuOpen(false);
-                      }}
-                      aria-pressed={isActive}
-                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                        isActive ? 'bg-accent-primary text-white' : hoverItemClass
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className={`my-2 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
-
-              <p className={`px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedTextClass}`}>
-                Study Tools
-              </p>
-              <div className="flex flex-col gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onToggleTasks();
-                    setIsCompactMenuOpen(false);
-                  }}
-                  className={`flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <ListTodo className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Tasks</span>
+                <Coins className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+                <span className="font-mono text-[13px] tabular-nums">
+                  {isAdmin ? '∞' : coins}
+                </span>
+                {isAdmin && (
+                  <span className="rounded-full bg-accent-secondary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent-secondary">
+                    Admin
                   </span>
-                  {pendingTaskCount > 0 && (
-                    <span className="rounded-full bg-accent-secondary/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-secondary">
-                      {pendingTaskCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onToggleSound();
-                    setIsCompactMenuOpen(false);
-                  }}
-                  className={`flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Sound & Battery</span>
-                  </span>
-                  {hasActiveSound && (
-                    <span className="h-2 w-2 rounded-full bg-accent-secondary" aria-hidden="true" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onOpenProfile();
-                    setIsCompactMenuOpen(false);
-                  }}
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
-                >
-                  <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Study Profile</span>
-                </button>
-                {!isLockingIn && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onOpenWardrobe();
-                        setIsCompactMenuOpen(false);
-                      }}
-                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
-                    >
-                      <Shirt className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Style & Pet</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onOpenShop();
-                        setIsCompactMenuOpen(false);
-                      }}
-                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItemClass}`}
-                    >
-                      <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Shop</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onToggleEditMode();
-                        setIsCompactMenuOpen(false);
-                      }}
-                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                        isEditMode ? 'bg-accent-primary text-white' : hoverItemClass
-                      }`}
-                    >
-                      <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{isEditMode ? 'Done Editing' : 'Edit Room'}</span>
-                    </button>
-                  </>
                 )}
               </div>
 
-              <div className={`my-2 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
+              <span className={`mx-1 h-4 w-px ${dividerColor}`} aria-hidden="true" />
 
-              <p className={`px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedTextClass}`}>
-                Atmosphere
-              </p>
-              <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => setIsAtmosphereOpen((open) => !open)}
+                aria-expanded={isAtmosphereOpen}
+                aria-label="Atmosphere time of day"
+                className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${hoverItem}`}
+              >
+                <ActiveTimeIcon
+                  className={`h-3.5 w-3.5 ${isDark ? 'text-[#FFD28E]' : 'text-accent-primary'}`}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">{atmosphereLabel}</span>
+              </button>
+            </div>
+
+            {isAtmosphereOpen && (
+              <div className={`animate-loftin-in absolute left-0 top-11 w-44 rounded-2xl p-1.5 ${popoverSurface}`}>
                 <button
                   type="button"
-                  onClick={() => {
-                    selectAtmosphere(null);
-                    setIsCompactMenuOpen(false);
-                  }}
+                  onClick={() => selectAtmosphere(null)}
                   aria-pressed={atmosphereLock === null}
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                  className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                     atmosphereLock === null
                       ? 'bg-accent-secondary text-white'
-                      : hoverItemClass
+                      : hoverItem
                   }`}
                 >
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Auto (Clock)</span>
                 </button>
+
+                <div className={`my-1 h-px w-full ${dividerColor}`} />
+
                 {TIME_OF_DAY_OPTIONS.map((option) => {
                   const Icon = TIME_ICONS[option];
                   const isActive = atmosphereLock === option;
@@ -358,13 +231,10 @@ export function TopBar({
                     <button
                       key={option}
                       type="button"
-                      onClick={() => {
-                        selectAtmosphere(option);
-                        setIsCompactMenuOpen(false);
-                      }}
+                      onClick={() => selectAtmosphere(option)}
                       aria-pressed={isActive}
-                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-                        isActive ? 'bg-accent-primary text-white' : hoverItemClass
+                      className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                        isActive ? 'bg-accent-primary text-white' : hoverItem
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -373,198 +243,357 @@ export function TopBar({
                   );
                 })}
               </div>
+            )}
+          </div>
 
-              {currentUser && (
-                <>
-                  <div className={`my-2 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
+          {/* Compact Menu Toggle (< 600px) */}
+          <div ref={compactMenuRef} className="relative min-[600px]:hidden">
+            <button
+              type="button"
+              onClick={() => setIsCompactMenuOpen((open) => !open)}
+              aria-expanded={isCompactMenuOpen}
+              aria-label="Open menu"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors ${cozySurface}`}
+            >
+              {isCompactMenuOpen ? (
+                <X className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+
+            {isCompactMenuOpen && (
+              <div className={`animate-loftin-in absolute left-0 top-11 w-56 rounded-2xl p-2 ${popoverSurface}`}>
+                <p className={`px-2 pb-1.5 pt-0.5 text-[10px] font-semibold uppercase tracking-wider ${mutedText}`}>
+                  Camera
+                </p>
+                <div className="grid grid-cols-3 gap-1">
+                  {CAMERA_OPTIONS.map(({ mode, label, Icon }) => {
+                    const isActive = cameraMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => {
+                          handleCameraSelect(mode);
+                          setIsCompactMenuOpen(false);
+                        }}
+                        aria-pressed={isActive}
+                        className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-medium transition-colors ${
+                          isActive ? 'bg-accent-primary text-white' : hoverItem
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className={`my-2 h-px w-full ${dividerColor}`} />
+
+                <p className={`px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider ${mutedText}`}>
+                  Studio Tools
+                </p>
+                <div className="flex flex-col gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleTasks();
+                      setIsCompactMenuOpen(false);
+                    }}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium ${hoverItem}`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <ListTodo className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Tasks</span>
+                    </span>
+                    {pendingTaskCount > 0 && (
+                      <span className="rounded-full bg-accent-secondary/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-secondary">
+                        {pendingTaskCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleSound();
+                      setIsCompactMenuOpen(false);
+                    }}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium ${hoverItem}`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Sound & Battery</span>
+                    </span>
+                    {hasActiveSound && (
+                      <span className="h-2 w-2 rounded-full bg-accent-secondary" aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenProfile();
+                      setIsCompactMenuOpen(false);
+                    }}
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium ${hoverItem}`}
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Study Profile</span>
+                  </button>
+                  {!isLockingIn && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenWardrobe();
+                          setIsCompactMenuOpen(false);
+                        }}
+                        className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium ${hoverItem}`}
+                      >
+                        <Shirt className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Style & Pet</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenShop();
+                          setIsCompactMenuOpen(false);
+                        }}
+                        className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium ${hoverItem}`}
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Shop</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onToggleEditMode();
+                          setIsCompactMenuOpen(false);
+                        }}
+                        className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium ${
+                          isEditMode ? 'bg-accent-primary text-white' : hoverItem
+                        }`}
+                      >
+                        <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{isEditMode ? 'Done Editing' : 'Edit Room'}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {currentUser && (
+                  <>
+                    <div className={`my-2 h-px w-full ${dividerColor}`} />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logout();
+                        setIsCompactMenuOpen(false);
+                      }}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-danger hover:bg-danger/10"
+                    >
+                      <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Logout ({currentUser.displayName})</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Top-Right (>= 600px): Ultra-clean icon-only Camera Pill + Account Avatar */}
+        <div className="pointer-events-auto hidden items-center gap-2 min-[600px]:flex">
+          <nav
+            aria-label="Camera angle"
+            className={`flex h-9 items-center gap-0.5 rounded-full p-1 ${cozySurface}`}
+          >
+            {CAMERA_OPTIONS.map(({ mode, label, shortcut, Icon }) => {
+              const isActive = cameraMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  title={`${label} (Shortcut ${shortcut})`}
+                  aria-label={label}
+                  onClick={() => handleCameraSelect(mode)}
+                  aria-pressed={isActive}
+                  className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                    isActive
+                      ? 'bg-accent-primary text-white shadow-xs'
+                      : `${mutedText} ${hoverItem}`
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Clean Account Avatar Menu (Profile + Logout) */}
+          <div ref={accountRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsAccountOpen((open) => !open)}
+              aria-expanded={isAccountOpen}
+              aria-label="Account and study profile"
+              className={`flex h-9 cursor-pointer items-center gap-2 rounded-full pl-1.5 pr-3 text-xs font-medium transition-colors ${cozySurface}`}
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-primary/18 text-[11px] font-bold text-accent-primary">
+                {isAdmin ? (
+                  <ShieldCheck className="h-3.5 w-3.5 text-accent-secondary" aria-hidden="true" />
+                ) : (
+                  userInitial
+                )}
+              </span>
+              <span className="max-w-20 truncate">
+                {currentUser?.displayName ?? 'Profile'}
+              </span>
+            </button>
+
+            {isAccountOpen && (
+              <div className={`animate-loftin-in absolute right-0 top-11 w-48 rounded-2xl p-1.5 ${popoverSurface}`}>
+                {currentUser && (
+                  <div className="px-2.5 py-1.5">
+                    <p className="truncate text-xs font-semibold">{currentUser.displayName}</p>
+                    <p className={`truncate text-[10px] ${mutedText}`}>
+                      @{currentUser.username} · {isAdmin ? 'Admin ∞' : 'Member'}
+                    </p>
+                  </div>
+                )}
+                <div className={`my-1 h-px w-full ${dividerColor}`} />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenProfile();
+                    setIsAccountOpen(false);
+                  }}
+                  className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${hoverItem}`}
+                >
+                  <BarChart3 className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+                  <span>Study Profile</span>
+                </button>
+                {currentUser && (
                   <button
                     type="button"
                     onClick={() => {
                       logout();
-                      setIsCompactMenuOpen(false);
+                      setIsAccountOpen(false);
                     }}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-danger transition-colors hover:bg-danger/10`}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-danger transition-colors hover:bg-danger/10"
                   >
-                    <span className="flex items-center gap-2 truncate">
-                      <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">Logout ({currentUser.displayName})</span>
-                    </span>
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Logout</span>
                   </button>
-                </>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Top-Right: Desktop Study Controls, Focus-Locked Room Tools & Atmosphere (>= 600px) */}
-      <div className="pointer-events-auto hidden items-center gap-2 min-[600px]:flex">
-        <button
-          type="button"
-          onClick={onToggleTasks}
-          aria-pressed={isTasksOpen}
-          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
-            isTasksOpen
-              ? 'bg-accent-primary text-white shadow-sm'
-              : glassClass
-          }`}
-        >
-          <ListTodo className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Tasks</span>
-          {pendingTaskCount > 0 && (
-            <span
-              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
-                isTasksOpen
-                  ? 'bg-white/20 text-white'
-                  : 'bg-accent-secondary/20 text-accent-secondary'
-              }`}
-            >
-              {pendingTaskCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleSound}
-          aria-pressed={isSoundOpen}
-          aria-label="Ambient sound mixer and battery saver"
-          className={`relative flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
-            isSoundOpen
-              ? 'bg-accent-primary text-white shadow-sm'
-              : glassClass
-          }`}
-        >
-          <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden xl:inline">Sound</span>
-          {hasActiveSound && !isSoundOpen && (
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-accent-secondary"
-              aria-hidden="true"
-            />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenProfile}
-          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
-        >
-          <BarChart3 className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-          <span>Profile</span>
-        </button>
-
-        {/* Focus Lock: hidden whenever isLockingIn === true */}
-        {!isLockingIn && (
-          <>
-            <button
-              type="button"
-              onClick={onOpenWardrobe}
-              aria-label="Character wardrobe, pet, and room mode"
-              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
-            >
-              <Shirt className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-              <span className="hidden lg:inline">Style</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenShop}
-              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
-            >
-              <ShoppingBag className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-              <span className="hidden lg:inline">Shop</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleEditMode}
-              aria-pressed={isEditMode}
-              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
-                isEditMode
-                  ? 'bg-accent-primary text-white shadow-sm'
-                  : glassClass
-              }`}
-            >
-              <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden lg:inline">{isEditMode ? 'Done' : 'Edit'}</span>
-            </button>
-          </>
-        )}
-
-        <div ref={atmosphereRef} className="relative">
+      {/* Right-Edge Floating Cozy Tool Dock (>= 600px, Spirit City-style) */}
+      <aside
+        aria-label="Studio tools"
+        className="pointer-events-none fixed right-4 top-1/2 z-20 hidden -translate-y-1/2 min-[600px]:flex"
+      >
+        <div className={`pointer-events-auto flex flex-col items-center gap-1 rounded-2xl p-1.5 ${cozySurface}`}>
+          {/* Tasks */}
           <button
             type="button"
-            onClick={() => setIsAtmosphereOpen((open) => !open)}
-            aria-expanded={isAtmosphereOpen}
-            aria-label="Atmosphere time of day"
-            className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
+            onClick={onToggleTasks}
+            aria-pressed={isTasksOpen}
+            aria-label="Tasks"
+            className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${
+              isTasksOpen ? 'bg-accent-primary text-white shadow-xs' : `${mutedText} ${hoverItem}`
+            }`}
           >
-            <ActiveTimeIcon
-              className={`h-3.5 w-3.5 ${isDark ? 'text-[#FFD28E]' : 'text-accent-primary'}`}
-              aria-hidden="true"
-            />
-            <span>{atmosphereLabel}</span>
+            <ListTodo className="h-4 w-4" aria-hidden="true" />
+            {pendingTaskCount > 0 && !isTasksOpen && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent-secondary" />
+            )}
+            <span
+              className={`pointer-events-none absolute right-12 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium opacity-0 shadow-md transition-opacity group-hover:opacity-100 ${tooltipSurface}`}
+            >
+              Tasks{pendingTaskCount > 0 ? ` (${pendingTaskCount})` : ''}
+            </span>
           </button>
 
-          {isAtmosphereOpen && (
-            <div className={`absolute right-0 top-11 w-44 rounded-2xl p-1.5 ${glassClass}`}>
+          {/* Sound & Battery */}
+          <button
+            type="button"
+            onClick={onToggleSound}
+            aria-pressed={isSoundOpen}
+            aria-label="Sound and battery"
+            className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${
+              isSoundOpen ? 'bg-accent-primary text-white shadow-xs' : `${mutedText} ${hoverItem}`
+            }`}
+          >
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+            {hasActiveSound && !isSoundOpen && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent-secondary" />
+            )}
+            <span
+              className={`pointer-events-none absolute right-12 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium opacity-0 shadow-md transition-opacity group-hover:opacity-100 ${tooltipSurface}`}
+            >
+              Ambience
+            </span>
+          </button>
+
+          {/* Focus-Locked Room Customization Tools */}
+          {!isLockingIn && (
+            <>
+              <span className={`my-0.5 h-px w-5 ${dividerColor}`} aria-hidden="true" />
+
               <button
                 type="button"
-                onClick={() => selectAtmosphere(null)}
-                aria-pressed={atmosphereLock === null}
-                className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                  atmosphereLock === null
-                    ? 'bg-accent-secondary text-white'
-                    : hoverItemClass
-                }`}
+                onClick={onOpenWardrobe}
+                aria-label="Style, pet and room mode"
+                className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${mutedText} ${hoverItem}`}
               >
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Auto (Clock)</span>
+                <Shirt className="h-4 w-4" aria-hidden="true" />
+                <span
+                  className={`pointer-events-none absolute right-12 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium opacity-0 shadow-md transition-opacity group-hover:opacity-100 ${tooltipSurface}`}
+                >
+                  Style & Pet
+                </span>
               </button>
 
-              <div className={`my-1 border-t ${isDark ? 'border-white/10' : 'border-black/5'}`} />
+              <button
+                type="button"
+                onClick={onOpenShop}
+                aria-label="Room Shop"
+                className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${mutedText} ${hoverItem}`}
+              >
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                <span
+                  className={`pointer-events-none absolute right-12 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium opacity-0 shadow-md transition-opacity group-hover:opacity-100 ${tooltipSurface}`}
+                >
+                  Room Shop
+                </span>
+              </button>
 
-              {TIME_OF_DAY_OPTIONS.map((option) => {
-                const Icon = TIME_ICONS[option];
-                const isActive = atmosphereLock === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => selectAtmosphere(option)}
-                    aria-pressed={isActive}
-                    className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                      isActive ? 'bg-accent-primary text-white' : hoverItemClass
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{TIME_OF_DAY_PRESETS[option].label}</span>
-                  </button>
-                );
-              })}
-            </div>
+              <button
+                type="button"
+                onClick={onToggleEditMode}
+                aria-pressed={isEditMode}
+                aria-label={isEditMode ? 'Done editing room' : 'Edit room'}
+                className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${
+                  isEditMode ? 'bg-accent-primary text-white shadow-xs' : `${mutedText} ${hoverItem}`
+                }`}
+              >
+                <PencilRuler className="h-4 w-4" aria-hidden="true" />
+                <span
+                  className={`pointer-events-none absolute right-12 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium opacity-0 shadow-md transition-opacity group-hover:opacity-100 ${tooltipSurface}`}
+                >
+                  {isEditMode ? 'Done Editing' : 'Edit Room'}
+                </span>
+              </button>
+            </>
           )}
         </div>
-
-        {currentUser && (
-          <button
-            type="button"
-            onClick={logout}
-            title={`Signed in as ${currentUser.displayName} (@${currentUser.username}) — click to logout`}
-            aria-label={`Logout ${currentUser.displayName}`}
-            className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${glassClass}`}
-          >
-            {isAdmin && (
-              <ShieldCheck className="h-3.5 w-3.5 text-accent-secondary" aria-hidden="true" />
-            )}
-            <span className="hidden max-w-20 truncate xl:inline">
-              {currentUser.displayName}
-            </span>
-            <LogOut className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-    </header>
+      </aside>
+    </>
   );
 }
