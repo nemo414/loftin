@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { getCatalogItem } from '../../data/catalog.ts';
+import { ERGONOMIC_CHAIR_ID, getCatalogItem } from '../../data/catalog.ts';
 import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
-  ALL_SLOT_TRANSFORMS,
   GRID_SIZE,
   canPlaceItem,
   getAllowedSlotsForItem,
   getFootprintWorldCenter,
   getOccupiedCells,
+  getSlotTransformsForRoom,
   gridToWorld,
   isNoBlockZone,
   isReservedMainCell,
@@ -25,7 +25,7 @@ import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useSessionStore } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { PlacedItem, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
-import { FurnitureItem } from './FurnitureItem.tsx';
+import { ErgonomicChairMesh, FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
 
 const WINDOW_TINT_BY_TIME: Record<TimeOfDay, { color: string; opacity: number }> = {
@@ -113,6 +113,7 @@ export function Room({
   const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const screenMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const showcaseNodesRef = useRef<THREE.Object3D[]>([]);
+  const defaultChairNodesRef = useRef<THREE.Object3D[]>([]);
   const liveClockRef = useRef<{
     ctx: CanvasRenderingContext2D;
     tex: THREE.CanvasTexture;
@@ -130,7 +131,11 @@ export function Room({
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
-  const activeRoomUrl = ROOM_THEMES[activeRoomId].modelUrl;
+  const equippedChairId = useUserStore((s) => s.equippedChairId);
+  const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.walnut_studio;
+  const activeRoomUrl = roomTheme.modelUrl;
+  const slotTransforms = useMemo(() => getSlotTransformsForRoom(activeRoomId), [activeRoomId]);
+  const isErgoChairEquipped = equippedChairId === ERGONOMIC_CHAIR_ID;
 
   const sessionsToday = useMemo(() => {
     const startOfDay = new Date();
@@ -169,10 +174,16 @@ export function Room({
       const leds: THREE.MeshStandardMaterial[] = [];
       const screens: THREE.MeshStandardMaterial[] = [];
       const showcaseNodes: THREE.Object3D[] = [];
+      const chairNodes: THREE.Object3D[] = [];
 
       studio.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
         const name = child.name;
+
+        if (name.startsWith('Chair_')) {
+          chairNodes.push(child);
+          child.visible = !isErgoChairEquipped;
+        }
 
         if (SHOWCASE_DECOR_PREFIXES.some((prefix) => name.startsWith(prefix))) {
           showcaseNodes.push(child);
@@ -281,6 +292,7 @@ export function Room({
       ledMatsRef.current = leds;
       screenMatsRef.current = screens;
       showcaseNodesRef.current = showcaseNodes;
+      defaultChairNodesRef.current = chairNodes;
       applyTimeMaterials(timeOfDay);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -294,6 +306,13 @@ export function Room({
       node.visible = show;
     }
   }, [roomPreset]);
+
+  // Swap default room chair visibility when Ergonomic Chair is equipped
+  useEffect(() => {
+    for (const node of defaultChairNodesRef.current) {
+      node.visible = !isErgoChairEquipped;
+    }
+  }, [isErgoChairEquipped]);
 
   useEffect(() => {
     return () => {
@@ -444,9 +463,9 @@ export function Room({
     const allowed = getAllowedSlotsForItem(pendingCatalog.id);
     return allowed
       .filter((slotId) => !placedItems.some((item) => item.slotId === slotId))
-      .map((slotId) => ALL_SLOT_TRANSFORMS[slotId])
+      .map((slotId) => slotTransforms[slotId])
       .filter((slot): slot is NonNullable<typeof slot> => slot !== undefined);
-  }, [isEditMode, pendingCatalog, placedItems]);
+  }, [isEditMode, pendingCatalog, placedItems, slotTransforms]);
 
   return (
     <group name="room-diorama">
@@ -458,6 +477,21 @@ export function Room({
         onPrepare={handlePrepareStudio}
       />
 
+      {/* Equipped Ergonomic Chair replaces default studio chair */}
+      {isErgoChairEquipped && (
+        <group
+          name="equipped-ergonomic-chair"
+          position={[
+            roomTheme.characterPosition[0],
+            roomTheme.characterPosition[1],
+            roomTheme.characterPosition[2],
+          ]}
+          rotation={[0, roomTheme.characterRotationY + Math.PI / 2, 0]}
+        >
+          <ErgonomicChairMesh />
+        </group>
+      )}
+
       {/* Placed Furniture & Props from Shop */}
       <group name="placed-items">
         {placedItems.map((placed) => {
@@ -465,7 +499,7 @@ export function Room({
           if (!catalogItem) return null;
 
           if (placed.layer === 'surface' || placed.layer === 'wall') {
-            const slot = placed.slotId ? ALL_SLOT_TRANSFORMS[placed.slotId] : undefined;
+            const slot = placed.slotId ? slotTransforms[placed.slotId] : undefined;
             if (!slot) return null;
             return (
               <FurnitureItem

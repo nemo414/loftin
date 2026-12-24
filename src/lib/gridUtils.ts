@@ -1,5 +1,5 @@
 import { ERGONOMIC_CHAIR_ID, getCatalogItem } from '../data/catalog.ts';
-import type { PlacedItem, RotationDeg } from '../types/loftin.ts';
+import type { PlacedItem, RoomThemeId, RotationDeg } from '../types/loftin.ts';
 
 export const GRID_SIZE = 8;
 export const CELL_SIZE = 0.5;
@@ -70,6 +70,13 @@ export const SURFACE_SLOT_TRANSFORMS: Record<string, SlotTransform> = {
     rotationY: 0,
     label: 'Front Right',
   },
+  desk_side_shelf: {
+    id: 'desk_side_shelf',
+    layer: 'surface',
+    position: [0.62, 0.745, -1.7],
+    rotationY: 0,
+    label: 'Side Surface',
+  },
 };
 
 export const WALL_SLOT_TRANSFORMS: Record<string, SlotTransform> = {
@@ -101,11 +108,163 @@ export const ALL_SLOT_TRANSFORMS: Record<string, SlotTransform> = {
   ...WALL_SLOT_TRANSFORMS,
 };
 
+const ROOM_SLOT_TRANSFORMS: Record<RoomThemeId, Record<string, SlotTransform>> = {
+  walnut_studio: {
+    desk_mat: {
+      id: 'desk_mat',
+      layer: 'surface',
+      position: [-1.34, 0.746, 0.02],
+      rotationY: Math.PI / 2,
+      label: 'Desk Mat',
+    },
+    desk_back_center: {
+      id: 'desk_back_center',
+      layer: 'surface',
+      position: [-1.62, 0.745, 0.02],
+      rotationY: Math.PI / 2,
+      label: 'Desk Center',
+    },
+    desk_back_left: {
+      id: 'desk_back_left',
+      layer: 'surface',
+      position: [-1.58, 0.745, 0.56],
+      rotationY: Math.PI / 2,
+      label: 'Desk Back Left',
+    },
+    desk_back_right: {
+      id: 'desk_back_right',
+      layer: 'surface',
+      position: [-1.58, 0.745, -0.54],
+      rotationY: Math.PI / 2,
+      label: 'Desk Back Right',
+    },
+    desk_front_left: {
+      id: 'desk_front_left',
+      layer: 'surface',
+      position: [-1.26, 0.745, 0.58],
+      rotationY: Math.PI / 2,
+      label: 'Desk Front Left',
+    },
+    desk_front_right: {
+      id: 'desk_front_right',
+      layer: 'surface',
+      position: [-1.26, 0.745, -0.52],
+      rotationY: Math.PI / 2,
+      label: 'Desk Front Right',
+    },
+    desk_side_shelf: {
+      id: 'desk_side_shelf',
+      layer: 'surface',
+      position: [0.62, 0.745, -1.7],
+      rotationY: 0,
+      label: 'Credenza Top',
+    },
+    wall_back_left: {
+      id: 'wall_back_left',
+      layer: 'wall',
+      position: [-1.42, 1.72, -1.97],
+      rotationY: 0,
+      label: 'Back Left Wall',
+    },
+    wall_back_right: {
+      id: 'wall_back_right',
+      layer: 'wall',
+      position: [1.42, 1.72, -1.97],
+      rotationY: 0,
+      label: 'Back Right Wall',
+    },
+    wall_left_center: {
+      id: 'wall_left_center',
+      layer: 'wall',
+      position: [-1.97, 1.85, 0.85],
+      rotationY: Math.PI / 2,
+      label: 'Left Wall',
+    },
+  },
+  nyc_apartment: {
+    desk_mat: {
+      id: 'desk_mat',
+      layer: 'surface',
+      position: [-0.17, 0.743, -1.18],
+      rotationY: 0,
+      label: 'Desk Mat',
+    },
+    desk_back_center: {
+      id: 'desk_back_center',
+      layer: 'surface',
+      position: [-0.17, 0.742, -1.56],
+      rotationY: 0,
+      label: 'Desk Center',
+    },
+    desk_back_left: {
+      id: 'desk_back_left',
+      layer: 'surface',
+      position: [-0.82, 0.742, -1.55],
+      rotationY: 0,
+      label: 'Desk Back Left',
+    },
+    desk_back_right: {
+      id: 'desk_back_right',
+      layer: 'surface',
+      position: [0.46, 0.742, -1.55],
+      rotationY: 0,
+      label: 'Desk Back Right',
+    },
+    desk_front_left: {
+      id: 'desk_front_left',
+      layer: 'surface',
+      position: [-0.78, 0.742, -1.16],
+      rotationY: 0,
+      label: 'Desk Front Left',
+    },
+    desk_front_right: {
+      id: 'desk_front_right',
+      layer: 'surface',
+      position: [0.42, 0.742, -1.16],
+      rotationY: 0,
+      label: 'Desk Front Right',
+    },
+    desk_side_shelf: {
+      id: 'desk_side_shelf',
+      layer: 'surface',
+      position: [-1.48, 0.702, -0.78],
+      rotationY: Math.PI / 2,
+      label: 'Workbench Top',
+    },
+    wall_back_left: {
+      id: 'wall_back_left',
+      layer: 'wall',
+      position: [-1.7, 1.72, -1.97],
+      rotationY: 0,
+      label: 'Back Left Wall',
+    },
+    wall_back_right: {
+      id: 'wall_back_right',
+      layer: 'wall',
+      position: [1.56, 1.72, -1.97],
+      rotationY: 0,
+      label: 'Back Right Wall',
+    },
+    wall_left_center: {
+      id: 'wall_left_center',
+      layer: 'wall',
+      position: [-1.97, 1.72, 0.25],
+      rotationY: Math.PI / 2,
+      label: 'Left Wall',
+    },
+  },
+};
+
+export function getSlotTransformsForRoom(roomId: RoomThemeId): Record<string, SlotTransform> {
+  return ROOM_SLOT_TRANSFORMS[roomId] ?? ROOM_SLOT_TRANSFORMS.walnut_studio;
+}
+
 const GENERAL_SURFACE_SLOTS = [
   'desk_back_left',
   'desk_back_right',
   'desk_front_left',
   'desk_front_right',
+  'desk_side_shelf',
 ] as const;
 
 const ALL_WALL_SLOTS = [
