@@ -12,7 +12,16 @@ import {
   isNoBlockZone,
   isReservedMainCell,
 } from '../../lib/gridUtils.ts';
+import {
+  CLOCK_CANVAS_H,
+  CLOCK_CANVAS_W,
+  MONITOR_CANVAS_H,
+  MONITOR_CANVAS_W,
+  drawDeskClockCanvas,
+  drawMonitorCanvas,
+} from '../../lib/liveScreenTextures.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
+import { useSessionStore } from '../../store/useSessionStore.ts';
 import type { PlacedItem, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
 import { FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
@@ -27,10 +36,10 @@ const WINDOW_TINT_BY_TIME: Record<TimeOfDay, { color: string; opacity: number }>
 };
 
 const LAMP_GLOW_BY_TIME: Record<TimeOfDay, { lamp: number; led: number; screen: number }> = {
-  morning: { lamp: 0.75, led: 0.65, screen: 0.55 },
-  noon: { lamp: 0.45, led: 0.4, screen: 0.5 },
-  afternoon: { lamp: 1.35, led: 1.1, screen: 0.68 },
-  night: { lamp: 2.35, led: 1.85, screen: 0.92 },
+  morning: { lamp: 0.75, led: 0.65, screen: 0.78 },
+  noon: { lamp: 0.45, led: 0.4, screen: 0.72 },
+  afternoon: { lamp: 1.35, led: 1.1, screen: 0.92 },
+  night: { lamp: 2.35, led: 1.85, screen: 1.18 },
 };
 
 const LAMP_MESH_NAMES = new Set(['DeskLamp_Glow', 'MushroomLamp_Dome', 'Cred_InnerGlowObj']);
@@ -90,6 +99,28 @@ export function Room({
   const lampMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const screenMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const liveClockRef = useRef<{
+    ctx: CanvasRenderingContext2D;
+    tex: THREE.CanvasTexture;
+  } | null>(null);
+  const liveMonitorRef = useRef<{
+    ctx: CanvasRenderingContext2D;
+    tex: THREE.CanvasTexture;
+  } | null>(null);
+  const lastMonitorMinuteRef = useRef<string>('');
+
+  const isEditMode = useRoomStore((s) => s.isEditMode);
+  const placedItems = useRoomStore((s) => s.placedItems);
+  const activeSession = useSessionStore((s) => s.active);
+  const tasks = useSessionStore((s) => s.tasks);
+  const sessionLogs = useSessionStore((s) => s.sessionLogs);
+
+  const sessionsToday = useMemo(() => {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const cutoff = startOfDay.getTime();
+    return sessionLogs.filter((log) => log.completedAt >= cutoff).length;
+  }, [sessionLogs]);
 
   const applyTimeMaterials = useCallback((tod: TimeOfDay) => {
     const win = WINDOW_TINT_BY_TIME[tod];
@@ -134,17 +165,75 @@ export function Room({
 
         const isLamp = LAMP_MESH_NAMES.has(name);
         const isLed = LED_MESH_NAMES.has(name);
-        const isScreen = SCREEN_MESH_NAMES.has(name);
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const hasLiveScreenMat = mats.some(
+          (mat) =>
+            mat instanceof THREE.MeshStandardMaterial &&
+            (mat.name === 'Mat_MonitorScreen' || mat.name === 'Mat_DeskClockScreen'),
+        );
+        const isScreen = SCREEN_MESH_NAMES.has(name) || hasLiveScreenMat;
 
         if (isLamp || isLed || isScreen) {
           child.castShadow = false;
-          const mats = Array.isArray(child.material) ? child.material : [child.material];
           const nextMats = mats.map((mat) => {
             if (mat instanceof THREE.MeshStandardMaterial) {
               const cloned = mat.clone();
               if (isLamp) lamps.push(cloned);
               if (isLed) leds.push(cloned);
-              if (isScreen && cloned.emissiveIntensity > 0.05) screens.push(cloned);
+
+              // Attach real-time CanvasTexture for Desk_MiniClockFace (works even if glTF split mesh)
+              if (
+                (name === 'Desk_MiniClockFace' || cloned.name === 'Mat_DeskClockScreen') &&
+                typeof document !== 'undefined'
+              ) {
+                const canvas = document.createElement('canvas');
+                canvas.width = CLOCK_CANVAS_W;
+                canvas.height = CLOCK_CANVAS_H;
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  drawDeskClockCanvas(ctx, new Date(), true);
+                  const tex = new THREE.CanvasTexture(canvas);
+                  tex.colorSpace = THREE.SRGBColorSpace;
+                  tex.flipY = cloned.map?.flipY ?? false;
+                  tex.anisotropy = 4;
+                  cloned.map = tex;
+                  cloned.emissiveMap = tex;
+                  cloned.emissive = new THREE.Color('#FFFFFF');
+                  liveClockRef.current = { ctx, tex };
+                }
+                screens.push(cloned);
+              } else if (
+                cloned.name === 'Mat_MonitorScreen' &&
+                typeof document !== 'undefined'
+              ) {
+                const canvas = document.createElement('canvas');
+                canvas.width = MONITOR_CANVAS_W;
+                canvas.height = MONITOR_CANVAS_H;
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  const now = new Date();
+                  lastMonitorMinuteRef.current = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}:${now.getMinutes()}`;
+                  drawMonitorCanvas(ctx, {
+                    now,
+                    timeOfDay,
+                    activeSession,
+                    tasks,
+                    sessionsToday,
+                  });
+                  const tex = new THREE.CanvasTexture(canvas);
+                  tex.colorSpace = THREE.SRGBColorSpace;
+                  tex.flipY = cloned.map?.flipY ?? false;
+                  tex.anisotropy = 4;
+                  cloned.map = tex;
+                  cloned.emissiveMap = tex;
+                  cloned.emissive = new THREE.Color('#FFFFFF');
+                  liveMonitorRef.current = { ctx, tex };
+                }
+                screens.push(cloned);
+              } else if (isScreen && cloned.emissiveIntensity > 0.05) {
+                screens.push(cloned);
+              }
+
               return cloned;
             }
             return mat;
@@ -164,6 +253,8 @@ export function Room({
 
   useEffect(() => {
     return () => {
+      liveClockRef.current?.tex.dispose();
+      liveMonitorRef.current?.tex.dispose();
       windowGlassMatRef.current?.dispose();
       for (const m of lampMatsRef.current) m.dispose();
       for (const m of ledMatsRef.current) m.dispose();
@@ -175,8 +266,60 @@ export function Room({
     applyTimeMaterials(timeOfDay);
   }, [applyTimeMaterials, timeOfDay]);
 
-  const isEditMode = useRoomStore((s) => s.isEditMode);
-  const placedItems = useRoomStore((s) => s.placedItems);
+  const redrawLiveScreens = useCallback(
+    (forceMonitor = false) => {
+      const now = new Date();
+      const showColon = now.getSeconds() % 2 === 0;
+
+      if (liveClockRef.current) {
+        drawDeskClockCanvas(liveClockRef.current.ctx, now, showColon);
+        liveClockRef.current.tex.needsUpdate = true;
+      }
+
+      if (liveMonitorRef.current) {
+        const minuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}:${now.getMinutes()}`;
+        const shouldDrawMonitor =
+          forceMonitor ||
+          Boolean(activeSession) ||
+          lastMonitorMinuteRef.current !== minuteKey;
+
+        if (shouldDrawMonitor) {
+          lastMonitorMinuteRef.current = minuteKey;
+          drawMonitorCanvas(liveMonitorRef.current.ctx, {
+            now,
+            timeOfDay,
+            activeSession,
+            tasks,
+            sessionsToday,
+          });
+          liveMonitorRef.current.tex.needsUpdate = true;
+        }
+      }
+    },
+    [activeSession, sessionsToday, tasks, timeOfDay],
+  );
+
+  // Immediately refresh monitor & desk clock when state/atmosphere changes, and tick 1 Hz using Date.now()
+  useEffect(() => {
+    redrawLiveScreens(true);
+
+    const tick = () => {
+      if (document.visibilityState === 'visible') {
+        redrawLiveScreens(false);
+      }
+    };
+    const intervalId = window.setInterval(tick, 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        redrawLiveScreens(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [redrawLiveScreens]);
 
   const pendingCatalog = pendingItemId ? getCatalogItem(pendingItemId) : undefined;
   const selectedItem = selectedInstanceId
