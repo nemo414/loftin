@@ -345,10 +345,10 @@ export function App() {
   const timeOfDay = atmosphereLock ?? clockTimeOfDay;
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark
-    ? 'bg-[#1E222B]/84 border border-white/10 text-[#F3EFE6] shadow-md backdrop-blur-md'
-    : 'bg-white/85 border border-black/5 text-[#2C2A29] shadow-md backdrop-blur-md';
-  const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
-  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
+    ? 'bg-[#1C2029]/86 border border-white/10 text-[#F4EFE6] shadow-[0_6px_24px_rgba(0,0,0,0.28)] backdrop-blur-md'
+    : 'bg-[#FAF6F0]/88 border border-[#DDD3C4]/80 text-[#2E2A27] shadow-[0_6px_22px_rgba(68,52,36,0.09)] backdrop-blur-md';
+  const mutedTextClass = isDark ? 'text-[#B5B0A8]' : 'text-[#756D65]';
+  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-[#E8DFD1]/70';
 
   const characterState: CharacterState = isCelebrating
     ? 'Celebrate'

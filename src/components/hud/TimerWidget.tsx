@@ -132,10 +132,10 @@ export function TimerWidget({
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark
-    ? 'bg-[#1B1F29]/76 border border-white/12 text-[#F3EFE6] shadow-lg backdrop-blur-lg'
-    : 'bg-white/76 border border-black/[0.06] text-[#2C2A29] shadow-lg backdrop-blur-lg';
-  const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
-  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
+    ? 'bg-[#1C2029]/82 border border-white/10 text-[#F4EFE6] shadow-[0_8px_28px_rgba(0,0,0,0.3)] backdrop-blur-md'
+    : 'bg-[#FAF6F0]/86 border border-[#DDD3C4]/80 text-[#2E2A27] shadow-[0_8px_26px_rgba(68,52,36,0.10)] backdrop-blur-md';
+  const mutedTextClass = isDark ? 'text-[#B5B0A8]' : 'text-[#756D65]';
+  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-[#E8DFD1]/70';
 
   // Hide TimerWidget while ReflectionModal is open
   if (active?.phase === 'reflection') {
