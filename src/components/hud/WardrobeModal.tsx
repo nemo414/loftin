@@ -1,4 +1,5 @@
-import { Glasses, Home, PawPrint, RotateCcw, Shirt, Sparkles, X } from 'lucide-react';
+import { Glasses, Home, PawPrint, RotateCcw, Shirt, Sparkles, User, X } from 'lucide-react';
+import { CHARACTER_LIST, ROOM_THEME_LIST } from '../../data/rooms.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../../store/useUserStore.ts';
 import type { RoomPreset, TimeOfDay } from '../../types/loftin.ts';
@@ -47,6 +48,10 @@ export function WardrobeModal({
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
   const setRoomPreset = useUserStore((s) => s.setRoomPreset);
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const setActiveRoomId = useUserStore((s) => s.setActiveRoomId);
+  const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
+  const setActiveCharacterId = useUserStore((s) => s.setActiveCharacterId);
 
   if (!isOpen) return null;
 
@@ -110,6 +115,70 @@ export function WardrobeModal({
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
+          {/* Room Theme Switcher (Kamar 1 vs Kamar 2 NYC) */}
+          <section className="space-y-2">
+            <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
+              <Home className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Room Theme</span>
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {ROOM_THEME_LIST.map((room) => {
+                const active = activeRoomId === room.id;
+                return (
+                  <button
+                    key={room.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveRoomId(room.id);
+                      onNotify(`Switched to ${room.name}`);
+                    }}
+                    className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
+                      active
+                        ? 'ring-2 ring-accent-primary bg-accent-primary/12'
+                        : `${subtleClass} hover:bg-current/8`
+                    }`}
+                  >
+                    <span className="font-semibold">{room.name}</span>
+                    <span className={`text-[10px] leading-snug ${mutedText}`}>
+                      {room.subtitle}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Character Switcher (Anime Girl vs NYC Creator) */}
+          <section className="space-y-2">
+            <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
+              <User className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Character</span>
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {CHARACTER_LIST.map((char) => {
+                const active = activeCharacterId === char.id;
+                return (
+                  <button
+                    key={char.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveCharacterId(char.id);
+                      onNotify(`Character: ${char.name}`);
+                    }}
+                    className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-2.5 text-left transition-all ${
+                      active
+                        ? 'ring-2 ring-accent-primary bg-accent-primary/12'
+                        : `${subtleClass} hover:bg-current/8`
+                    }`}
+                  >
+                    <span className="font-semibold">{char.name}</span>
+                    <span className={`text-[10px] ${mutedText}`}>{char.subtitle}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {/* Sweater Color */}
           <section className="space-y-2">
             <p className={`text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
