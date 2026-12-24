@@ -31,6 +31,17 @@ interface LoadedGlbProps {
   onPrepare?: (scene: THREE.Group) => void;
 }
 
+const SKIP_SHADOW_PREFIXES = [
+  'Cred_Book_',
+  'Cred_ExtraBook_',
+  'Alcove_Slat_',
+  'Desk_Pencil_',
+  'Desk_DrawerPull_',
+  'KB_Keycaps',
+  'Floor_',
+  'Win_',
+] as const;
+
 function LoadedGlb({ url, onPrepare }: LoadedGlbProps) {
   // Uses local offline Draco decoder from public/draco/ (zero CDN dependency)
   const gltf = useGLTF(url, '/draco/');
@@ -39,7 +50,10 @@ function LoadedGlb({ url, onPrepare }: LoadedGlbProps) {
     const clone = gltf.scene.clone(true);
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
-        child.castShadow = true;
+        const skipShadow = SKIP_SHADOW_PREFIXES.some((prefix) =>
+          child.name.startsWith(prefix),
+        );
+        child.castShadow = !skipShadow;
         child.receiveShadow = true;
       }
     });

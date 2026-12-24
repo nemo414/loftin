@@ -389,7 +389,7 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
   });
 
   const initial = TIME_OF_DAY_PRESETS[timeOfDay];
-  const shadowSize = batterySaver ? 1024 : 2048;
+  const shadowSize = batterySaver ? 512 : 1024;
 
   return (
     <>
@@ -461,6 +461,12 @@ function FrameLoopController({ targetFps }: FrameLoopControllerProps) {
   const invalidate = useThree((s) => s.invalidate);
 
   useEffect(() => {
+    if (targetFps <= 0) {
+      // Render one fresh frame if needed, then stay paused while fullscreen modal is open
+      invalidate();
+      return;
+    }
+
     let rafId: number | null = null;
     let lastFrameTime = 0;
     const frameIntervalMs = 1000 / Math.max(1, targetFps);
@@ -523,6 +529,8 @@ interface SceneProps {
   onPlaceOnSlot: (slotId: string) => void;
   onSelectInstance: (instanceId: string | null) => void;
   onPetted?: (petName: string) => void;
+  isOverlayPaused?: boolean;
+  isLiveModalOpen?: boolean;
 }
 
 export function Scene({
@@ -537,6 +545,8 @@ export function Scene({
   onPlaceOnSlot,
   onSelectInstance,
   onPetted,
+  isOverlayPaused = false,
+  isLiveModalOpen = false,
 }: SceneProps) {
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const isLockingIn = useSessionStore(selectIsLockingIn);
@@ -546,7 +556,13 @@ export function Scene({
   const activePetId = useUserStore((s) => s.activePetId);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
 
-  const targetFps = batterySaver || isLockingIn ? 28 : 60;
+  const targetFps = isOverlayPaused
+    ? 0
+    : isLiveModalOpen
+      ? 20
+      : batterySaver || isLockingIn
+        ? 28
+        : 60;
   const isPixelMode = renderStyle === 'pixel';
   const dpr: number | [number, number] = isPixelMode
     ? 0.28
@@ -569,7 +585,7 @@ export function Scene({
       >
         <FrameLoopController targetFps={targetFps} />
         {/* Offline procedural studio Environment for soft realistic material reflections */}
-        <Environment resolution={256} frames={1}>
+        <Environment resolution={128} frames={1}>
           <Lightformer
             form="rect"
             intensity={timeOfDay === 'night' ? 0.6 : 1.6}

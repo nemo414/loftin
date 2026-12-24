@@ -394,6 +394,8 @@ export function App() {
           setSelectedInstanceId(id);
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
+        isOverlayPaused={isShopOpen || isProfileOpen}
+        isLiveModalOpen={isWardrobeOpen}
       />
 
       <TopBar
