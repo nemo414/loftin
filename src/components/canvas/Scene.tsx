@@ -522,6 +522,7 @@ interface SceneProps {
   onPlaceOnCell: (gridX: number, gridZ: number) => void;
   onPlaceOnSlot: (slotId: string) => void;
   onSelectInstance: (instanceId: string | null) => void;
+  onPetted?: (petName: string) => void;
 }
 
 export function Scene({
@@ -535,6 +536,7 @@ export function Scene({
   onPlaceOnCell,
   onPlaceOnSlot,
   onSelectInstance,
+  onPetted,
 }: SceneProps) {
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const isLockingIn = useSessionStore(selectIsLockingIn);
@@ -542,6 +544,7 @@ export function Scene({
   const renderStyle = useUserStore((s) => s.renderStyle);
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
+  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
 
   const targetFps = batterySaver || isLockingIn ? 28 : 60;
   const isPixelMode = renderStyle === 'pixel';
@@ -615,8 +618,11 @@ export function Scene({
           resolution={256}
         />
         <Character state={characterState} />
-        {/* Local showcase defaults to Persian cat ('pet_cat') until production starter mode */}
-        <Pet petId={activePetId ?? 'pet_cat'} mood={petMood} />
+        <Pet
+          petId={roomPreset === 'showcase' ? (activePetId ?? 'pet_cat') : activePetId}
+          mood={petMood}
+          onPetted={onPetted}
+        />
       </Canvas>
     </div>
   );

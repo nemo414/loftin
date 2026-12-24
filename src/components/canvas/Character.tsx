@@ -1,7 +1,8 @@
-import { Component, Suspense, useMemo, useRef, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../../store/useUserStore.ts';
 import type { CharacterState } from '../../types/loftin.ts';
 
 const CHARACTER_GLB_URL = '/models/loftin_character.glb';
@@ -37,15 +38,57 @@ interface AnimatedGlbCharacterProps {
 function AnimatedGlbCharacter({ state, position }: AnimatedGlbCharacterProps) {
   const gltf = useGLTF(CHARACTER_GLB_URL, '/draco/');
   const rootRef = useRef<THREE.Group>(null);
+  const characterStyle = useUserStore((s) => s.characterStyle) ?? DEFAULT_CHARACTER_STYLE;
 
   const rig = useMemo(() => {
     const clone = gltf.scene.clone(true);
+    const sweaterMats: THREE.MeshStandardMaterial[] = [];
+    const hairMats: THREE.MeshStandardMaterial[] = [];
+    const glassesMats: THREE.MeshStandardMaterial[] = [];
+    const glassesMeshes: THREE.Object3D[] = [];
+    const eyeMeshes: THREE.Object3D[] = [];
+    const clonedMats: THREE.Material[] = [];
+
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+
+        if (child.name.startsWith('Char_Glass')) {
+          glassesMeshes.push(child);
+        }
+        if (child.name.startsWith('Char_Eye')) {
+          eyeMeshes.push(child);
+        }
+
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const nextMats = mats.map((mat) => {
+          if (mat instanceof THREE.MeshStandardMaterial) {
+            if (mat.name === 'Girl_SweaterKnit' || mat.name === 'Girl_SweaterRib') {
+              const c = mat.clone();
+              clonedMats.push(c);
+              sweaterMats.push(c);
+              return c;
+            }
+            if (mat.name === 'Girl_HairChestnut') {
+              const c = mat.clone();
+              clonedMats.push(c);
+              hairMats.push(c);
+              return c;
+            }
+            if (mat.name === 'Girl_GlassesLavender') {
+              const c = mat.clone();
+              clonedMats.push(c);
+              glassesMats.push(c);
+              return c;
+            }
+          }
+          return mat;
+        });
+        child.material = Array.isArray(child.material) ? nextMats : nextMats[0];
       }
     });
+
     const torso = clone.getObjectByName('Char_Torso') ?? null;
     const head = clone.getObjectByName('Char_Head') ?? null;
     const armL = clone.getObjectByName('Char_ArmL') ?? null;
@@ -58,8 +101,44 @@ function AnimatedGlbCharacter({ state, position }: AnimatedGlbCharacterProps) {
       armL,
       armR,
       torsoBaseY: torso ? torso.position.y : 0.58,
+      sweaterMats,
+      hairMats,
+      glassesMats,
+      glassesMeshes,
+      eyeMeshes,
+      clonedMats,
     };
   }, [gltf.scene]);
+
+  useEffect(() => {
+    return () => {
+      for (const mat of rig.clonedMats) {
+        mat.dispose();
+      }
+    };
+  }, [rig]);
+
+  // Apply live Wardrobe colors & glasses toggle
+  useEffect(() => {
+    for (const m of rig.sweaterMats) {
+      m.color.set(characterStyle.sweaterTint);
+    }
+    for (const m of rig.hairMats) {
+      m.color.set(characterStyle.hairTint);
+    }
+    for (const m of rig.glassesMats) {
+      m.color.set(characterStyle.glassesColor);
+    }
+    for (const mesh of rig.glassesMeshes) {
+      mesh.visible = characterStyle.glassesEnabled;
+    }
+  }, [
+    characterStyle.glassesColor,
+    characterStyle.glassesEnabled,
+    characterStyle.hairTint,
+    characterStyle.sweaterTint,
+    rig,
+  ]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -69,10 +148,14 @@ function AnimatedGlbCharacter({ state, position }: AnimatedGlbCharacterProps) {
       rig.torso.position.y = rig.torsoBaseY + breath;
       if (state === 'Sit_Focus') {
         rig.torso.rotation.z = 0.06 + Math.sin(t * 1.2) * 0.012;
+        rig.torso.rotation.x = Math.sin(t * 0.9) * 0.01;
       } else if (state === 'Celebrate') {
         rig.torso.rotation.z = Math.sin(t * 5.5) * 0.05;
+        rig.torso.rotation.x = 0;
       } else {
-        rig.torso.rotation.z = -0.02 + Math.sin(t * 0.8) * 0.01;
+        // Gentle cozy sway during break / idle
+        rig.torso.rotation.z = -0.02 + Math.sin(t * 0.8) * 0.014;
+        rig.torso.rotation.x = Math.sin(t * 0.55) * 0.02;
       }
     }
 
@@ -84,29 +167,36 @@ function AnimatedGlbCharacter({ state, position }: AnimatedGlbCharacterProps) {
         rig.head.rotation.z = -0.04;
         rig.head.rotation.y = Math.sin(t * 4.5) * 0.16;
       } else {
-        // Relaxed glance between monitor & sunlit window
-        rig.head.rotation.z = -0.02 + Math.sin(t * 0.55) * 0.025;
-        rig.head.rotation.y = Math.sin(t * 0.35) * 0.18;
+        rig.head.rotation.z = -0.02 + Math.sin(t * 0.55) * 0.028;
+        rig.head.rotation.y = Math.sin(t * 0.35) * 0.2;
       }
+    }
+
+    // Natural eye blink every ~4.2s (140ms smooth shut)
+    const blinkCycle = t % 4.2;
+    const blinkScaleY =
+      blinkCycle < 0.14 ? Math.max(0.08, Math.abs(Math.cos((blinkCycle / 0.14) * Math.PI))) : 1;
+    for (const eye of rig.eyeMeshes) {
+      eye.scale.y = blinkScaleY;
     }
 
     if (rig.armL) {
       if (state === 'Sit_Focus') {
-        rig.armL.rotation.z = Math.sin(t * 6.4) * 0.035;
+        rig.armL.rotation.z = Math.sin(t * 7.2) * 0.032 + Math.sin(t * 14.4) * 0.01;
       } else if (state === 'Celebrate') {
         rig.armL.rotation.z = -0.55 + Math.sin(t * 6.5) * 0.18;
       } else {
-        rig.armL.rotation.z = Math.sin(t * 1.1) * 0.015;
+        rig.armL.rotation.z = Math.sin(t * 1.1) * 0.018;
       }
     }
 
     if (rig.armR) {
       if (state === 'Sit_Focus') {
-        rig.armR.rotation.z = Math.cos(t * 5.8) * 0.04;
+        rig.armR.rotation.z = Math.cos(t * 6.6) * 0.035 + Math.cos(t * 13.2) * 0.01;
       } else if (state === 'Celebrate') {
         rig.armR.rotation.z = -0.55 + Math.sin(t * 6.5 + Math.PI) * 0.18;
       } else {
-        rig.armR.rotation.z = Math.cos(t * 1.0) * 0.015;
+        rig.armR.rotation.z = Math.cos(t * 1.0) * 0.018;
       }
     }
 

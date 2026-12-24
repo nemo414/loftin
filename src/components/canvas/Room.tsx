@@ -22,6 +22,7 @@ import {
 } from '../../lib/liveScreenTextures.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useSessionStore } from '../../store/useSessionStore.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
 import type { PlacedItem, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
 import { FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
@@ -45,6 +46,19 @@ const LAMP_GLOW_BY_TIME: Record<TimeOfDay, { lamp: number; led: number; screen: 
 const LAMP_MESH_NAMES = new Set(['DeskLamp_Glow', 'MushroomLamp_Dome', 'Cred_InnerGlowObj']);
 const LED_MESH_NAMES = new Set(['Desk_BackLED', 'FloatShelf_LED_0', 'FloatShelf_LED_1']);
 const SCREEN_MESH_NAMES = new Set(['Monitor_Screen', 'Desk_MiniClockFace']);
+const SHOWCASE_DECOR_PREFIXES = [
+  'Alcove_',
+  'Cred_',
+  'Credenza_',
+  'FloatShelf_',
+  'Ivy_',
+  'FloorPlant_',
+  'SnakePlant_',
+  'MushroomLamp_',
+  'ShelfLow_',
+  'ShelfTop_',
+  'Floor_CreamRug',
+] as const;
 
 const GRID_CELLS: readonly { gridX: number; gridZ: number }[] = Array.from(
   { length: GRID_SIZE * GRID_SIZE },
@@ -99,6 +113,7 @@ export function Room({
   const lampMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const screenMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const showcaseNodesRef = useRef<THREE.Object3D[]>([]);
   const liveClockRef = useRef<{
     ctx: CanvasRenderingContext2D;
     tex: THREE.CanvasTexture;
@@ -114,6 +129,7 @@ export function Room({
   const activeSession = useSessionStore((s) => s.active);
   const tasks = useSessionStore((s) => s.tasks);
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
+  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
 
   const sessionsToday = useMemo(() => {
     const startOfDay = new Date();
@@ -140,10 +156,16 @@ export function Room({
       const lamps: THREE.MeshStandardMaterial[] = [];
       const leds: THREE.MeshStandardMaterial[] = [];
       const screens: THREE.MeshStandardMaterial[] = [];
+      const showcaseNodes: THREE.Object3D[] = [];
 
       studio.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
         const name = child.name;
+
+        if (SHOWCASE_DECOR_PREFIXES.some((prefix) => name.startsWith(prefix))) {
+          showcaseNodes.push(child);
+          child.visible = roomPreset === 'showcase';
+        }
 
         if (name === 'Win_GlowPane') {
           // Turn opaque white pane into clear architectural glass so live sky, moon, stars & weather show through!
@@ -245,11 +267,20 @@ export function Room({
       lampMatsRef.current = lamps;
       ledMatsRef.current = leds;
       screenMatsRef.current = screens;
+      showcaseNodesRef.current = showcaseNodes;
       applyTimeMaterials(timeOfDay);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  // Instantly toggle Showcase decor vs Minimal Starter room without reloading GLB
+  useEffect(() => {
+    const show = roomPreset === 'showcase';
+    for (const node of showcaseNodesRef.current) {
+      node.visible = show;
+    }
+  }, [roomPreset]);
 
   useEffect(() => {
     return () => {

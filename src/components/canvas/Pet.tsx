@@ -1,7 +1,8 @@
-import { Component, Suspense, useMemo, useRef, type ReactNode } from 'react';
+import { Component, Suspense, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import { playPetPurrChime } from '../../lib/soundEffects.ts';
 
 export type PetMood = 'sleep' | 'awake' | 'celebrate';
 
@@ -29,8 +30,69 @@ class PetErrorBoundary extends Component<PetErrorBoundaryProps, PetErrorBoundary
   }
 }
 
-function AnimatedGlbPersianCat({ mood }: { mood: PetMood }) {
+function PetSparkles({ burstUntil }: { burstUntil: number }) {
+  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const offsets: readonly [number, number, number][] = [
+    [-0.08, 0.36, 0.04],
+    [0.06, 0.42, -0.02],
+    [0.0, 0.38, 0.08],
+  ];
+
+  useFrame(({ clock }) => {
+    const now = Date.now();
+    const remaining = Math.max(0, burstUntil - now);
+    const active = remaining > 0;
+    const progress = 1 - remaining / 1600;
+    const t = clock.elapsedTime;
+
+    refs.current.forEach((mesh, idx) => {
+      if (!mesh) return;
+      mesh.visible = active;
+      if (!active) return;
+      const [ox, oy, oz] = offsets[idx];
+      mesh.position.set(
+        ox + Math.sin(t * 4 + idx * 2) * 0.03,
+        oy + progress * 0.28 + idx * 0.03,
+        oz,
+      );
+      const s = Math.sin(progress * Math.PI) * (idx === 1 ? 1.15 : 0.9);
+      mesh.scale.setScalar(Math.max(0.01, s));
+      mesh.rotation.y = t * 3 + idx;
+    });
+  });
+
+  return (
+    <group name="pet-sparkles">
+      {offsets.map((_, idx) => (
+        <mesh
+          key={idx}
+          ref={(el) => {
+            refs.current[idx] = el;
+          }}
+          visible={false}
+        >
+          <octahedronGeometry args={[0.028, 0]} />
+          <meshStandardMaterial
+            color={idx === 1 ? '#FFD28E' : '#F48CA3'}
+            emissive={idx === 1 ? '#FFBE72' : '#E86B88'}
+            emissiveIntensity={1.2}
+            roughness={0.35}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function AnimatedGlbPersianCat({
+  mood,
+  onPet,
+}: {
+  mood: PetMood;
+  onPet: () => void;
+}) {
   const gltf = useGLTF(PET_CAT_GLB_URL, '/draco/');
+  const [burstUntil, setBurstUntil] = useState(0);
 
   const rig = useMemo(() => {
     const clone = gltf.scene.clone(true);
@@ -54,12 +116,14 @@ function AnimatedGlbPersianCat({ mood }: { mood: PetMood }) {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    const isPetted = Date.now() < burstUntil;
+    const effectiveMood: PetMood = isPetted ? 'celebrate' : mood;
 
     if (rig.body) {
-      if (mood === 'celebrate') {
-        rig.body.position.y = Math.abs(Math.sin(t * 6.5)) * 0.11;
+      if (effectiveMood === 'celebrate') {
+        rig.body.position.y = Math.abs(Math.sin(t * 7.2)) * 0.095;
         rig.body.scale.set(1, 1, 1);
-      } else if (mood === 'sleep') {
+      } else if (effectiveMood === 'sleep') {
         const breath = 1 + Math.sin(t * 1.5) * 0.04;
         rig.body.position.y = 0;
         rig.body.scale.set(1.06, 0.8 * breath, 1.06);
@@ -70,14 +134,14 @@ function AnimatedGlbPersianCat({ mood }: { mood: PetMood }) {
     }
 
     if (rig.head) {
-      if (mood === 'sleep') {
+      if (effectiveMood === 'sleep') {
         rig.head.position.y = rig.headBaseY - 0.05;
         rig.head.rotation.z = -0.22;
         rig.head.rotation.y = 0.15;
-      } else if (mood === 'celebrate') {
+      } else if (effectiveMood === 'celebrate') {
         rig.head.position.y = rig.headBaseY;
         rig.head.rotation.z = 0.12;
-        rig.head.rotation.y = Math.sin(t * 5) * 0.28;
+        rig.head.rotation.y = Math.sin(t * 5.2) * 0.28;
       } else {
         rig.head.position.y = rig.headBaseY;
         rig.head.rotation.z = Math.sin(t * 0.7) * 0.04;
@@ -86,32 +150,60 @@ function AnimatedGlbPersianCat({ mood }: { mood: PetMood }) {
     }
 
     if (rig.tail) {
-      const wagSpeed = mood === 'celebrate' ? 10 : mood === 'awake' ? 3.8 : 0.7;
-      const wagAmp = mood === 'celebrate' ? 0.42 : mood === 'awake' ? 0.2 : 0.04;
+      const wagSpeed = effectiveMood === 'celebrate' ? 11 : effectiveMood === 'awake' ? 3.8 : 0.7;
+      const wagAmp = effectiveMood === 'celebrate' ? 0.42 : effectiveMood === 'awake' ? 0.2 : 0.04;
       rig.tail.rotation.y = Math.sin(t * wagSpeed) * wagAmp;
     }
   });
 
-  // Positioned right on the cream rug beside her chair (Blender (-0.22, -0.58, 0.012) -> Three.js (-0.22, 0.012, +0.58))
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    setBurstUntil(Date.now() + 1600);
+    playPetPurrChime();
+    onPet();
+  };
+
   return (
-    <group name="room-pet-cat" position={[-0.22, 0.012, 0.58]} rotation={[0, -0.45, 0]}>
+    <group
+      name="room-pet-cat"
+      position={[-0.22, 0.012, 0.58]}
+      rotation={[0, -0.45, 0]}
+      onClick={handleClick}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = 'auto';
+      }}
+    >
       <primitive object={rig.scene} />
+      <PetSparkles burstUntil={burstUntil} />
     </group>
   );
 }
 
-function ProceduralPetFallback({ petId, mood }: { petId: string; mood: PetMood }) {
+function ProceduralPetFallback({
+  petId,
+  mood,
+  onPet,
+}: {
+  petId: string;
+  mood: PetMood;
+  onPet: () => void;
+}) {
   const bodyGroupRef = useRef<THREE.Group>(null);
   const headGroupRef = useRef<THREE.Group>(null);
   const tailRef = useRef<THREE.Mesh>(null);
+  const [burstUntil, setBurstUntil] = useState(0);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    const effectiveMood: PetMood = Date.now() < burstUntil ? 'celebrate' : mood;
     if (bodyGroupRef.current) {
-      if (mood === 'celebrate') {
+      if (effectiveMood === 'celebrate') {
         bodyGroupRef.current.position.y = 0.055 + Math.abs(Math.sin(t * 6.5)) * 0.12;
         bodyGroupRef.current.scale.set(1, 1, 1);
-      } else if (mood === 'sleep') {
+      } else if (effectiveMood === 'sleep') {
         const breath = 1 + Math.sin(t * 1.6) * 0.04;
         bodyGroupRef.current.position.y = 0.045;
         bodyGroupRef.current.scale.set(1.06, 0.78 * breath, 1.06);
@@ -124,7 +216,8 @@ function ProceduralPetFallback({ petId, mood }: { petId: string; mood: PetMood }
       headGroupRef.current.rotation.y = Math.sin(t * 0.8) * 0.22;
     }
     if (tailRef.current) {
-      tailRef.current.rotation.z = Math.sin(t * (mood === 'celebrate' ? 10 : 4)) * 0.25;
+      tailRef.current.rotation.z =
+        Math.sin(t * (effectiveMood === 'celebrate' ? 10 : 4)) * 0.25;
     }
   });
 
@@ -132,8 +225,26 @@ function ProceduralPetFallback({ petId, mood }: { petId: string; mood: PetMood }
   const furPrimary = isCat ? '#CFC8C0' : '#C9824B';
   const furAccent = '#F3ECE2';
 
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    setBurstUntil(Date.now() + 1600);
+    playPetPurrChime();
+    onPet();
+  };
+
   return (
-    <group name="room-pet-fallback" position={[-0.22, 0.012, 0.58]} rotation={[0, -0.45, 0]}>
+    <group
+      name="room-pet-fallback"
+      position={[-0.22, 0.012, 0.58]}
+      rotation={[0, -0.45, 0]}
+      onClick={handleClick}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = 'auto';
+      }}
+    >
       <group ref={bodyGroupRef} position={[0, 0.055, 0]}>
         <mesh position={[0, 0.09, 0]} castShadow receiveShadow>
           <sphereGeometry args={[0.13, 18, 16]} />
@@ -150,6 +261,7 @@ function ProceduralPetFallback({ petId, mood }: { petId: string; mood: PetMood }
           </mesh>
         </group>
       </group>
+      <PetSparkles burstUntil={burstUntil} />
     </group>
   );
 }
@@ -157,20 +269,28 @@ function ProceduralPetFallback({ petId, mood }: { petId: string; mood: PetMood }
 interface PetProps {
   petId: string | null;
   mood: PetMood;
+  onPetted?: (petName: string) => void;
 }
 
-export function Pet({ petId, mood }: PetProps) {
+export function Pet({ petId, mood, onPetted }: PetProps) {
   if (!petId) return null;
+
+  const petName = petId === 'pet_shiba' ? 'Kuro' : 'Mochi';
+  const notify = () => onPetted?.(petName);
 
   if (petId === 'pet_cat') {
     return (
-      <PetErrorBoundary fallback={<ProceduralPetFallback petId={petId} mood={mood} />}>
-        <Suspense fallback={<ProceduralPetFallback petId={petId} mood={mood} />}>
-          <AnimatedGlbPersianCat mood={mood} />
+      <PetErrorBoundary
+        fallback={<ProceduralPetFallback petId={petId} mood={mood} onPet={notify} />}
+      >
+        <Suspense
+          fallback={<ProceduralPetFallback petId={petId} mood={mood} onPet={notify} />}
+        >
+          <AnimatedGlbPersianCat mood={mood} onPet={notify} />
         </Suspense>
       </PetErrorBoundary>
     );
   }
 
-  return <ProceduralPetFallback petId={petId} mood={mood} />;
+  return <ProceduralPetFallback petId={petId} mood={mood} onPet={notify} />;
 }
