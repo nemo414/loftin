@@ -136,4 +136,41 @@ describe('coinCalculator', () => {
     expect(result.reflectionBonus).toBe(0);
     expect(result.totalCoins).toBe(17);
   });
+
+  it('supports reflection bonus for SQ3R and base+task coins for Interleaving and Spaced Repetition', () => {
+    const sq3r = calculateSessionCoins({
+      method: 'sq3r',
+      durationMinutes: 25,
+      sessionStartedAt: 2_000,
+      tasks: [],
+      reflectionNote: 'Ringkasan bab ini menjelaskan hubungan sebab akibat secara sangat jelas dan runtut.',
+      wasAborted: false,
+    });
+    expect(sq3r.baseCoins).toBe(12);
+    expect(sq3r.reflectionBonus).toBe(15);
+    expect(sq3r.totalCoins).toBe(27);
+
+    const interleaving = calculateSessionCoins({
+      method: 'interleaving',
+      durationMinutes: 50,
+      sessionStartedAt: 2_000,
+      tasks: [makeTask({ id: 't2', createdAt: 1_000, completedAt: 3_000 })],
+      wasAborted: false,
+    });
+    expect(interleaving.baseCoins).toBe(25);
+    expect(interleaving.taskBonus).toBe(10);
+    expect(interleaving.reflectionBonus).toBe(0);
+    expect(interleaving.totalCoins).toBe(35);
+
+    const spaced = calculateSessionCoins({
+      method: 'spaced_repetition',
+      durationMinutes: 15,
+      sessionStartedAt: 2_000,
+      tasks: [],
+      wasAborted: false,
+    });
+    expect(spaced.baseCoins).toBe(7);
+    expect(spaced.reflectionBonus).toBe(0);
+    expect(spaced.totalCoins).toBe(7);
+  });
 });
