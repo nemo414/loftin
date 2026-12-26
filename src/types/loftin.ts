@@ -192,6 +192,8 @@ export interface RoomStore {
   ): boolean;
   rotateItem(instanceId: string, roomId?: RoomThemeId): boolean;
   removeItem(instanceId: string, roomId?: RoomThemeId): void;
+  setRoomItems(items: PlacedItem[], roomId?: RoomThemeId): void;
+  resetRoomToDefault(roomId?: RoomThemeId): void;
 }
 
 export interface SessionStore {
