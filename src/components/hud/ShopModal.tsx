@@ -5,6 +5,7 @@ import {
   COSMETIC_CATALOG,
   ERGONOMIC_CHAIR_ID,
   PIXEL_MODE_ITEM_ID,
+  STARTER_WINDOW_ID,
 } from '../../data/catalog.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import { pushItemPurchaseToCloud } from '../../services/cloudSync.ts';
@@ -17,7 +18,7 @@ import { ItemThumbnail } from './ItemThumbnail.tsx';
 type ShopFilter = 'all' | ItemLayer | CosmeticCategory;
 
 const SHOP_TABS: readonly { value: ShopFilter; label: string }[] = [
-  { value: 'all', label: `Room (${CATALOG.length})` },
+  { value: 'all', label: 'Room' },
   { value: 'surface', label: 'Desk' },
   { value: 'wall', label: 'Wall' },
   { value: 'flooring', label: 'Floor' },
@@ -75,10 +76,15 @@ export function ShopModal({
   const isCosmeticTab =
     filter === 'weather' || filter === 'pet' || filter === 'render_style';
 
+  const visibleCatalog =
+    activeRoomId === 'starter_room'
+      ? CATALOG
+      : CATALOG.filter((item) => item.id !== STARTER_WINDOW_ID);
+
   const roomItems =
     filter === 'all'
-      ? CATALOG
-      : CATALOG.filter((item) => item.layer === filter);
+      ? visibleCatalog
+      : visibleCatalog.filter((item) => item.layer === filter);
 
   const cosmeticItems = isCosmeticTab
     ? COSMETIC_CATALOG.filter((item) => item.category === filter)
@@ -139,7 +145,7 @@ export function ShopModal({
                     : `${mutedTextClass} ${hoverItemClass}`
                 }`}
               >
-                {tab.label}
+                {tab.value === 'all' ? `${tab.label} (${visibleCatalog.length})` : tab.label}
               </button>
             );
           })}
