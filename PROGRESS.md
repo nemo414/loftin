@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Nested Desk Sub-Grid (`6x3`) & Minimal Starter Room Revision (`feat/desk-subgrid-and-minimal-starter`)**:
+  - Replaced rigid desk slot points with a local **`6x3` Nested Surface Sub-Grid** (`0.25m` cells) in `gridUtils.ts`, supporting free placement, rotation (`R`), `moveSurfaceItem`, collision checks, and `underlay` vs `prop` sub-layering (so props sit on top of `Felt Desk Mat`).
+  - Added dynamic `gridSize` bounds (`RoomGridBounds`) anchored at `(-1.75, -1.75)` so future level-based room expansion (`8x8` -> `10x10` -> `12x12`) never shifts existing items.
+  - Revised `StarterRoom.tsx` to contain only the `8x8` floor, window, wooden desk (`1.50m x 0.75m`), and wooden chair; granted **Study Notebook** (`prop_notebook`) by default on the desk as a movable item.
+  - Added **Study Laptop** (`prop_laptop`, `2x1`, live Loftin OS display) and **Digital Desk Clock** (`prop_clock_led`, `1x1`, real-time clock display) to the Shop with custom SVG thumbnails and standalone live `CanvasTexture` instances.
 - *2026-12-27:* Completed **Default Starter Room (`starter_room`), Room Locking & Production Admin Account (`feat/starter-room-and-admin`)**:
   - Built `src/components/canvas/StarterRoom.tsx` as the default room (`DEFAULT_ROOM_ID = 'starter_room'`) for all regular/guest users.
   - Locked `walnut_studio`, `nyc_apartment`, and `indo_kos_rain` for non-admin accounts (`isRoomUnlockedForUser`), with clear Lock badges in `WardrobeModal.tsx` and safe fallback on logout/rehydration/cloud sync.
