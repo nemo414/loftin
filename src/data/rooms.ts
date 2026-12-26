@@ -1,4 +1,4 @@
-import type { CharacterId, RoomThemeId } from '../types/loftin.ts';
+import type { CharacterId, RoomGridBounds, RoomThemeId } from '../types/loftin.ts';
 
 export interface RoomCameraOverride {
   position: readonly [number, number, number];
@@ -21,6 +21,7 @@ export interface RoomThemeConfig {
   subtitle: string;
   modelUrl: string;
   isLockedByDefault: boolean;
+  gridSize: RoomGridBounds;
   characterPosition: readonly [number, number, number];
   characterRotationY: number;
   petPosition: readonly [number, number, number];
@@ -36,22 +37,22 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
   starter_room: {
     id: 'starter_room',
     name: 'Minimal Starter Room',
-    subtitle: 'Clean oak desk, sunlit window & space to decorate',
+    subtitle: 'Clean 8x8 room with wooden desk, wooden chair & notebook',
     modelUrl: '',
     isLockedByDefault: false,
-    characterPosition: [-0.2, 0, -0.78],
+    gridSize: { cols: 8, rows: 8 },
+    characterPosition: [-0.25, 0, -0.9],
     characterRotationY: -Math.PI / 2,
-    petPosition: [0.38, 0.012, 0.34],
+    petPosition: [0.75, 0.012, 0.25],
     petRotationY: -2.1,
     parcelPosition: [-0.9, 0.01, 1.15],
     lockinCamera: {
-      position: [-0.2, 1.42, 1.18],
-      target: [-0.2, 1.05, -1.6],
+      position: [-0.25, 1.42, 1.02],
+      target: [-0.25, 1.0, -1.6],
       fov: 45,
     },
     lights: [
-      { id: 'starter_desk_lamp', position: [-0.74, 1.08, -1.55], color: '#FFD08A', dayIntensity: 1.35, nightIntensity: 2.7, distance: 5.5 },
-      { id: 'starter_ceiling_fill', position: [0.2, 2.3, -0.15], color: '#FFF0D8', dayIntensity: 0.75, nightIntensity: 1.45, distance: 6.5 },
+      { id: 'starter_ceiling_fill', position: [0.0, 2.35, -0.2], color: '#FFF0D8', dayIntensity: 0.85, nightIntensity: 1.45, distance: 6.5 },
     ],
   },
   walnut_studio: {
@@ -60,6 +61,7 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     subtitle: 'Sunlit honey oak, brick pillar & cozy shelves',
     modelUrl: '/models/loftin_studio.glb',
     isLockedByDefault: true,
+    gridSize: { cols: 8, rows: 8 },
     characterPosition: [-0.78, 0, 0.02],
     characterRotationY: 0,
     petPosition: [-0.22, 0.012, 0.58],
@@ -83,6 +85,7 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     subtitle: 'Twin sash windows, triple monitors & warm wall sconce',
     modelUrl: '/models/loftin_room_nyc.glb',
     isLockedByDefault: true,
+    gridSize: { cols: 8, rows: 8 },
     characterPosition: [-0.17, 0, -0.72],
     characterRotationY: -Math.PI / 2,
     petPosition: [0.32, 0.012, 0.22],
@@ -105,6 +108,7 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     subtitle: 'Cozy Indo Pack · Kipas meja, galon, guling & hujan tropis',
     modelUrl: '',
     isLockedByDefault: true,
+    gridSize: { cols: 8, rows: 8 },
     characterPosition: [-0.2, 0, -0.78],
     characterRotationY: -Math.PI / 2,
     petPosition: [0.38, 0.012, 0.34],
