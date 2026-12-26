@@ -7,6 +7,7 @@ import {
   Grid2x2,
   LampDesk,
   ListTodo,
+  LogIn,
   LogOut,
   Menu,
   Moon,
@@ -25,7 +26,8 @@ import {
   TIME_OF_DAY_PRESETS,
   isDarkAtmosphere,
 } from '../../lib/timeOfDay.ts';
-import { useAuthStore } from '../../store/useAuthStore.ts';
+import { ROOM_LEVEL_NAMES, computeRoomLevel } from '../../lib/progression.ts';
+import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import {
   selectIsLockingIn,
@@ -60,6 +62,7 @@ interface TopBarProps {
   onToggleTasks: () => void;
   onToggleSound: () => void;
   onOpenProfile: () => void;
+  onOpenAuth: () => void;
   onOpenWardrobe: () => void;
   onOpenShop: () => void;
   onToggleEditMode: () => void;
@@ -73,24 +76,30 @@ export function TopBar({
   onToggleTasks,
   onToggleSound,
   onOpenProfile,
+  onOpenAuth,
   onOpenWardrobe,
   onOpenShop,
   onToggleEditMode,
 }: TopBarProps) {
   const coins = useUserStore((s) => s.coins);
+  const ownedCount = useUserStore((s) => s.ownedItemIds.length);
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
   const setAtmosphereLock = useUserStore((s) => s.setAtmosphereLock);
   const setFocusCamera = useUserStore((s) => s.setFocusCamera);
 
   const currentUser = useAuthStore((s) => s.currentUser);
+  const isAdmin = useAuthStore(selectIsAdmin);
   const logout = useAuthStore((s) => s.logout);
-  const isAdmin = currentUser?.role === 'admin';
 
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const isEditMode = useRoomStore((s) => s.isEditMode);
   const setCameraMode = useRoomStore((s) => s.setCameraMode);
 
   const isLockingIn = useSessionStore(selectIsLockingIn);
+  const totalFocusMinutes = useSessionStore((s) =>
+    s.sessionLogs.reduce((acc, log) => acc + log.durationMinutes, 0),
+  );
+  const roomLevel = computeRoomLevel(totalFocusMinutes, ownedCount);
   const pendingTaskCount = useSessionStore(
     (s) => s.tasks.filter((t) => !t.isCompleted).length,
   );
@@ -382,7 +391,7 @@ export function TopBar({
                   )}
                 </div>
 
-                {currentUser && (
+                {currentUser ? (
                   <>
                     <div className={`my-2 h-px w-full ${dividerColor}`} />
                     <button
@@ -395,6 +404,21 @@ export function TopBar({
                     >
                       <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">Logout ({currentUser.displayName})</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className={`my-2 h-px w-full ${dividerColor}`} />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenAuth();
+                        setIsCompactMenuOpen(false);
+                      }}
+                      className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-accent-primary ${hoverItem}`}
+                    >
+                      <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Sign In / Register</span>
                     </button>
                   </>
                 )}
@@ -448,20 +472,21 @@ export function TopBar({
                 )}
               </span>
               <span className="max-w-20 truncate">
-                {currentUser?.displayName ?? 'Profile'}
+                {currentUser?.displayName ?? 'Guest'}
               </span>
             </button>
 
             {isAccountOpen && (
-              <div className={`animate-loftin-in absolute right-0 top-11 w-48 rounded-2xl p-1.5 ${popoverSurface}`}>
-                {currentUser && (
-                  <div className="px-2.5 py-1.5">
-                    <p className="truncate text-xs font-semibold">{currentUser.displayName}</p>
-                    <p className={`truncate text-[10px] ${mutedText}`}>
-                      @{currentUser.username} · {isAdmin ? 'Admin ∞' : 'Member'}
-                    </p>
-                  </div>
-                )}
+              <div className={`animate-loftin-in absolute right-0 top-11 w-52 rounded-2xl p-1.5 ${popoverSurface}`}>
+                <div className="px-2.5 py-1.5">
+                  <p className="truncate text-xs font-semibold">
+                    {currentUser?.displayName ?? 'Guest Learner'}
+                  </p>
+                  <p className={`truncate text-[10px] ${mutedText}`}>
+                    Lv.{roomLevel} · {ROOM_LEVEL_NAMES[roomLevel]}
+                    {isAdmin ? ' · Dev ∞' : ''}
+                  </p>
+                </div>
                 <div className={`my-1 h-px w-full ${dividerColor}`} />
                 <button
                   type="button"
@@ -474,7 +499,7 @@ export function TopBar({
                   <BarChart3 className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
                   <span>Study Profile</span>
                 </button>
-                {currentUser && (
+                {currentUser ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -485,6 +510,18 @@ export function TopBar({
                   >
                     <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Logout</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenAuth();
+                      setIsAccountOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-accent-primary transition-colors ${hoverItem}`}
+                  >
+                    <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Sign In / Register</span>
                   </button>
                 )}
               </div>
