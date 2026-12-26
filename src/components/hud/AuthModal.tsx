@@ -81,8 +81,8 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
         }
         const user = useAuthStore.getState().currentUser;
         onAuthenticated(
-          user?.role === 'admin' && IS_DEV_ADMIN_ENABLED
-            ? 'Masuk sebagai Admin (Dev Unlimited ∞)'
+          user?.role === 'admin'
+            ? 'Masuk sebagai Admin (Unlimited ∞ & Semua Room Terbuka)'
             : `Selamat datang, ${user?.displayName ?? 'Learner'}!`,
         );
         onClose();
@@ -121,7 +121,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
     try {
       const res = await login(ADMIN_DEMO_CREDENTIALS.username, ADMIN_DEMO_CREDENTIALS.password);
       if (res.ok) {
-        onAuthenticated('Masuk sebagai Admin (Dev Unlimited ∞)');
+        onAuthenticated('Masuk sebagai Admin (Unlimited ∞ & Semua Room Terbuka)');
         onClose();
       }
     } finally {
