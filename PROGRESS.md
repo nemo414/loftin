@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **1-Click Direct Move, Edit Session Revert & Reset Room to Default (`feat/edit-direct-move-and-reset`)**:
+  - Updated Edit Room interaction in `App.tsx` so clicking any placed item immediately enters move mode (`isMovingSelected = true`) without clicking a separate `Move` button; placing drops cleanly back to idle so the next item can be moved in 1 click.
+  - Added direct hit-testing in `Room.tsx` so clicking `flooring` rugs or desk `underlay` mats through the grid overlay picks them up directly.
+  - Added `setRoomItems` (powers the `Revert` button using an edit-session snapshot) and `resetRoomToDefault` (powers the `Reset` button with inline confirmation to return `starter_room` to desk/chair/notebook and clear extra items in non-starter rooms).
 - *2026-12-27:* Completed **Movable Starter Desk/Chair, Parent-Child Sub-Grid, `8x4` 2D Wall Grid & Live Analog Wall Clock (`feat/movable-furniture-and-wall-grid`)**:
   - Turned `StarterRoom.tsx` into a pure empty `8x8` shell; moved **Wooden Study Desk** (`furn_desk_wood`, `3x2`) and **Wooden Study Chair** (`furn_chair_wood`, `1x1`) into `CATALOG` and `DEFAULT_OWNED_ITEM_IDS` as freely movable items.
   - Wired **Parent-Child Sub-Grid** (`getSurfaceGridsForRoom(roomId, placedItems)`), dynamic Character positioning (`getDynamicChairTransform`), Ergonomic Chair in-place visual swap, and dynamic Lock In camera framing (`getDynamicDeskLockInCamera`) so moving/rotating the desk or chair keeps every prop, avatar, and camera synchronized.

@@ -330,6 +330,27 @@ export const useRoomStore = create<RoomStore>()(
           },
         }));
       },
+
+      setRoomItems(items: PlacedItem[], roomId?: RoomThemeId) {
+        const targetRoom = resolveRoomId(roomId);
+        set((state) => ({
+          placedItemsByRoom: {
+            ...state.placedItemsByRoom,
+            [targetRoom]: items.map((item) => ({ ...item })),
+          },
+        }));
+      },
+
+      resetRoomToDefault(roomId?: RoomThemeId) {
+        const targetRoom = resolveRoomId(roomId);
+        set((state) => ({
+          placedItemsByRoom: {
+            ...state.placedItemsByRoom,
+            [targetRoom]:
+              targetRoom === 'starter_room' ? createDefaultStarterList() : [],
+          },
+        }));
+      },
     }),
     {
       name: STORAGE_KEYS.ROOM,
