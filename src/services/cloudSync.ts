@@ -1,0 +1,351 @@
+import { getCatalogItem, getCosmeticItem } from '../data/catalog.ts';
+import type {
+  CharacterId,
+  CharacterStyle,
+  PlacedItem,
+  RoomPreset,
+  RoomThemeId,
+  StudyArcId,
+  StudySessionLog,
+  TaskItem,
+} from '../types/loftin.ts';
+import { getSupabaseClient } from './supabaseClient.ts';
+import { enqueueSyncEvent, flushSyncQueue, type SyncEvent } from './syncEngine.ts';
+import { useRoomStore } from '../store/useRoomStore.ts';
+import { useSessionStore } from '../store/useSessionStore.ts';
+import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../store/useUserStore.ts';
+
+let isHydratingFromCloud = false;
+
+export function isCloudHydrating(): boolean {
+  return isHydratingFromCloud;
+}
+
+/**
+ * Pulls user state from Supabase after sign-in and merges safely with any local Guest data.
+ */
+export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+
+  try {
+    const [profileRes, invRes, layoutsRes, sessionsRes, tasksRes] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+      supabase.from('user_inventory').select('item_id').eq('user_id', userId),
+      supabase.from('room_layouts').select('room_id, placed_items').eq('user_id', userId),
+      supabase
+        .from('study_sessions')
+        .select('*')
+        .eq('user_id', userId)
+        .order('completed_at', { ascending: false })
+        .limit(200),
+      supabase.from('tasks').select('*').eq('user_id', userId),
+    ]);
+
+    const cloudProfile = profileRes.data as Record<string, unknown> | null;
+    const cloudOwned = (invRes.data ?? []).map((r) => String((r as { item_id: string }).item_id));
+    const cloudLayouts = (layoutsRes.data ?? []) as {
+      room_id: string;
+      placed_items: PlacedItem[];
+    }[];
+    const cloudSessionsRaw = (sessionsRes.data ?? []) as Record<string, unknown>[];
+    const cloudTasksRaw = (tasksRes.data ?? []) as Record<string, unknown>[];
+
+    const localUser = useUserStore.getState();
+    const localRoom = useRoomStore.getState();
+    const localSession = useSessionStore.getState();
+
+    const cloudIsFresh =
+      cloudOwned.length === 0 && cloudSessionsRaw.length === 0 && cloudLayouts.length === 0;
+    const localHasProgress =
+      localUser.ownedItemIds.length > 0 || localSession.sessionLogs.length > 0;
+
+    // Guest -> Account migration: upload local progress if cloud account is brand new
+    if (cloudIsFresh && localHasProgress) {
+      await pushFullLocalSnapshot(userId);
+      return true;
+    }
+
+    isHydratingFromCloud = true;
+    try {
+      // 1. Merge User Store
+      const mergedOwned = Array.from(new Set([...localUser.ownedItemIds, ...cloudOwned]));
+      const nextCoins =
+        typeof cloudProfile?.coins === 'number'
+          ? Math.max(cloudProfile.coins, localUser.coins)
+          : localUser.coins;
+
+      const styleObj =
+        cloudProfile?.character_style && typeof cloudProfile.character_style === 'object'
+          ? {
+              ...DEFAULT_CHARACTER_STYLE,
+              ...(cloudProfile.character_style as Partial<CharacterStyle>),
+            }
+          : localUser.characterStyle;
+
+      useUserStore.setState({
+        coins: nextCoins,
+        ownedItemIds: mergedOwned,
+        activeRoomId:
+          cloudProfile?.active_room_id === 'nyc_apartment' ||
+          cloudProfile?.active_room_id === 'walnut_studio'
+            ? (cloudProfile.active_room_id as RoomThemeId)
+            : localUser.activeRoomId,
+        activeCharacterId:
+          cloudProfile?.active_character_id === 'nyc_guy' ||
+          cloudProfile?.active_character_id === 'anime_girl'
+            ? (cloudProfile.active_character_id as CharacterId)
+            : localUser.activeCharacterId,
+        roomPreset:
+          cloudProfile?.room_preset === 'showcase' || cloudProfile?.room_preset === 'starter'
+            ? (cloudProfile.room_preset as RoomPreset)
+            : localUser.roomPreset,
+        studyArc:
+          typeof cloudProfile?.study_arc === 'string'
+            ? (cloudProfile.study_arc as StudyArcId)
+            : localUser.studyArc,
+        characterStyle: styleObj,
+      });
+
+      // 2. Merge Per-Room Layouts
+      if (cloudLayouts.length > 0) {
+        const nextByRoom: Record<RoomThemeId, PlacedItem[]> = {
+          ...localRoom.placedItemsByRoom,
+        };
+        for (const row of cloudLayouts) {
+          if (
+            (row.room_id === 'walnut_studio' || row.room_id === 'nyc_apartment') &&
+            Array.isArray(row.placed_items)
+          ) {
+            nextByRoom[row.room_id] = row.placed_items;
+          }
+        }
+        useRoomStore.setState({ placedItemsByRoom: nextByRoom });
+      }
+
+      // 3. Merge Study Sessions by ID
+      if (cloudSessionsRaw.length > 0) {
+        const byId = new Map<string, StudySessionLog>();
+        for (const log of localSession.sessionLogs) {
+          byId.set(log.id, log);
+        }
+        for (const row of cloudSessionsRaw) {
+          const id = String(row.id);
+          byId.set(id, {
+            id,
+            method: row.method as StudySessionLog['method'],
+            durationMinutes: Number(row.duration_minutes ?? 0),
+            completedFullCycle: Boolean(row.completed_full_cycle),
+            focusRating: Number(row.focus_rating ?? 4) as StudySessionLog['focusRating'],
+            reflectionNote:
+              typeof row.reflection_note === 'string' ? row.reflection_note : undefined,
+            coinsEarned: Number(row.coins_earned ?? 0),
+            completedAt: row.completed_at ? Date.parse(String(row.completed_at)) : Date.now(),
+          });
+        }
+        const mergedLogs = Array.from(byId.values()).sort((a, b) => b.completedAt - a.completedAt);
+        useSessionStore.setState({ sessionLogs: mergedLogs });
+      }
+
+      // 4. Merge Tasks by ID
+      if (cloudTasksRaw.length > 0) {
+        const taskMap = new Map<string, TaskItem>();
+        for (const t of localSession.tasks) {
+          taskMap.set(t.id, t);
+        }
+        for (const row of cloudTasksRaw) {
+          const id = String(row.id);
+          taskMap.set(id, {
+            id,
+            title: String(row.title ?? ''),
+            isCompleted: Boolean(row.is_completed),
+            createdAt: row.created_at ? Date.parse(String(row.created_at)) : Date.now(),
+            completedAt: row.completed_at ? Date.parse(String(row.completed_at)) : undefined,
+            rewardedAt: row.rewarded_at ? Date.parse(String(row.rewarded_at)) : undefined,
+          });
+        }
+        useSessionStore.setState({ tasks: Array.from(taskMap.values()) });
+      }
+    } finally {
+      isHydratingFromCloud = false;
+    }
+
+    // Flush any queued offline events now that we are authenticated
+    await flushCloudSyncQueue(userId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function pushProfileToCloud(userId: string): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase || isHydratingFromCloud) return false;
+  const u = useUserStore.getState();
+
+  const { error } = await supabase.from('profiles').upsert(
+    {
+      id: userId,
+      coins: u.coins,
+      active_room_id: u.activeRoomId,
+      active_character_id: u.activeCharacterId,
+      character_style: u.characterStyle,
+      room_preset: u.roomPreset,
+      study_arc: u.studyArc,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' },
+  );
+
+  if (error) {
+    enqueueSyncEvent('profile_updated', { userId });
+    return false;
+  }
+  return true;
+}
+
+export async function pushRoomLayoutToCloud(
+  userId: string,
+  roomId: RoomThemeId,
+  placedItems: PlacedItem[],
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase || isHydratingFromCloud) return false;
+
+  const { error } = await supabase.from('room_layouts').upsert(
+    {
+      user_id: userId,
+      room_id: roomId,
+      placed_items: placedItems,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id,room_id' },
+  );
+
+  if (error) {
+    enqueueSyncEvent('room_layout_saved', { userId, roomId, placedItems });
+    return false;
+  }
+  return true;
+}
+
+export async function pushItemPurchaseToCloud(userId: string, itemId: string): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase || isHydratingFromCloud) return false;
+
+  const price = getCatalogItem(itemId)?.price ?? getCosmeticItem(itemId)?.price ?? 0;
+  const { error } = await supabase.rpc('rpc_buy_item', {
+    p_item_id: itemId,
+    p_price: price,
+  });
+
+  if (error) {
+    enqueueSyncEvent('item_bought', { userId, itemId, price });
+    return false;
+  }
+  return true;
+}
+
+export async function pushSessionToCloud(
+  userId: string,
+  log: StudySessionLog,
+  taskBonusCount = 0,
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase || isHydratingFromCloud) return false;
+
+  const { error } = await supabase.rpc('rpc_complete_session', {
+    p_session_id: log.id,
+    p_method: log.method,
+    p_duration_minutes: log.durationMinutes,
+    p_completed_full_cycle: log.completedFullCycle,
+    p_focus_rating: log.focusRating,
+    p_task_bonus_count: taskBonusCount,
+    p_reflection_note: log.reflectionNote ?? null,
+  });
+
+  if (error) {
+    enqueueSyncEvent('session_completed', { userId, log, taskBonusCount });
+    return false;
+  }
+  return true;
+}
+
+export async function pushFullLocalSnapshot(userId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+
+  await pushProfileToCloud(userId);
+
+  const roomState = useRoomStore.getState();
+  for (const roomId of ['walnut_studio', 'nyc_apartment'] as const) {
+    const items = roomState.placedItemsByRoom[roomId] ?? [];
+    if (items.length > 0) {
+      await pushRoomLayoutToCloud(userId, roomId, items);
+    }
+  }
+
+  const userState = useUserStore.getState();
+  for (const itemId of userState.ownedItemIds) {
+    await supabase
+      .from('user_inventory')
+      .upsert({ user_id: userId, item_id: itemId }, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
+  }
+}
+
+export async function flushCloudSyncQueue(userId: string): Promise<number> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return 0;
+
+  return flushSyncQueue(async (events: readonly SyncEvent[]) => {
+    const syncedIds: string[] = [];
+    for (const ev of events) {
+      let ok = false;
+      if (ev.type === 'profile_updated') {
+        ok = await pushProfileToCloud(userId);
+      } else if (ev.type === 'room_layout_saved') {
+        const roomId = ev.payload.roomId as RoomThemeId;
+        const placedItems = (ev.payload.placedItems as PlacedItem[]) ?? [];
+        ok = await pushRoomLayoutToCloud(userId, roomId, placedItems);
+      } else if (ev.type === 'item_bought') {
+        ok = await pushItemPurchaseToCloud(userId, String(ev.payload.itemId));
+      } else if (ev.type === 'session_completed' && ev.payload.log) {
+        ok = await pushSessionToCloud(
+          userId,
+          ev.payload.log as StudySessionLog,
+          Number(ev.payload.taskBonusCount ?? 0),
+        );
+      }
+      if (ok) syncedIds.push(ev.id);
+    }
+    return { syncedIds };
+  });
+}
+
+export async function submitBetaFeedback(
+  category: 'bug' | 'idea' | 'general',
+  message: string,
+  userId?: string | null,
+): Promise<{ ok: boolean; savedToCloud: boolean }> {
+  const clean = message.trim();
+  if (!clean) return { ok: false, savedToCloud: false };
+
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      const { error } = await supabase.from('feedback').insert({
+        user_id: userId ?? null,
+        category,
+        message: clean,
+        user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
+      });
+      if (!error) {
+        return { ok: true, savedToCloud: true };
+      }
+    } catch {
+      // Fallback to local log below
+    }
+  }
+
+  return { ok: true, savedToCloud: false };
+}

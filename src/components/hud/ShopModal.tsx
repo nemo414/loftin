@@ -7,6 +7,7 @@ import {
   PIXEL_MODE_ITEM_ID,
 } from '../../data/catalog.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
+import { pushItemPurchaseToCloud } from '../../services/cloudSync.ts';
 import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
@@ -58,6 +59,7 @@ export function ShopModal({
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
   const removeItem = useRoomStore((s) => s.removeItem);
   const placedItems = placedItemsByRoom[activeRoomId] ?? [];
+  const currentUser = useAuthStore((s) => s.currentUser);
   const isAdmin = useAuthStore(selectIsAdmin);
 
   const [filter, setFilter] = useState<ShopFilter>('all');
@@ -195,6 +197,9 @@ export function ShopModal({
                         disabled={!canAfford}
                         onClick={() => {
                           if (buyItem(item.id)) {
+                            if (currentUser && currentUser.role !== 'admin') {
+                              void pushItemPurchaseToCloud(currentUser.id, item.id);
+                            }
                             onNotify?.(`Unlocked & activated ${item.name}!`);
                           }
                         }}
@@ -254,6 +259,9 @@ export function ShopModal({
                         disabled={!canAfford}
                         onClick={() => {
                           if (buyItem(item.id)) {
+                            if (currentUser && currentUser.role !== 'admin') {
+                              void pushItemPurchaseToCloud(currentUser.id, item.id);
+                            }
                             onNotify?.(`Purchased ${item.name}!`);
                           }
                         }}

@@ -3,6 +3,7 @@ import { Check, Move, RotateCw, ShoppingBag, Sparkles, Trash2, X } from 'lucide-
 import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
 import { AuthModal } from './components/hud/AuthModal.tsx';
+import { FeedbackModal } from './components/hud/FeedbackModal.tsx';
 import { OnboardingCard } from './components/hud/OnboardingCard.tsx';
 import { ReflectionModal } from './components/hud/ReflectionModal.tsx';
 import { ShopModal } from './components/hud/ShopModal.tsx';
@@ -20,6 +21,14 @@ import {
 import { getUnlockedChapterIds } from './lib/progression.ts';
 import { playCompletionChime } from './lib/soundEffects.ts';
 import { getTimeOfDayFromDate, isDarkAtmosphere } from './lib/timeOfDay.ts';
+import {
+  flushCloudSyncQueue,
+  isCloudHydrating,
+  pullAndMergeCloudState,
+  pushProfileToCloud,
+  pushRoomLayoutToCloud,
+  pushSessionToCloud,
+} from './services/cloudSync.ts';
 import { useAuthStore } from './store/useAuthStore.ts';
 import { useRoomStore } from './store/useRoomStore.ts';
 import {
@@ -42,6 +51,7 @@ function createInstanceId(itemId: string): string {
 }
 
 export function App() {
+  const currentUser = useAuthStore((s) => s.currentUser);
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
@@ -65,6 +75,7 @@ export function App() {
   const [hasActiveSound, setHasActiveSound] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isWardrobeOpen, setIsWardrobeOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
@@ -149,6 +160,48 @@ export function App() {
   useEffect(() => {
     return useAuthStore.getState().initAuthListener();
   }, []);
+
+  // Auto-Sync Cloud Save: pull on sign-in, debounced push on store changes, flush queue when online.
+  useEffect(() => {
+    const userId = currentUser?.id;
+    if (!userId || currentUser.role === 'admin') return;
+
+    void pullAndMergeCloudState(userId);
+
+    let profileTimer: number | null = null;
+    let roomTimer: number | null = null;
+
+    const unsubUser = useUserStore.subscribe(() => {
+      if (isCloudHydrating()) return;
+      if (profileTimer !== null) window.clearTimeout(profileTimer);
+      profileTimer = window.setTimeout(() => {
+        void pushProfileToCloud(userId);
+      }, 1200);
+    });
+
+    const unsubRoom = useRoomStore.subscribe((state) => {
+      if (isCloudHydrating()) return;
+      if (roomTimer !== null) window.clearTimeout(roomTimer);
+      const roomId = useUserStore.getState().activeRoomId ?? 'walnut_studio';
+      const items = state.placedItemsByRoom[roomId] ?? [];
+      roomTimer = window.setTimeout(() => {
+        void pushRoomLayoutToCloud(userId, roomId, items);
+      }, 1200);
+    });
+
+    const handleOnline = () => {
+      void flushCloudSyncQueue(userId);
+    };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      unsubUser();
+      unsubRoom();
+      if (profileTimer !== null) window.clearTimeout(profileTimer);
+      if (roomTimer !== null) window.clearTimeout(roomTimer);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [currentUser]);
 
   // Restore focus camera on reload mid-session.
   useEffect(() => {
@@ -273,6 +326,7 @@ export function App() {
         setIsWardrobeOpen(false);
         setIsProfileOpen(false);
         setIsAuthOpen(false);
+        setIsFeedbackOpen(false);
         setIsTasksOpen(false);
         setIsSoundOpen(false);
       }
@@ -407,7 +461,7 @@ export function App() {
           setSelectedInstanceId(id);
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
-        isOverlayPaused={isShopOpen || isProfileOpen || isAuthOpen}
+        isOverlayPaused={isShopOpen || isProfileOpen || isAuthOpen || isFeedbackOpen}
         isLiveModalOpen={isWardrobeOpen}
       />
 
@@ -426,6 +480,7 @@ export function App() {
         }}
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenWardrobe={() => setIsWardrobeOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
         onToggleEditMode={handleToggleEditMode}
@@ -627,6 +682,10 @@ export function App() {
               userState.unlockChapter(chapterId);
             }
           }
+          const latestLog = useSessionStore.getState().sessionLogs[0];
+          if (latestLog && currentUser && currentUser.role !== 'admin') {
+            void pushSessionToCloud(currentUser.id, latestLog);
+          }
           showToast('Session logged & coins claimed!');
         }}
       />
@@ -660,9 +719,22 @@ export function App() {
         onAuthenticated={showToast}
       />
 
-      {!isLockingIn && !isEditMode && !isShopOpen && !isWardrobeOpen && !isProfileOpen && !isAuthOpen && (
-        <OnboardingCard timeOfDay={timeOfDay} onFinish={showToast} />
-      )}
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+        timeOfDay={timeOfDay}
+        onSubmitted={showToast}
+      />
+
+      {!isLockingIn &&
+        !isEditMode &&
+        !isShopOpen &&
+        !isWardrobeOpen &&
+        !isProfileOpen &&
+        !isAuthOpen &&
+        !isFeedbackOpen && (
+          <OnboardingCard timeOfDay={timeOfDay} onFinish={showToast} />
+        )}
     </main>
   );
 }

@@ -171,3 +171,16 @@ begin
   return true;
 end;
 $$;
+
+-- Beta Feedback table (anyone signed in or guest can submit feedback)
+create table if not exists public.feedback (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  category text not null check (category in ('bug', 'idea', 'general')),
+  message text not null,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.feedback enable row level security;
+create policy "feedback_insert_any" on public.feedback for insert with check (true);
