@@ -4,3 +4,4 @@ blender/
 node_modules/
 .git/
 dist/
+src-tauri/
