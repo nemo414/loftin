@@ -6,6 +6,7 @@ import {
   getCatalogItem,
   getCosmeticItem,
 } from '../data/catalog.ts';
+import { DEFAULT_ROOM_ID, isRoomUnlockedForUser } from '../data/rooms.ts';
 import type {
   CameraMode,
   CharacterId,
@@ -28,8 +29,8 @@ export const DEFAULT_CHARACTER_STYLE: CharacterStyle = {
   glassesColor: '#AE96E3',
 };
 
-const DEFAULT_ROOM_PRESET: RoomPreset = import.meta.env.DEV ? 'showcase' : 'starter';
-const DEFAULT_PET_ID: string | null = import.meta.env.DEV ? 'pet_cat' : null;
+const DEFAULT_ROOM_PRESET: RoomPreset = 'starter';
+const DEFAULT_PET_ID: string | null = null;
 
 export const useUserStore = create<UserStore>()(
   persist(
@@ -44,7 +45,7 @@ export const useUserStore = create<UserStore>()(
       activeWeather: null,
       activePetId: DEFAULT_PET_ID,
       roomPreset: DEFAULT_ROOM_PRESET,
-      activeRoomId: 'walnut_studio',
+      activeRoomId: DEFAULT_ROOM_ID,
       activeCharacterId: 'anime_girl',
       characterStyle: { ...DEFAULT_CHARACTER_STYLE },
       studyArc: 'exam',
@@ -151,6 +152,8 @@ export const useUserStore = create<UserStore>()(
       },
 
       setActiveRoomId(roomId: RoomThemeId) {
+        const isAdmin = selectIsAdmin(useAuthStore.getState());
+        if (!isRoomUnlockedForUser(roomId, isAdmin)) return;
         set({ activeRoomId: roomId });
       },
 
@@ -208,6 +211,19 @@ export const useUserStore = create<UserStore>()(
         pendingDeliveries: state.pendingDeliveries,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
       }),
+      merge: (persisted, current) => {
+        const parsed = (persisted ?? {}) as Partial<UserStore>;
+        const isAdmin = selectIsAdmin(useAuthStore.getState());
+        const persistedRoom = parsed.activeRoomId ?? DEFAULT_ROOM_ID;
+        const safeRoomId = isRoomUnlockedForUser(persistedRoom, isAdmin)
+          ? persistedRoom
+          : DEFAULT_ROOM_ID;
+        return {
+          ...current,
+          ...parsed,
+          activeRoomId: safeRoomId,
+        };
+      },
     },
   ),
 );
