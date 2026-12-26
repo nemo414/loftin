@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  CalendarClock,
   CheckCircle2,
+  ChevronUp,
   NotebookPen,
   Play,
   SkipForward,
@@ -8,29 +10,20 @@ import {
   X,
 } from 'lucide-react';
 import { MIN_VALID_SESSION_MINUTES } from '../../lib/coinCalculator.ts';
+import { playSoftSwitchChime } from '../../lib/soundEffects.ts';
+import { getDueReviewTopics } from '../../lib/spacedRepetition.ts';
 import { STUDY_METHOD_LABELS } from '../../lib/studyAnalytics.ts';
+import {
+  STUDY_METHOD_CATALOG,
+  STUDY_METHOD_GROUPS,
+  getNextInterleavingIndex,
+} from '../../lib/studyMethods.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import { MAX_FLOWTIME_MS, useSessionStore } from '../../store/useSessionStore.ts';
-import type { StudyMethod, TimeOfDay } from '../../types/loftin.ts';
-
-type PomodoroPreset = '25/5' | '50/10';
-
-const METHOD_CONFIG: Record<
-  StudyMethod,
-  { shortLabel: string; description: string }
-> = {
-  pomodoro: { shortLabel: 'Pomo', description: 'Structured focus & break' },
-  flowtime: { shortLabel: 'Flow', description: 'Count-up + 20% break' },
-  feynman: { shortLabel: 'Feynman', description: '25m + explain to claim' },
-  active_recall: { shortLabel: 'Recall', description: '25m + 5m blurting pad' },
-};
-
-const METHODS_ORDER: readonly StudyMethod[] = [
-  'pomodoro',
-  'flowtime',
-  'feynman',
-  'active_recall',
-];
+import type { SpacedReviewTopic, StudyMethod, TimeOfDay } from '../../types/loftin.ts';
+import { InterleavingOverlay } from './InterleavingOverlay.tsx';
+import { Sq3rStepperOverlay } from './Sq3rStepperOverlay.tsx';
+import { StudyMethodSelector, type PomodoroPreset } from './StudyMethodSelector.tsx';
 
 const BLURT_AUTO_OPEN_REMAINING_MS = 5 * 60_000;
 
@@ -52,24 +45,45 @@ interface TimerWidgetProps {
   timeOfDay: TimeOfDay;
   blurtNote: string;
   onBlurtNoteChange: (note: string) => void;
+  onNotify?: (message: string) => void;
 }
 
 export function TimerWidget({
   timeOfDay,
   blurtNote,
   onBlurtNoteChange,
+  onNotify,
 }: TimerWidgetProps) {
   const active = useSessionStore((s) => s.active);
+  const reviewTopics = useSessionStore((s) => s.reviewTopics);
   const startSession = useSessionStore((s) => s.startSession);
   const finishFocus = useSessionStore((s) => s.finishFocus);
   const abortSession = useSessionStore((s) => s.abortSession);
+  const markInterleavingBlockReady = useSessionStore((s) => s.markInterleavingBlockReady);
+  const advanceInterleavingTopic = useSessionStore((s) => s.advanceInterleavingTopic);
+  const setSq3rStep = useSessionStore((s) => s.setSq3rStep);
+  const updateSq3rQuestions = useSessionStore((s) => s.updateSq3rQuestions);
+  const updateSq3rReciteSummary = useSessionStore((s) => s.updateSq3rReciteSummary);
+  const toggleSq3rReviewedQuestion = useSessionStore((s) => s.toggleSq3rReviewedQuestion);
 
   const [selectedMethod, setSelectedMethod] = useState<StudyMethod>('pomodoro');
+  const [isSelectorOpen, setIsSelectorOpen] = useState(false);
   const [pomodoroPreset, setPomodoroPreset] = useState<PomodoroPreset>('25/5');
+  const [interleavingTopics, setInterleavingTopics] = useState<string[]>(['', '']);
+  const [interleavingBlockMin, setInterleavingBlockMin] = useState(25);
+  const [interleavingError, setInterleavingError] = useState<string | null>(null);
+  const [sq3rSurveyMin, setSq3rSurveyMin] = useState<2 | 3>(3);
+  const [sq3rReadMin, setSq3rReadMin] = useState(25);
+  const [spacedMinutes, setSpacedMinutes] = useState(15);
+  const [selectedReviewTopic, setSelectedReviewTopic] = useState<SpacedReviewTopic | null>(null);
+
   const [now, setNow] = useState(() => Date.now());
   const [confirmAbort, setConfirmAbort] = useState(false);
   const [isBlurtOpen, setIsBlurtOpen] = useState(false);
+
   const blurtAutoOpenedForRef = useRef<number | null>(null);
+  const interleavingNotifiedBlockRef = useRef<number | null>(null);
+  const sq3rNotifiedStepRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!active || (active.phase !== 'focus' && active.phase !== 'break')) {
@@ -77,6 +91,8 @@ export function TimerWidget({
       setIsBlurtOpen(false);
       return;
     }
+
+    setIsSelectorOpen(false);
 
     const syncNow = () => setNow(Date.now());
     syncNow();
@@ -102,12 +118,28 @@ export function TimerWidget({
     }
 
     const elapsedMs = Math.max(0, now - active.startedAt);
-    const label =
-      active.phase === 'break'
-        ? formatTimeMs(Math.max(0, active.breakMs - elapsedMs))
-        : active.method === 'flowtime'
-          ? formatElapsedMs(elapsedMs)
-          : formatTimeMs(Math.max(0, active.focusMs - elapsedMs));
+    let label = '00:00';
+    if (active.phase === 'break') {
+      label = formatTimeMs(Math.max(0, active.breakMs - elapsedMs));
+    } else if (active.method === 'flowtime') {
+      label = formatElapsedMs(elapsedMs);
+    } else if (active.method === 'interleaving' && active.interleaving) {
+      const blockElapsed = Math.max(0, now - active.interleaving.blockStartedAt);
+      label = active.interleaving.awaitingSwitch
+        ? '00:00'
+        : formatTimeMs(Math.max(0, active.interleaving.blockMs - blockElapsed));
+    } else if (active.method === 'sq3r' && active.sq3r) {
+      const stepElapsed = Math.max(0, now - active.sq3r.stepStartedAt);
+      if (active.sq3r.step === 'survey') {
+        label = formatTimeMs(Math.max(0, active.sq3r.surveyMs - stepElapsed));
+      } else if (active.sq3r.step === 'read') {
+        label = formatTimeMs(Math.max(0, active.sq3r.readMs - stepElapsed));
+      } else {
+        label = formatElapsedMs(elapsedMs);
+      }
+    } else {
+      label = formatTimeMs(Math.max(0, active.focusMs - elapsedMs));
+    }
 
     document.title = `${label} · Loftin`;
     return () => {
@@ -115,7 +147,7 @@ export function TimerWidget({
     };
   }, [active, now]);
 
-  // Auto-finish timed focus/break or max Flowtime, and auto-open Blurting Pad in last 5m of Active Recall.
+  // Background-accurate Date.now() timer transitions for all 7 study methods.
   useEffect(() => {
     if (!active) return;
 
@@ -125,6 +157,48 @@ export function TimerWidget({
       if (active.method === 'flowtime') {
         if (elapsedMs >= MAX_FLOWTIME_MS) {
           finishFocus();
+        }
+        return;
+      }
+
+      if (active.method === 'interleaving' && active.interleaving) {
+        const inter = active.interleaving;
+        const blockElapsed = Math.max(0, now - inter.blockStartedAt);
+        if (
+          !inter.awaitingSwitch &&
+          blockElapsed >= inter.blockMs &&
+          interleavingNotifiedBlockRef.current !== inter.blockStartedAt
+        ) {
+          interleavingNotifiedBlockRef.current = inter.blockStartedAt;
+          const nextIdx = getNextInterleavingIndex(inter.currentIndex, inter.topics.length);
+          const nextTopic = inter.topics[nextIdx] ?? 'topik berikutnya';
+          markInterleavingBlockReady();
+          playSoftSwitchChime();
+          onNotify?.(`Blok selesai! Waktunya beralih ke ${nextTopic}`);
+        }
+        return;
+      }
+
+      if (active.method === 'sq3r' && active.sq3r) {
+        const sq3r = active.sq3r;
+        const stepElapsed = Math.max(0, now - sq3r.stepStartedAt);
+        if (
+          sq3r.step === 'survey' &&
+          stepElapsed >= sq3r.surveyMs &&
+          sq3rNotifiedStepRef.current !== sq3r.stepStartedAt
+        ) {
+          sq3rNotifiedStepRef.current = sq3r.stepStartedAt;
+          playSoftSwitchChime();
+          onNotify?.('Survey selesai, lanjut ke tahap Question');
+        } else if (
+          sq3r.step === 'read' &&
+          stepElapsed >= sq3r.readMs &&
+          sq3rNotifiedStepRef.current !== sq3r.stepStartedAt
+        ) {
+          sq3rNotifiedStepRef.current = sq3r.stepStartedAt;
+          playSoftSwitchChime();
+          setSq3rStep('recite');
+          onNotify?.('Waktu membaca selesai, saatnya Recite!');
         }
         return;
       }
@@ -149,21 +223,30 @@ export function TimerWidget({
         finishFocus();
       }
     }
-  }, [active, finishFocus, now]);
+  }, [active, finishFocus, markInterleavingBlockReady, now, onNotify, setSq3rStep]);
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
   const mutedTextClass = isDark ? 'text-white/62' : 'text-[#6A655E]';
   const hoverItemClass = isDark ? 'hover:bg-white/14' : 'hover:bg-black/8';
+  const dueReviewCount = getDueReviewTopics(reviewTopics, now).length;
 
   // Hide TimerWidget while ReflectionModal is open
   if (active?.phase === 'reflection') {
     return null;
   }
 
+  const handleSelectMethod = (method: StudyMethod) => {
+    setSelectedMethod(method);
+    setInterleavingError(null);
+  };
+
   const handleStart = () => {
+    setInterleavingError(null);
     onBlurtNoteChange('');
     blurtAutoOpenedForRef.current = null;
+    interleavingNotifiedBlockRef.current = null;
+    sq3rNotifiedStepRef.current = null;
     setConfirmAbort(false);
     setIsBlurtOpen(false);
 
@@ -175,13 +258,43 @@ export function TimerWidget({
       startSession('flowtime', 0, 0);
     } else if (selectedMethod === 'feynman') {
       startSession('feynman', 25 * 60_000, 5 * 60_000);
-    } else {
+    } else if (selectedMethod === 'active_recall') {
       startSession('active_recall', 25 * 60_000, 5 * 60_000);
+    } else if (selectedMethod === 'interleaving') {
+      const validTopics = interleavingTopics.map((t) => t.trim()).filter((t) => t.length > 0);
+      if (validTopics.length < 2) {
+        setIsSelectorOpen(true);
+        setInterleavingError('Masukkan minimal 2 topik berbeda untuk mode Interleaving.');
+        return;
+      }
+      const clampedMin = Math.max(10, Math.min(60, Math.round(interleavingBlockMin || 25)));
+      startSession('interleaving', clampedMin * validTopics.length * 60_000, 5 * 60_000, {
+        interleaving: {
+          topics: validTopics.slice(0, 3),
+          blockMs: clampedMin * 60_000,
+        },
+      });
+    } else if (selectedMethod === 'sq3r') {
+      startSession('sq3r', (sq3rSurveyMin + sq3rReadMin) * 60_000, 5 * 60_000, {
+        sq3r: {
+          surveyMs: sq3rSurveyMin * 60_000,
+          readMs: sq3rReadMin * 60_000,
+        },
+      });
+    } else {
+      startSession('spaced_repetition', spacedMinutes * 60_000, 5 * 60_000, {
+        reviewTopicId: selectedReviewTopic?.id,
+        reviewTopicTitle: selectedReviewTopic?.title,
+      });
     }
+
+    setIsSelectorOpen(false);
   };
 
   // IDLE STATE
   if (!active) {
+    const activeMeta = STUDY_METHOD_CATALOG[selectedMethod];
+    const activeGroup = STUDY_METHOD_GROUPS.find((g) => g.id === activeMeta.groupId);
     const idleMinutes =
       selectedMethod === 'pomodoro'
         ? pomodoroPreset === '25/5'
@@ -189,22 +302,63 @@ export function TimerWidget({
           : 50
         : selectedMethod === 'flowtime'
           ? 0
-          : 25;
+          : selectedMethod === 'interleaving'
+            ? interleavingBlockMin
+            : selectedMethod === 'sq3r'
+              ? sq3rReadMin
+              : selectedMethod === 'spaced_repetition'
+                ? spacedMinutes
+                : 25;
     const idleDisplay = selectedMethod === 'flowtime' ? '00:00' : `${idleMinutes}:00`;
 
-    // Idle ring SVG math (with 24 subtle radial ticks inspired by timer-ring ref)
     const radius = 33;
     const circumference = 2 * Math.PI * radius;
-    const arcFraction = selectedMethod === 'flowtime' ? 0.25 : idleMinutes / 60;
+    const arcFraction = selectedMethod === 'flowtime' ? 0.25 : Math.min(1, idleMinutes / 60);
     const dashOffset = circumference * (1 - arcFraction);
-    const dialLabel = selectedMethod === 'flowtime' ? 'FLOW' : 'MINS';
+    const dialLabel =
+      selectedMethod === 'flowtime'
+        ? 'FLOW'
+        : selectedMethod === 'interleaving'
+          ? 'BLOK'
+          : selectedMethod === 'sq3r'
+            ? 'READ'
+            : 'MINS';
     const dialNumber = selectedMethod === 'flowtime' ? '∞' : String(idleMinutes);
 
     return (
       <section
         aria-label="Study timer setup"
-        className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex justify-center px-3 sm:bottom-5"
+        className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2.5 px-3 sm:bottom-5"
       >
+        {isSelectorOpen && (
+          <StudyMethodSelector
+            timeOfDay={timeOfDay}
+            selectedMethod={selectedMethod}
+            onSelectMethod={handleSelectMethod}
+            dueReviewCount={dueReviewCount}
+            pomodoroPreset={pomodoroPreset}
+            onPomodoroPresetChange={setPomodoroPreset}
+            interleavingTopics={interleavingTopics}
+            onInterleavingTopicsChange={(topics) => {
+              setInterleavingTopics(topics);
+              if (interleavingError) setInterleavingError(null);
+            }}
+            interleavingBlockMin={interleavingBlockMin}
+            onInterleavingBlockMinChange={setInterleavingBlockMin}
+            interleavingError={interleavingError}
+            sq3rSurveyMin={sq3rSurveyMin}
+            onSq3rSurveyMinChange={setSq3rSurveyMin}
+            sq3rReadMin={sq3rReadMin}
+            onSq3rReadMinChange={setSq3rReadMin}
+            spacedMinutes={spacedMinutes}
+            onSpacedMinutesChange={setSpacedMinutes}
+            selectedReviewTopicId={selectedReviewTopic?.id ?? null}
+            onSelectReviewTopic={setSelectedReviewTopic}
+            onStart={handleStart}
+            onClose={() => setIsSelectorOpen(false)}
+          />
+        )}
+
         {/* Desktop Idle Dial Card (>= 600px) */}
         <div
           className={`pointer-events-auto hidden items-center gap-4 rounded-3xl px-4 py-3 min-[600px]:flex ${glassClass}`}
@@ -253,52 +407,69 @@ export function TimerWidget({
               />
             </svg>
             <div className="absolute flex flex-col items-center leading-none">
-              <span className="font-mono text-base font-bold tabular-nums">
-                {dialNumber}
-              </span>
+              <span className="font-mono text-base font-bold tabular-nums">{dialNumber}</span>
               <span className={`mt-0.5 text-[8px] font-semibold tracking-wider ${mutedTextClass}`}>
                 {dialLabel}
               </span>
             </div>
           </div>
 
-          {/* Method & Preset Controls */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-1">
-              {METHODS_ORDER.map((method) => {
-                const isSelected = selectedMethod === method;
-                return (
-                  <button
-                    key={method}
-                    type="button"
-                    onClick={() => setSelectedMethod(method)}
-                    aria-pressed={isSelected}
-                    className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-                      isSelected
-                        ? 'bg-accent-primary text-white'
-                        : `${mutedTextClass} ${hoverItemClass}`
-                    }`}
-                  >
-                    {STUDY_METHOD_LABELS[method]}
-                  </button>
-                );
-              })}
+          {/* Active Method Trigger + Quick Info */}
+          <div className="flex min-w-[230px] max-w-[300px] flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsSelectorOpen((open) => !open)}
+                aria-expanded={isSelectorOpen}
+                className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  isSelectorOpen
+                    ? isDark
+                      ? 'border-white/60 bg-white text-[#181C24]'
+                      : 'border-[#242220] bg-[#242220] text-[#FAF8F4]'
+                    : isDark
+                      ? 'border-white/18 bg-white/[0.1] hover:bg-white/[0.18]'
+                      : 'border-black/10 bg-white/70 hover:bg-white/95'
+                }`}
+              >
+                <span>{activeMeta.label}</span>
+                {dueReviewCount > 0 && (
+                  <span className="rounded-full bg-accent-primary px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                    {dueReviewCount}
+                  </span>
+                )}
+                <ChevronUp
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    isSelectorOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {activeGroup && (
+                <span className={`truncate text-[10px] font-medium uppercase tracking-wider ${mutedTextClass}`}>
+                  {activeGroup.label}
+                </span>
+              )}
             </div>
 
-            <div className="flex items-center justify-between gap-3">
-              <span className={`text-xs ${mutedTextClass}`}>
-                {METHOD_CONFIG[selectedMethod].description}
+            <div className="flex items-center justify-between gap-2">
+              <span className={`truncate text-[11px] ${mutedTextClass}`}>
+                {selectedMethod === 'spaced_repetition' && selectedReviewTopic
+                  ? `Topik: ${selectedReviewTopic.title}`
+                  : selectedMethod === 'interleaving'
+                    ? `${interleavingTopics.filter((t) => t.trim()).length} topik siap`
+                    : activeMeta.bestFor}
               </span>
 
               {selectedMethod === 'pomodoro' && (
-                <div className="flex items-center gap-1 rounded-full bg-black/5 p-0.5 dark:bg-white/5">
+                <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-black/5 p-0.5 dark:bg-white/5">
                   {(['25/5', '50/10'] as const).map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setPomodoroPreset(preset)}
                       aria-pressed={pomodoroPreset === preset}
-                      className={`cursor-pointer rounded-full px-2 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                      className={`cursor-pointer rounded-full px-2 py-0.5 font-mono text-[10px] font-medium transition-colors ${
                         pomodoroPreset === preset
                           ? 'bg-accent-secondary text-white'
                           : mutedTextClass
@@ -316,7 +487,7 @@ export function TimerWidget({
           <button
             type="button"
             onClick={handleStart}
-            className="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-accent-primary px-4 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+            className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-accent-primary px-4 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
           >
             <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             <span>Start Lock In</span>
@@ -327,20 +498,25 @@ export function TimerWidget({
         <div
           className={`pointer-events-auto flex w-full max-w-md items-center justify-between gap-2 rounded-full px-2.5 py-1.5 min-[600px]:hidden ${glassClass}`}
         >
-          <select
-            aria-label="Study method"
-            value={selectedMethod}
-            onChange={(e) => setSelectedMethod(e.target.value as StudyMethod)}
-            className={`cursor-pointer rounded-full bg-transparent px-2 py-1 text-xs font-medium outline-none ${
-              isDark ? 'text-[#F3EFE6]' : 'text-[#2C2A29]'
-            }`}
+          <button
+            type="button"
+            onClick={() => setIsSelectorOpen((open) => !open)}
+            aria-expanded={isSelectorOpen}
+            className={`flex min-w-0 cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${hoverItemClass}`}
           >
-            {METHODS_ORDER.map((method) => (
-              <option key={method} value={method} className="text-[#2C2A29]">
-                {STUDY_METHOD_LABELS[method]}
-              </option>
-            ))}
-          </select>
+            <span className="max-w-[115px] truncate">{activeMeta.shortLabel}</span>
+            {dueReviewCount > 0 && (
+              <span className="rounded-full bg-accent-primary px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                {dueReviewCount}
+              </span>
+            )}
+            <ChevronUp
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                isSelectorOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
 
           {selectedMethod === 'pomodoro' && (
             <button
@@ -355,14 +531,12 @@ export function TimerWidget({
             </button>
           )}
 
-          <span className="font-mono text-sm font-semibold tabular-nums">
-            {idleDisplay}
-          </span>
+          <span className="font-mono text-sm font-semibold tabular-nums">{idleDisplay}</span>
 
           <button
             type="button"
             onClick={handleStart}
-            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-accent-primary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+            className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent-primary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
           >
             <Play className="h-3 w-3 fill-current" aria-hidden="true" />
             <span>Lock In</span>
@@ -375,44 +549,104 @@ export function TimerWidget({
   // RUNNING STATE (focus or break)
   const isBreak = active.phase === 'break';
   const isFlowtime = active.method === 'flowtime';
+  const isInterleaving = active.method === 'interleaving' && Boolean(active.interleaving);
+  const isSq3r = active.method === 'sq3r' && Boolean(active.sq3r);
+
   const elapsedMs = Math.max(0, now - active.startedAt);
   const elapsedMinutes = Math.floor(elapsedMs / 60_000);
 
-  const displayTime = isBreak
-    ? formatTimeMs(Math.max(0, active.breakMs - elapsedMs))
-    : isFlowtime
-      ? formatElapsedMs(Math.min(elapsedMs, MAX_FLOWTIME_MS))
-      : formatTimeMs(Math.max(0, active.focusMs - elapsedMs));
+  let displayTime = '00:00';
+  let progress = 0;
 
-  const progress = isBreak
-    ? active.breakMs > 0
-      ? Math.min(1, elapsedMs / active.breakMs)
-      : 1
-    : isFlowtime
-      ? Math.min(1, elapsedMs / (25 * 60_000))
-      : active.focusMs > 0
-        ? Math.min(1, elapsedMs / active.focusMs)
-        : 0;
+  if (isBreak) {
+    displayTime = formatTimeMs(Math.max(0, active.breakMs - elapsedMs));
+    progress = active.breakMs > 0 ? Math.min(1, elapsedMs / active.breakMs) : 1;
+  } else if (isFlowtime) {
+    displayTime = formatElapsedMs(Math.min(elapsedMs, MAX_FLOWTIME_MS));
+    progress = Math.min(1, elapsedMs / (25 * 60_000));
+  } else if (isInterleaving && active.interleaving) {
+    const blockElapsed = Math.max(0, now - active.interleaving.blockStartedAt);
+    displayTime = active.interleaving.awaitingSwitch
+      ? '00:00'
+      : formatTimeMs(Math.max(0, active.interleaving.blockMs - blockElapsed));
+    progress = Math.min(1, blockElapsed / Math.max(1, active.interleaving.blockMs));
+  } else if (isSq3r && active.sq3r) {
+    const stepElapsed = Math.max(0, now - active.sq3r.stepStartedAt);
+    if (active.sq3r.step === 'survey') {
+      displayTime = formatTimeMs(Math.max(0, active.sq3r.surveyMs - stepElapsed));
+      progress = Math.min(1, stepElapsed / Math.max(1, active.sq3r.surveyMs));
+    } else if (active.sq3r.step === 'read') {
+      displayTime = formatTimeMs(Math.max(0, active.sq3r.readMs - stepElapsed));
+      progress = Math.min(1, stepElapsed / Math.max(1, active.sq3r.readMs));
+    } else {
+      displayTime = formatElapsedMs(elapsedMs);
+      progress = Math.min(1, elapsedMs / Math.max(1, active.focusMs));
+    }
+  } else {
+    displayTime = formatTimeMs(Math.max(0, active.focusMs - elapsedMs));
+    progress = active.focusMs > 0 ? Math.min(1, elapsedMs / active.focusMs) : 0;
+  }
 
   const miniRadius = 14;
   const miniCircumference = 2 * Math.PI * miniRadius;
   const miniDashOffset = miniCircumference * (1 - progress);
   const ringColor = isBreak ? '#7A9A7E' : '#D96B43';
 
+  const handleFinishOrAbort = () => {
+    if (elapsedMinutes < MIN_VALID_SESSION_MINUTES) {
+      setConfirmAbort(true);
+    } else {
+      finishFocus();
+    }
+  };
+
   return (
     <section
       aria-label="Active study timer"
       className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 sm:bottom-5"
     >
+      {/* Interleaving Active Topic / Soft Switch Notification */}
+      {!isBreak && isInterleaving && active.interleaving && (
+        <InterleavingOverlay
+          timeOfDay={timeOfDay}
+          state={active.interleaving}
+          onAdvanceTopic={advanceInterleavingTopic}
+          onEndSession={handleFinishOrAbort}
+        />
+      )}
+
+      {/* SQ3R 5-Step Guided Flow */}
+      {!isBreak && isSq3r && active.sq3r && (
+        <Sq3rStepperOverlay
+          timeOfDay={timeOfDay}
+          state={active.sq3r}
+          now={now}
+          sessionElapsedMinutes={elapsedMinutes}
+          onSetStep={setSq3rStep}
+          onUpdateQuestions={updateSq3rQuestions}
+          onUpdateReciteSummary={updateSq3rReciteSummary}
+          onToggleReviewedQuestion={toggleSq3rReviewedQuestion}
+          onFinishSession={handleFinishOrAbort}
+        />
+      )}
+
+      {/* Spaced Repetition Active Topic Chip */}
+      {!isBreak && active.method === 'spaced_repetition' && active.reviewTopicTitle && (
+        <div
+          className={`pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-1.5 rounded-full px-3 py-1 text-[11px] ${glassClass}`}
+        >
+          <CalendarClock className="h-3.5 w-3.5 shrink-0 text-accent-primary" aria-hidden="true" />
+          <span className="truncate font-medium">Reviewing: {active.reviewTopicTitle}</span>
+        </div>
+      )}
+
       {/* Active Recall Blurting Pad Popover */}
       {!isBreak && active.method === 'active_recall' && isBlurtOpen && (
-        <div
-          className={`pointer-events-auto w-full max-w-md rounded-2xl p-3.5 ${glassClass}`}
-        >
+        <div className={`pointer-events-auto w-full max-w-md rounded-2xl p-3.5 ${glassClass}`}>
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold">
               <NotebookPen className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-              <span>Active Recall — Blurting Pad</span>
+              <span>Active Recall · Blurting Pad</span>
             </div>
             <button
               type="button"
@@ -446,7 +680,7 @@ export function TimerWidget({
         <div
           className={`pointer-events-auto flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs ${glassClass}`}
         >
-          <span className="text-danger font-medium">
+          <span className="font-medium text-danger">
             {elapsedMinutes < MIN_VALID_SESSION_MINUTES
               ? 'Under 10 min = 0 coins. End session?'
               : 'End early? Base + task bonus only.'}
@@ -498,9 +732,7 @@ export function TimerWidget({
         </svg>
 
         <div className="flex items-baseline gap-2">
-          <span className="font-mono text-base font-semibold tabular-nums">
-            {displayTime}
-          </span>
+          <span className="font-mono text-base font-semibold tabular-nums">{displayTime}</span>
           <span className={`hidden text-xs font-medium min-[600px]:inline ${mutedTextClass}`}>
             {isBreak ? 'Break' : STUDY_METHOD_LABELS[active.method]}
           </span>
@@ -522,21 +754,15 @@ export function TimerWidget({
           </button>
         )}
 
-        {/* Flowtime Stop/Finish button */}
-        {!isBreak && isFlowtime ? (
+        {/* Flowtime / Interleaving Stop/Finish button */}
+        {!isBreak && (isFlowtime || (isInterleaving && elapsedMinutes >= MIN_VALID_SESSION_MINUTES)) ? (
           <button
             type="button"
-            onClick={() => {
-              if (elapsedMinutes < MIN_VALID_SESSION_MINUTES) {
-                setConfirmAbort(true);
-              } else {
-                finishFocus();
-              }
-            }}
+            onClick={handleFinishOrAbort}
             className="flex h-7 cursor-pointer items-center gap-1 rounded-full bg-accent-secondary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
           >
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Stop</span>
+            <span>{isInterleaving ? 'Finish' : 'Stop'}</span>
           </button>
         ) : isBreak ? (
           <button

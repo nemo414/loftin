@@ -37,7 +37,7 @@ create table if not exists public.room_layouts (
 create table if not exists public.study_sessions (
   id text primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  method text not null check (method in ('pomodoro', 'flowtime', 'feynman', 'active_recall')),
+  method text not null check (method in ('pomodoro', 'flowtime', 'feynman', 'active_recall', 'interleaving', 'sq3r', 'spaced_repetition')),
   duration_minutes integer not null check (duration_minutes >= 10 and duration_minutes <= 180),
   completed_full_cycle boolean not null default true,
   focus_rating smallint not null check (focus_rating between 1 and 5),
@@ -114,7 +114,7 @@ begin
   v_task_bonus := least(greatest(p_task_bonus_count, 0), 3) * 10;
   v_reflection_bonus := case
     when p_completed_full_cycle
-      and p_method in ('feynman', 'active_recall')
+      and p_method in ('feynman', 'active_recall', 'sq3r')
       and coalesce(length(trim(p_reflection_note)), 0) >= 50
     then 15
     else 0

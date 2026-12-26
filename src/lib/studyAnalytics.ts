@@ -8,6 +8,9 @@ export const STUDY_METHODS: readonly StudyMethod[] = [
   'flowtime',
   'feynman',
   'active_recall',
+  'spaced_repetition',
+  'sq3r',
+  'interleaving',
 ] as const;
 
 export const STUDY_METHOD_LABELS: Record<StudyMethod, string> = {
@@ -15,6 +18,9 @@ export const STUDY_METHOD_LABELS: Record<StudyMethod, string> = {
   flowtime: 'Flowtime',
   feynman: 'Feynman',
   active_recall: 'Active Recall',
+  spaced_repetition: 'Spaced Repetition Lite',
+  sq3r: 'SQ3R',
+  interleaving: 'Interleaving',
 };
 
 export interface MethodAnalytics {

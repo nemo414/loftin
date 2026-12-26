@@ -6,7 +6,16 @@ All stores and components must strictly adhere to these TypeScript interfaces.
 ```ts
 export type CameraMode = 'isometric' | 'topdown' | 'lockin';
 export type CharacterState = 'Idle_Stand' | 'Walk' | 'Sit_Focus' | 'Sit_Break' | 'Celebrate';
-export type StudyMethod = 'pomodoro' | 'flowtime' | 'feynman' | 'active_recall';
+export type StudyMethod =
+  | 'pomodoro'
+  | 'flowtime'
+  | 'feynman'
+  | 'active_recall'
+  | 'interleaving'
+  | 'sq3r'
+  | 'spaced_repetition';
+export type StudyMethodGroupId = 'focus_time' | 'comprehension_memory' | 'reading_practice';
+export type Sq3rStep = 'survey' | 'question' | 'read' | 'recite' | 'review';
 export type ItemLayer = 'flooring' | 'main' | 'surface' | 'wall';
 export type RotationDeg = 0 | 90 | 180 | 270;
 export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
@@ -85,11 +94,53 @@ export interface StorageAdapter {
 Default implementation wraps `window.localStorage` with `try/catch` safety. Zustand `persist` uses this adapter under keys:
 - `loftin-user-v1` (coins, ownedItemIds, equippedChairId, atmosphereLock, focusCamera, batterySaver, renderStyle)
 - `loftin-room-v1` (placedItems)
-- `loftin-session-v1` (tasks, sessionLogs)
+- `loftin-session-v1` (active, tasks, sessionLogs, reviewTopics)
 
 ## 4. Store Schemas
 ```ts
 export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
+
+export interface InterleavingState {
+  topics: string[];           // 2-3 distinct topics
+  currentIndex: number;       // index into topics
+  blockMs: number;            // duration per topic block (default 25 min)
+  blockStartedAt: number;     // Date.now() when current block began
+  completedBlocks: number;    // count of finished blocks
+  awaitingSwitch: boolean;    // true when block ended and soft prompt awaits switch
+}
+
+export interface Sq3rState {
+  step: Sq3rStep;
+  surveyMs: number;                 // 2-3 min (default 3 min)
+  readMs: number;                   // main reading timer (default 25 min)
+  stepStartedAt: number;            // Date.now() when current step began
+  questions: string[];              // 1-3 key questions
+  reciteSummary: string;            // summary in user's own words
+  reviewedQuestionIndices: number[];
+}
+
+export interface SpacedReviewTopic {
+  id: string;
+  title: string;
+  stageIndex: number;               // 0->Day1, 1->Day3, 2->Day7, 3->Day14, 4->Mastered
+  nextReviewAt: number | null;      // local start-of-day ms, null when mastered
+  lastReviewedAt?: number;
+  createdAt: number;
+  completedReviews: number;
+}
+
+export interface StartSessionOptions {
+  interleaving?: {
+    topics: string[];
+    blockMs: number;
+  };
+  sq3r?: {
+    surveyMs: number;
+    readMs: number;
+  };
+  reviewTopicId?: string;
+  reviewTopicTitle?: string;
+}
 
 export interface ActiveSession {
   method: StudyMethod;
@@ -97,6 +148,10 @@ export interface ActiveSession {
   startedAt: number;           // start of the current phase
   focusMs: number;             // planned focus length; 0 for flowtime
   breakMs: number;             // 0 until known (flowtime)
+  interleaving?: InterleavingState;
+  sq3r?: Sq3rState;
+  reviewTopicId?: string;
+  reviewTopicTitle?: string;
 }
 
 export interface UserStore {
@@ -130,10 +185,25 @@ export interface SessionStore {
   active: ActiveSession | null; // persisted, restored from Date.now()
   tasks: TaskItem[];
   sessionLogs: StudySessionLog[];
-  startSession(method: StudyMethod, focusMs: number, breakMs: number): void;
+  reviewTopics: SpacedReviewTopic[];
+  startSession(
+    method: StudyMethod,
+    focusMs: number,
+    breakMs: number,
+    options?: StartSessionOptions,
+  ): void;
   finishFocus(): void;
   submitReflection(rating: StudySessionLog['focusRating'], note?: string): void;
   abortSession(): void;
+  markInterleavingBlockReady(): void;
+  advanceInterleavingTopic(): void;
+  setSq3rStep(step: Sq3rStep): void;
+  updateSq3rQuestions(questions: string[]): void;
+  updateSq3rReciteSummary(summary: string): void;
+  toggleSq3rReviewedQuestion(index: number): void;
+  addReviewTopic(title: string): SpacedReviewTopic | null;
+  completeReviewTopic(id: string): void;
+  removeReviewTopic(id: string): void;
   addTask(title: string): void;
   toggleTask(id: string): void;
   removeTask(id: string): void;

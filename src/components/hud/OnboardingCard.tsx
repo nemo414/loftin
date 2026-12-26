@@ -31,7 +31,7 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
 
   const handleComplete = () => {
     completeOnboarding();
-    onFinish('Selamat datang di Loftin — mulai sesi fokus pertamamu!');
+    onFinish('Selamat datang di Loftin, mulai sesi fokus pertamamu!');
   };
 
   return (
@@ -99,8 +99,8 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
               <span>Klik "Start Lock In" untuk Mulai Fokus</span>
             </h2>
             <p className={`text-xs leading-relaxed ${mutedText}`}>
-              Pilih <strong>Pomodoro</strong>, <strong>Flowtime</strong>, <strong>Feynman</strong>, atau{' '}
-              <strong>Active Recall</strong> di bar bawah. Sesi minimal 10 menit memberimu{' '}
+              Pilih dari <strong>7 metode belajar</strong> yang dikelompokkan berdasarkan fokus,
+              pemahaman & hafalan, serta membaca & latihan. Sesi minimal 10 menit memberimu{' '}
               <strong>1 koin / 2 menit</strong> plus bonus tugas & refleksi.
             </p>
           </div>
