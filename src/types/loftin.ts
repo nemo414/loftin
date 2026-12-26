@@ -70,14 +70,21 @@ export interface CosmeticItem {
   weatherType?: WeatherType;
 }
 
+export interface RoomGridBounds {
+  cols: number;
+  rows: number;
+}
+
 export interface CatalogItem {
   id: string;
   name: string;
   layer: ItemLayer;
   price: number;
-  footprint: [number, number]; // [width, depth] in grid units (1x1 for surface/wall)
+  footprint: [number, number]; // [width, depth] in grid units (or surface sub-grid units)
   color: string; // Primary procedural color hex
   modelUrl?: string; // Optional future .glb path
+  surfaceRole?: 'underlay' | 'prop'; // Desk underlay (mat) allows props on top
+  starterDefault?: boolean; // Granted to every player by default
 }
 
 export interface PlacedItem {
@@ -86,7 +93,10 @@ export interface PlacedItem {
   layer: ItemLayer;
   gridX?: number; // flooring/main only: smallest X cell AFTER rotation
   gridZ?: number; // flooring/main only: smallest Z cell AFTER rotation
-  slotId?: string; // For 'surface' or 'wall' snap points
+  slotId?: string; // For 'wall' snap points (and legacy surface migration)
+  surfaceId?: string; // For 'surface' nested sub-grid (e.g. 'main_desk')
+  surfaceX?: number; // 0..cols-1 on the surface sub-grid AFTER rotation
+  surfaceZ?: number; // 0..rows-1 on the surface sub-grid AFTER rotation
   rotation: RotationDeg;
 }
 
@@ -162,6 +172,13 @@ export interface RoomStore {
   setEditMode(on: boolean): void;
   placeItem(item: PlacedItem, roomId?: RoomThemeId): boolean;
   moveItem(instanceId: string, gridX: number, gridZ: number, roomId?: RoomThemeId): boolean;
+  moveSurfaceItem(
+    instanceId: string,
+    surfaceId: string,
+    surfaceX: number,
+    surfaceZ: number,
+    roomId?: RoomThemeId,
+  ): boolean;
   rotateItem(instanceId: string, roomId?: RoomThemeId): boolean;
   removeItem(instanceId: string, roomId?: RoomThemeId): void;
 }
