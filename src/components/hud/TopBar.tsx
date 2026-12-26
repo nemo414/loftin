@@ -148,18 +148,14 @@ export function TopBar({
   }, []);
 
   const isDark = isDarkAtmosphere(timeOfDay);
-  const cozySurface = isDark
-    ? 'bg-[#1C2029]/82 border border-white/10 text-[#F4EFE6] shadow-[0_6px_24px_rgba(0,0,0,0.28)] backdrop-blur-md'
-    : 'bg-[#FAF6F0]/86 border border-[#DDD3C4]/80 text-[#2E2A27] shadow-[0_6px_22px_rgba(68,52,36,0.09)] backdrop-blur-md';
-  const popoverSurface = isDark
-    ? 'bg-[#1D212B]/96 border border-white/12 text-[#F4EFE6] shadow-xl'
-    : 'bg-[#FBF8F3]/97 border border-[#DDD3C4] text-[#2E2A27] shadow-xl';
+  const cozySurface = isDark ? 'studio-glass-dark' : 'studio-glass-light';
+  const popoverSurface = isDark ? 'studio-glass-dark' : 'studio-glass-light';
   const tooltipSurface = isDark
-    ? 'bg-[#1E222B]/95 border border-white/12 text-[#F4EFE6]'
-    : 'bg-[#2E2A27]/92 text-[#FAF6F0]';
-  const mutedText = isDark ? 'text-[#B5B0A8]' : 'text-[#756D65]';
-  const hoverItem = isDark ? 'hover:bg-white/10' : 'hover:bg-[#E8DFD1]/70';
-  const dividerColor = isDark ? 'bg-white/12' : 'bg-[#D6CBB9]';
+    ? 'bg-[#11141C]/92 border border-white/14 text-[#FBF9F6]'
+    : 'bg-[#242220]/92 text-[#FAF8F4]';
+  const mutedText = isDark ? 'text-white/62' : 'text-[#6A655E]';
+  const hoverItem = isDark ? 'hover:bg-white/14' : 'hover:bg-black/8';
+  const dividerColor = isDark ? 'bg-white/18' : 'bg-black/12';
 
   const ActiveTimeIcon = atmosphereLock ? TIME_ICONS[atmosphereLock] : TIME_ICONS[timeOfDay];
   const atmosphereLabel = atmosphereLock
@@ -459,7 +455,9 @@ export function TopBar({
                   aria-pressed={isActive}
                   className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
                     isActive
-                      ? 'bg-accent-primary text-white shadow-xs'
+                      ? isDark
+                        ? 'bg-white text-[#181C24] shadow-xs'
+                        : 'bg-[#242220] text-[#FAF8F4] shadow-xs'
                       : `${mutedText} ${hoverItem}`
                   }`}
                 >
@@ -568,7 +566,11 @@ export function TopBar({
             aria-pressed={isTasksOpen}
             aria-label="Tasks"
             className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${
-              isTasksOpen ? 'bg-accent-primary text-white shadow-xs' : `${mutedText} ${hoverItem}`
+              isTasksOpen
+                ? isDark
+                  ? 'bg-white text-[#181C24] shadow-xs'
+                  : 'bg-[#242220] text-[#FAF8F4] shadow-xs'
+                : `${mutedText} ${hoverItem}`
             }`}
           >
             <ListTodo className="h-4 w-4" aria-hidden="true" />
@@ -589,7 +591,11 @@ export function TopBar({
             aria-pressed={isSoundOpen}
             aria-label="Sound and battery"
             className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${
-              isSoundOpen ? 'bg-accent-primary text-white shadow-xs' : `${mutedText} ${hoverItem}`
+              isSoundOpen
+                ? isDark
+                  ? 'bg-white text-[#181C24] shadow-xs'
+                  : 'bg-[#242220] text-[#FAF8F4] shadow-xs'
+                : `${mutedText} ${hoverItem}`
             }`}
           >
             <Volume2 className="h-4 w-4" aria-hidden="true" />
@@ -642,7 +648,11 @@ export function TopBar({
                 aria-pressed={isEditMode}
                 aria-label={isEditMode ? 'Done editing room' : 'Edit room'}
                 className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${
-                  isEditMode ? 'bg-accent-primary text-white shadow-xs' : `${mutedText} ${hoverItem}`
+                  isEditMode
+                    ? isDark
+                      ? 'bg-white text-[#181C24] shadow-xs'
+                      : 'bg-[#242220] text-[#FAF8F4] shadow-xs'
+                    : `${mutedText} ${hoverItem}`
                 }`}
               >
                 <PencilRuler className="h-4 w-4" aria-hidden="true" />
