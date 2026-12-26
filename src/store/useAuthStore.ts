@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
+import {
+  getSupabaseClient,
+  mapSupabaseUser,
+} from '../services/supabaseClient.ts';
 import type { AuthAccount, AuthStore, AuthUser } from '../types/loftin.ts';
 
 /**
@@ -17,10 +21,6 @@ export const ADMIN_DEMO_CREDENTIALS = IS_DEV_ADMIN_ENABLED
     } as const)
   : null;
 
-/**
- * Lightweight deterministic hash for local offline testing so raw passwords are not
- * stored verbatim in localStorage. Replaced by Supabase Auth in Pre-Prod Track 4.
- */
 function hashLocalPassword(raw: string): string {
   let hash = 2166136261;
   for (let i = 0; i < raw.length; i += 1) {
@@ -60,6 +60,23 @@ function createAccountId(): string {
   return `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
+async function ensureSupabaseProfile(user: AuthUser): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  try {
+    await supabase.from('profiles').upsert(
+      {
+        id: user.id,
+        username: user.username,
+        display_name: user.displayName,
+      },
+      { onConflict: 'id', ignoreDuplicates: true },
+    );
+  } catch {
+    // Profile upsert is best-effort so auth never blocks if table isn't provisioned yet
+  }
+}
+
 export function selectIsAdmin(state: AuthStore): boolean {
   return IS_DEV_ADMIN_ENABLED && state.currentUser?.role === 'admin';
 }
@@ -70,12 +87,32 @@ export const useAuthStore = create<AuthStore>()(
       accounts: SEEDED_ADMIN_ACCOUNT ? [SEEDED_ADMIN_ACCOUNT] : [],
       currentUser: null,
 
-      login(identifier: string, password: string) {
+      async login(identifier: string, password: string) {
         const cleanId = identifier.trim().toLowerCase();
         if (!cleanId || !password) {
-          return { ok: false, error: 'Masukkan username/email dan password.' };
+          return { ok: false, error: 'Masukkan email/username dan password.' };
         }
 
+        // Cloud Supabase Auth when configured and user enters an email
+        const supabase = getSupabaseClient();
+        if (supabase && cleanId.includes('@')) {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: cleanId,
+            password,
+          });
+          if (error || !data.user) {
+            return {
+              ok: false,
+              error: error?.message ?? 'Email atau password salah.',
+            };
+          }
+          const mapped = mapSupabaseUser(data.user);
+          set({ currentUser: mapped });
+          void ensureSupabaseProfile(mapped);
+          return { ok: true };
+        }
+
+        // Offline local fallback (also supports Dev Admin in local dev)
         const accounts = get().accounts;
         const found = accounts.find(
           (acc) =>
@@ -89,7 +126,7 @@ export const useAuthStore = create<AuthStore>()(
           (found.password === hashedInput || found.password === password);
 
         if (!found || !passwordMatches) {
-          return { ok: false, error: 'Username/email atau password salah.' };
+          return { ok: false, error: 'Email/username atau password salah.' };
         }
 
         if (found.role === 'admin' && !IS_DEV_ADMIN_ENABLED) {
@@ -100,7 +137,7 @@ export const useAuthStore = create<AuthStore>()(
         return { ok: true };
       },
 
-      register(
+      async register(
         displayName: string,
         username: string,
         email: string,
@@ -126,6 +163,34 @@ export const useAuthStore = create<AuthStore>()(
           return { ok: false, error: 'Password minimal 6 karakter.' };
         }
 
+        const supabase = getSupabaseClient();
+        if (supabase) {
+          const { data, error } = await supabase.auth.signUp({
+            email: cleanEmail,
+            password,
+            options: {
+              data: {
+                display_name: cleanName,
+                username: cleanUser,
+              },
+            },
+          });
+          if (error) {
+            return { ok: false, error: error.message };
+          }
+          if (data.user && data.session) {
+            const mapped = mapSupabaseUser(data.user);
+            set({ currentUser: mapped });
+            void ensureSupabaseProfile(mapped);
+            return { ok: true };
+          }
+          return {
+            ok: false,
+            error: 'Pendaftaran berhasil! Cek inbox emailmu untuk konfirmasi akun lalu login.',
+          };
+        }
+
+        // Offline local fallback
         const accounts = get().accounts;
         if (accounts.some((acc) => acc.username.toLowerCase() === cleanUser)) {
           return { ok: false, error: 'Username sudah terdaftar.' };
@@ -151,7 +216,66 @@ export const useAuthStore = create<AuthStore>()(
         return { ok: true };
       },
 
-      logout() {
+      async loginWithGoogle() {
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+          return {
+            ok: false,
+            error:
+              'Login Google belum aktif. Isi VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY di Vercel/env terlebih dahulu.',
+          };
+        }
+
+        const redirectTo =
+          typeof window !== 'undefined' ? window.location.origin : undefined;
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo },
+        });
+
+        if (error) {
+          return { ok: false, error: error.message };
+        }
+        return { ok: true };
+      },
+
+      initAuthListener() {
+        const supabase = getSupabaseClient();
+        if (!supabase) return () => {};
+
+        void supabase.auth.getSession().then(({ data }) => {
+          if (data.session?.user) {
+            const mapped = mapSupabaseUser(data.session.user);
+            set({ currentUser: mapped });
+            void ensureSupabaseProfile(mapped);
+          }
+        });
+
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, session) => {
+          if (session?.user) {
+            const mapped = mapSupabaseUser(session.user);
+            set({ currentUser: mapped });
+            void ensureSupabaseProfile(mapped);
+          } else {
+            const current = get().currentUser;
+            if (current && current.role !== 'admin') {
+              set({ currentUser: null });
+            }
+          }
+        });
+
+        return () => {
+          subscription.unsubscribe();
+        };
+      },
+
+      async logout() {
+        const supabase = getSupabaseClient();
+        if (supabase) {
+          await supabase.auth.signOut().catch(() => {});
+        }
         set({ currentUser: null });
       },
     }),

@@ -41,14 +41,16 @@ export interface AuthResult {
 export interface AuthStore {
   accounts: AuthAccount[];
   currentUser: AuthUser | null;
-  login(identifier: string, password: string): AuthResult;
+  login(identifier: string, password: string): Promise<AuthResult>;
   register(
     displayName: string,
     username: string,
     email: string,
     password: string,
-  ): AuthResult;
-  logout(): void;
+  ): Promise<AuthResult>;
+  loginWithGoogle(): Promise<AuthResult>;
+  initAuthListener(): () => void;
+  logout(): Promise<void>;
 }
 
 export interface CharacterStyle {
