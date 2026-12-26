@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getCatalogItem } from '../../data/catalog.ts';
@@ -11,7 +12,72 @@ interface FurnitureItemProps {
   isEditMode?: boolean;
   monitorTexture?: THREE.CanvasTexture | null;
   clockTexture?: THREE.CanvasTexture | null;
+  useErgoChairVisual?: boolean;
   onSelect?: () => void;
+}
+
+function WallClockMesh() {
+  const hourRef = useRef<THREE.Group>(null);
+  const minuteRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    const syncHands = () => {
+      const now = new Date();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+      const hours = now.getHours() % 12;
+      if (minuteRef.current) {
+        minuteRef.current.rotation.z = -((minutes + seconds / 60) * Math.PI * 2) / 60;
+      }
+      if (hourRef.current) {
+        hourRef.current.rotation.z = -((hours + minutes / 60) * Math.PI * 2) / 12;
+      }
+    };
+    syncHands();
+    const id = window.setInterval(syncHands, 10_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <group name="mesh-wall-clock-live">
+      <mesh position={[0, 0, 0.018]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.19, 0.19, 0.036, 24]} />
+        <meshStandardMaterial color="#A8845E" roughness={0.85} metalness={0.05} flatShading={false} />
+      </mesh>
+      <mesh position={[0, 0, 0.037]}>
+        <circleGeometry args={[0.165, 24]} />
+        <meshStandardMaterial color="#F5F1E8" roughness={0.85} metalness={0.02} />
+      </mesh>
+      {/* Hour tick dots (12, 3, 6, 9) */}
+      {[0, 1, 2, 3].map((i) => {
+        const a = (i * Math.PI) / 2;
+        return (
+          <mesh key={i} position={[Math.sin(a) * 0.135, Math.cos(a) * 0.135, 0.039]}>
+            <circleGeometry args={[0.01, 10]} />
+            <meshStandardMaterial color="#756D65" roughness={0.8} />
+          </mesh>
+        );
+      })}
+      {/* Hour hand */}
+      <group ref={hourRef} position={[0, 0, 0.041]}>
+        <mesh position={[0, 0.042, 0]}>
+          <boxGeometry args={[0.014, 0.088, 0.005]} />
+          <meshStandardMaterial color="#2C2A29" roughness={0.85} metalness={0.05} />
+        </mesh>
+      </group>
+      {/* Minute hand */}
+      <group ref={minuteRef} position={[0, 0, 0.044]}>
+        <mesh position={[0, 0.06, 0]}>
+          <boxGeometry args={[0.01, 0.125, 0.004]} />
+          <meshStandardMaterial color="#2C2A29" roughness={0.85} metalness={0.05} />
+        </mesh>
+      </group>
+      <mesh position={[0, 0, 0.048]}>
+        <sphereGeometry args={[0.014, 10, 10]} />
+        <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.05} />
+      </mesh>
+    </group>
+  );
 }
 
 export function ErgonomicChairMesh() {
@@ -83,12 +149,72 @@ function ProceduralMesh({
   itemId,
   monitorTexture,
   clockTexture,
+  useErgoChairVisual = false,
 }: {
   itemId: string;
   monitorTexture?: THREE.CanvasTexture | null;
   clockTexture?: THREE.CanvasTexture | null;
+  useErgoChairVisual?: boolean;
 }) {
   switch (itemId) {
+    case 'furn_desk_wood':
+      return (
+        <group name="mesh-furn-desk-wood">
+          {/* Tabletop (1.48m x 0.75m, top exact y = 0.7425, centered at z = -0.05 inside 3x2 floor footprint) */}
+          <mesh position={[0, 0.72, -0.05]} castShadow receiveShadow>
+            <boxGeometry args={[1.48, 0.045, 0.75]} />
+            <meshStandardMaterial color="#C69D72" roughness={0.62} />
+          </mesh>
+          {(
+            [
+              [-0.67, -0.35],
+              [0.67, -0.35],
+              [-0.67, 0.25],
+              [0.67, 0.25],
+            ] as const
+          ).map(([lx, lz], i) => (
+            <mesh key={i} position={[lx, 0.35, lz]} castShadow receiveShadow>
+              <boxGeometry args={[0.05, 0.7, 0.05]} />
+              <meshStandardMaterial color="#B0875E" roughness={0.68} />
+            </mesh>
+          ))}
+        </group>
+      );
+
+    case 'furn_chair_wood':
+      if (useErgoChairVisual) {
+        return (
+          <group position={[0, 0, -0.12]}>
+            <ErgonomicChairMesh />
+          </group>
+        );
+      }
+      return (
+        <group name="mesh-furn-chair-wood" position={[0, 0, -0.12]}>
+          <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 0.045, 0.4]} />
+            <meshStandardMaterial color="#C69D72" roughness={0.68} />
+          </mesh>
+          <mesh position={[0, 0.72, 0.18]} castShadow receiveShadow>
+            <boxGeometry args={[0.4, 0.32, 0.04]} />
+            <meshStandardMaterial color="#C69D72" roughness={0.68} />
+          </mesh>
+          {(
+            [
+              [-0.17, -0.16],
+              [0.17, -0.16],
+              [-0.17, 0.16],
+              [0.17, 0.16],
+            ] as const
+          ).map(([cx, cz], i) => (
+            <mesh key={i} position={[cx, 0.22, cz]} castShadow>
+              <boxGeometry args={[0.04, 0.44, 0.04]} />
+              <meshStandardMaterial color="#B0875E" roughness={0.72} />
+            </mesh>
+          ))}
+        </group>
+      );
+
     case 'prop_notebook':
       return (
         <group>
@@ -234,51 +360,28 @@ function ProceduralMesh({
     case 'wall_poster_1':
       return (
         <group>
-          <mesh position={[0, 0, 0.012]} castShadow receiveShadow>
-            <boxGeometry args={[0.46, 0.62, 0.024]} />
+          <mesh position={[0, 0, 0.011]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 0.46, 0.022]} />
             <meshStandardMaterial color="#A8845E" roughness={0.85} metalness={0.05} flatShading={false} />
           </mesh>
-          <mesh position={[0, 0, 0.026]}>
-            <planeGeometry args={[0.39, 0.55]} />
+          <mesh position={[0, 0, 0.024]}>
+            <planeGeometry args={[0.35, 0.39]} />
             <meshStandardMaterial color="#F5EFE4" roughness={0.85} metalness={0.02} flatShading={false} />
           </mesh>
           {/* Minimalist sun & arch artwork */}
-          <mesh position={[0, 0.08, 0.028]}>
-            <circleGeometry args={[0.09, 24]} />
+          <mesh position={[0, 0.06, 0.026]}>
+            <circleGeometry args={[0.075, 24]} />
             <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.02} />
           </mesh>
-          <mesh position={[0, -0.1, 0.028]}>
-            <planeGeometry args={[0.24, 0.18]} />
+          <mesh position={[0, -0.08, 0.026]}>
+            <planeGeometry args={[0.21, 0.14]} />
             <meshStandardMaterial color="#7A9A7E" roughness={0.85} metalness={0.02} />
           </mesh>
         </group>
       );
 
     case 'wall_clock':
-      return (
-        <group>
-          <mesh position={[0, 0, 0.018]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.19, 0.19, 0.036, 24]} />
-            <meshStandardMaterial color="#A8845E" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          <mesh position={[0, 0, 0.037]}>
-            <circleGeometry args={[0.165, 24]} />
-            <meshStandardMaterial color="#F5F1E8" roughness={0.85} metalness={0.02} />
-          </mesh>
-          <mesh position={[0, 0.038, 0.04]}>
-            <boxGeometry args={[0.012, 0.085, 0.005]} />
-            <meshStandardMaterial color="#2C2A29" roughness={0.85} metalness={0.05} />
-          </mesh>
-          <mesh position={[0.035, 0, 0.04]}>
-            <boxGeometry args={[0.075, 0.01, 0.005]} />
-            <meshStandardMaterial color="#2C2A29" roughness={0.85} metalness={0.05} />
-          </mesh>
-          <mesh position={[0, 0, 0.044]}>
-            <sphereGeometry args={[0.014, 10, 10]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.05} />
-          </mesh>
-        </group>
-      );
+      return <WallClockMesh />;
 
     case 'prop_lamp':
       return (
@@ -553,6 +656,7 @@ export function FurnitureItem({
   isEditMode = false,
   monitorTexture = null,
   clockTexture = null,
+  useErgoChairVisual = false,
   onSelect,
 }: FurnitureItemProps) {
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -567,6 +671,7 @@ export function FurnitureItem({
       itemId={itemId}
       monitorTexture={monitorTexture}
       clockTexture={clockTexture}
+      useErgoChairVisual={useErgoChairVisual}
     />
   );
 
