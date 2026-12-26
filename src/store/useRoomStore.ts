@@ -1,10 +1,15 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { STARTER_NOTEBOOK_ID } from '../data/catalog.ts';
+import {
+  STARTER_CHAIR_ID,
+  STARTER_DESK_ID,
+  STARTER_NOTEBOOK_ID,
+} from '../data/catalog.ts';
 import {
   DEFAULT_SURFACE_ID,
   canPlaceItem,
   migrateLegacySurfaceSlot,
+  migrateLegacyWallSlot,
 } from '../lib/gridUtils.ts';
 import type {
   CameraMode,
@@ -12,11 +17,30 @@ import type {
   RoomStore,
   RoomThemeId,
   RotationDeg,
+  WallId,
 } from '../types/loftin.ts';
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
 import { useUserStore } from './useUserStore.ts';
 
+const STARTER_FURNITURE_VERSION = 2;
+
 export const DEFAULT_STARTER_ITEMS: readonly PlacedItem[] = [
+  {
+    instanceId: 'starter_desk_1',
+    itemId: STARTER_DESK_ID,
+    layer: 'main',
+    gridX: 2,
+    gridZ: 0,
+    rotation: 0,
+  },
+  {
+    instanceId: 'starter_chair_1',
+    itemId: STARTER_CHAIR_ID,
+    layer: 'main',
+    gridX: 3,
+    gridZ: 2,
+    rotation: 0,
+  },
   {
     instanceId: 'starter_notebook_1',
     itemId: STARTER_NOTEBOOK_ID,
@@ -48,6 +72,20 @@ function normalizeRoomItems(items: PlacedItem[]): PlacedItem[] {
         surfaceZ: migrated.surfaceZ,
       };
     }
+    if (
+      item.layer === 'wall' &&
+      (!item.wallId || item.wallX === undefined || item.wallY === undefined)
+    ) {
+      const migrated = migrateLegacyWallSlot(item.slotId);
+      const { slotId: _legacySlotId, ...rest } = item;
+      void _legacySlotId;
+      return {
+        ...rest,
+        wallId: item.wallId ?? migrated.wallId,
+        wallX: item.wallX ?? migrated.wallX,
+        wallY: item.wallY ?? migrated.wallY,
+      };
+    }
     return item;
   });
 }
@@ -62,13 +100,34 @@ export function migratePersistedRoomState(
   const parsed = (persisted ?? {}) as {
     placedItems?: PlacedItem[];
     placedItemsByRoom?: Partial<Record<RoomThemeId, PlacedItem[]>>;
+    starterFurnitureVersion?: number;
   };
 
   if (parsed.placedItemsByRoom && typeof parsed.placedItemsByRoom === 'object') {
+    const starterItems = Array.isArray(parsed.placedItemsByRoom.starter_room)
+      ? normalizeRoomItems(parsed.placedItemsByRoom.starter_room)
+      : createDefaultStarterList();
+
+    // One-time upgrade for saves created before movable starter desk/chair existed
+    if ((parsed.starterFurnitureVersion ?? 1) < STARTER_FURNITURE_VERSION) {
+      const defaultDesk = DEFAULT_STARTER_ITEMS[0];
+      const defaultChair = DEFAULT_STARTER_ITEMS[1];
+      if (
+        !starterItems.some((item) => item.itemId === STARTER_DESK_ID) &&
+        canPlaceItem(defaultDesk, starterItems, undefined, 'starter_room')
+      ) {
+        starterItems.push({ ...defaultDesk });
+      }
+      if (
+        !starterItems.some((item) => item.itemId === STARTER_CHAIR_ID) &&
+        canPlaceItem(defaultChair, starterItems, undefined, 'starter_room')
+      ) {
+        starterItems.push({ ...defaultChair });
+      }
+    }
+
     return {
-      starter_room: Array.isArray(parsed.placedItemsByRoom.starter_room)
-        ? normalizeRoomItems(parsed.placedItemsByRoom.starter_room)
-        : createDefaultStarterList(),
+      starter_room: starterItems,
       walnut_studio: Array.isArray(parsed.placedItemsByRoom.walnut_studio)
         ? normalizeRoomItems(parsed.placedItemsByRoom.walnut_studio)
         : [],
@@ -202,6 +261,40 @@ export const useRoomStore = create<RoomStore>()(
         return true;
       },
 
+      moveWallItem(
+        instanceId: string,
+        wallId: WallId,
+        wallX: number,
+        wallY: number,
+        roomId?: RoomThemeId,
+      ) {
+        const targetRoom = resolveRoomId(roomId);
+        const byRoom = get().placedItemsByRoom;
+        const items = byRoom[targetRoom] ?? [];
+        const target = items.find((item) => item.instanceId === instanceId);
+        if (!target || target.layer !== 'wall') return false;
+
+        const candidate: PlacedItem = {
+          ...target,
+          wallId,
+          wallX,
+          wallY,
+        };
+        if (!canPlaceItem(candidate, items, instanceId, targetRoom)) {
+          return false;
+        }
+
+        set({
+          placedItemsByRoom: {
+            ...byRoom,
+            [targetRoom]: items.map((item) =>
+              item.instanceId === instanceId ? candidate : item,
+            ),
+          },
+        });
+        return true;
+      },
+
       rotateItem(instanceId: string, roomId?: RoomThemeId) {
         const targetRoom = resolveRoomId(roomId);
         const byRoom = get().placedItemsByRoom;
@@ -243,6 +336,7 @@ export const useRoomStore = create<RoomStore>()(
       storage: zustandStorage,
       partialize: (state) => ({
         placedItemsByRoom: state.placedItemsByRoom,
+        starterFurnitureVersion: STARTER_FURNITURE_VERSION,
       }),
       merge: (persisted, current) => ({
         ...current,
