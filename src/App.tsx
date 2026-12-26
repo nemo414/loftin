@@ -20,6 +20,7 @@ import {
 import { getUnlockedChapterIds } from './lib/progression.ts';
 import { playCompletionChime } from './lib/soundEffects.ts';
 import { getTimeOfDayFromDate, isDarkAtmosphere } from './lib/timeOfDay.ts';
+import { useAuthStore } from './store/useAuthStore.ts';
 import { useRoomStore } from './store/useRoomStore.ts';
 import {
   selectIsLockingIn,
@@ -143,6 +144,11 @@ export function App() {
       showToast('Break complete — ready when you are!');
     }
   }, [active?.phase, showToast]);
+
+  // Subscribe to Supabase OAuth / session state changes on mount (no-op when offline/unconfigured).
+  useEffect(() => {
+    return useAuthStore.getState().initAuthListener();
+  }, []);
 
   // Restore focus camera on reload mid-session.
   useEffect(() => {
