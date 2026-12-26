@@ -12,3 +12,4 @@ dist-ssr
 
 blender/
 !.env.example
+src-tauri/target/
