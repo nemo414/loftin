@@ -2,6 +2,7 @@ import {
   ERGONOMIC_CHAIR_ID,
   STARTER_CHAIR_ID,
   STARTER_DESK_ID,
+  STARTER_WINDOW_ID,
   getCatalogItem,
 } from '../data/catalog.ts';
 import type {
@@ -530,6 +531,24 @@ function rectCells(
   return cells;
 }
 
+export const WINDOW_OPENING_WIDTH = 1.44;
+export const WINDOW_OPENING_HEIGHT = 1.4;
+
+export interface WallPanelRect {
+  uCenter: number;
+  yCenter: number;
+  width: number;
+  height: number;
+}
+
+export interface WallOpening {
+  wallId: WallId;
+  uCenter: number;
+  yCenter: number;
+  width: number;
+  height: number;
+}
+
 export const ROOM_WALL_GRIDS: Record<RoomThemeId, readonly WallGridConfig[]> = {
   starter_room: [
     {
@@ -541,7 +560,7 @@ export const ROOM_WALL_GRIDS: Record<RoomThemeId, readonly WallGridConfig[]> = {
       baseY: 0.7,
       wallOffset: -1.985,
       rotationY: 0,
-      blockedCells: rectCells(2, 4, 1, 3),
+      blockedCells: [],
     },
     {
       id: 'wall_left',
@@ -671,6 +690,103 @@ export function getWallCellWorldCenter(
   const u = (wallX + (w - 1) / 2 - (wall.cols - 1) / 2) * wall.cellSize;
   const y = wall.baseY + (wallY + (h - 1) / 2) * wall.cellSize;
   return wall.id === 'wall_back' ? [u, y, wall.wallOffset] : [wall.wallOffset, y, u];
+}
+
+export function getWallOpeningsForRoom(
+  roomId: RoomThemeId,
+  placedItems: readonly PlacedItem[],
+): WallOpening[] {
+  if (roomId !== 'starter_room') return [];
+  const openings: WallOpening[] = [];
+  for (const item of placedItems) {
+    if (
+      item.itemId !== STARTER_WINDOW_ID ||
+      !item.wallId ||
+      item.wallX === undefined ||
+      item.wallY === undefined
+    ) {
+      continue;
+    }
+    const wall = getWallGrid(roomId, item.wallId);
+    const [wx, wy, wz] = getWallCellWorldCenter(wall, item.wallX, item.wallY, [3, 3]);
+    openings.push({
+      wallId: item.wallId,
+      uCenter: item.wallId === 'wall_back' ? wx : wz,
+      yCenter: wy,
+      width: WINDOW_OPENING_WIDTH,
+      height: WINDOW_OPENING_HEIGHT,
+    });
+  }
+  return openings;
+}
+
+export function computeWallSegmentsWithCutout(
+  uMin: number,
+  uMax: number,
+  yMin: number,
+  yMax: number,
+  cutout: { uCenter: number; yCenter: number; width: number; height: number } | null,
+): WallPanelRect[] {
+  const fullPanel: WallPanelRect = {
+    uCenter: (uMin + uMax) / 2,
+    yCenter: (yMin + yMax) / 2,
+    width: uMax - uMin,
+    height: yMax - yMin,
+  };
+  if (!cutout) return [fullPanel];
+
+  const cutU0 = Math.max(uMin, cutout.uCenter - cutout.width / 2);
+  const cutU1 = Math.min(uMax, cutout.uCenter + cutout.width / 2);
+  const cutY0 = Math.max(yMin, cutout.yCenter - cutout.height / 2);
+  const cutY1 = Math.min(yMax, cutout.yCenter + cutout.height / 2);
+
+  if (cutU1 <= cutU0 + 1e-4 || cutY1 <= cutY0 + 1e-4) {
+    return [fullPanel];
+  }
+
+  const panels: WallPanelRect[] = [];
+  const minSize = 0.002;
+  const fullH = yMax - yMin;
+  const cutW = cutU1 - cutU0;
+
+  // Left strip
+  if (cutU0 - uMin > minSize && fullH > minSize) {
+    panels.push({
+      uCenter: (uMin + cutU0) / 2,
+      yCenter: (yMin + yMax) / 2,
+      width: cutU0 - uMin,
+      height: fullH,
+    });
+  }
+  // Right strip
+  if (uMax - cutU1 > minSize && fullH > minSize) {
+    panels.push({
+      uCenter: (cutU1 + uMax) / 2,
+      yCenter: (yMin + yMax) / 2,
+      width: uMax - cutU1,
+      height: fullH,
+    });
+  }
+  // Bottom sill strip
+  if (cutW > minSize && cutY0 - yMin > minSize) {
+    panels.push({
+      uCenter: (cutU0 + cutU1) / 2,
+      yCenter: (yMin + cutY0) / 2,
+      width: cutW,
+      height: cutY0 - yMin,
+    });
+  }
+  // Top header strip
+  if (cutW > minSize && yMax - cutY1 > minSize) {
+    panels.push({
+      uCenter: (cutU0 + cutU1) / 2,
+      yCenter: (cutY1 + yMax) / 2,
+      width: cutW,
+      height: yMax - cutY1,
+    });
+  }
+
+  return panels;
 }
 
 export function migrateLegacyWallSlot(slotId?: string): {
@@ -987,6 +1103,11 @@ export function canPlaceItem(
 
   // Ergonomic chair replaces the default chair via equippedChairId, never placed on grid.
   if (candidate.itemId === ERGONOMIC_CHAIR_ID) return false;
+
+  // Starter movable window only applies to starter_room (other rooms have baked-in windows).
+  if (candidate.itemId === STARTER_WINDOW_ID && roomId && roomId !== 'starter_room') {
+    return false;
+  }
 
   const others = existingItems.filter(
     (item) => item.instanceId !== ignoreInstanceId && item.instanceId !== candidate.instanceId,

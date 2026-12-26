@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { ERGONOMIC_CHAIR_ID, STARTER_CHAIR_ID, getCatalogItem } from '../../data/catalog.ts';
+import {
+  ERGONOMIC_CHAIR_ID,
+  STARTER_CHAIR_ID,
+  STARTER_WINDOW_ID,
+  getCatalogItem,
+} from '../../data/catalog.ts';
 import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
   DEFAULT_SURFACE_ID,
@@ -13,6 +18,7 @@ import {
   getWallCellWorldCenter,
   getWallGrid,
   getWallGridsForRoom,
+  getWallOpeningsForRoom,
   gridToWorld,
   isNoBlockZone,
   isReservedMainCell,
@@ -173,6 +179,10 @@ export function Room({
     [activeRoomId, placedItems],
   );
   const wallGrids = useMemo(() => getWallGridsForRoom(activeRoomId), [activeRoomId]);
+  const wallOpenings = useMemo(
+    () => getWallOpeningsForRoom(activeRoomId, placedItems),
+    [activeRoomId, placedItems],
+  );
   const isErgoChairEquipped = equippedChairId === ERGONOMIC_CHAIR_ID;
 
   const sessionsToday = useMemo(() => {
@@ -718,7 +728,11 @@ export function Room({
     <group name="room-diorama">
       {/* Room 3D Environment: Starter Room, Kamar Kos Hujan, or Blender GLB */}
       {activeRoomId === 'starter_room' ? (
-        <StarterRoom key="starter_room" onPrepare={handlePrepareStudio} />
+        <StarterRoom
+          key="starter_room"
+          openings={wallOpenings}
+          onPrepare={handlePrepareStudio}
+        />
       ) : activeRoomId === 'indo_kos_rain' ? (
         <IndoKosRoom
           key="indo_kos_rain"
@@ -865,7 +879,7 @@ export function Room({
           hoveredWallCell.wallY,
           ghostItem.footprint,
         );
-        const offsetNudge = 0.018;
+        const offsetNudge = ghostItem.itemId === STARTER_WINDOW_ID ? 0.11 : 0.018;
         const gx = wall.id === 'wall_left' ? wx + offsetNudge : wx;
         const gz = wall.id === 'wall_back' ? wz + offsetNudge : wz;
         return (
@@ -874,6 +888,7 @@ export function Room({
               itemId={ghostItem.itemId}
               position={[0, 0, 0]}
               rotationY={wall.rotationY}
+              timeOfDay={timeOfDay}
             />
             <mesh
               position={[
@@ -924,6 +939,7 @@ export function Room({
                 rotationY={wall.rotationY}
                 isEditMode={isEditMode}
                 isSelected={selectedInstanceId === placed.instanceId}
+                timeOfDay={timeOfDay}
                 onSelect={() => onSelectInstance(placed.instanceId)}
               />
             );
@@ -1214,7 +1230,21 @@ export function Room({
                         if (isWallActive) {
                           onPlaceOnWall(wall.id, wallX, wallY);
                         } else {
-                          onSelectInstance(null);
+                          const wallItem = placedItems.find((item) => {
+                            if (item.layer !== 'wall') return false;
+                            if (item.wallId !== wall.id) return false;
+                            if (item.wallX === undefined || item.wallY === undefined) return false;
+                            const cat = getCatalogItem(item.itemId);
+                            if (!cat) return false;
+                            const [w, h] = cat.footprint;
+                            return (
+                              wallX >= item.wallX &&
+                              wallX < item.wallX + w &&
+                              wallY >= item.wallY &&
+                              wallY < item.wallY + h
+                            );
+                          });
+                          onSelectInstance(wallItem ? wallItem.instanceId : null);
                         }
                       }}
                     >

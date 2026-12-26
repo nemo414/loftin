@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Pre-Production Complete + Live Supabase Auth/Sync + Room 3 (`Kamar Kos Hujan`) + Tauri v2 Desktop `.exe` PoC
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (9/9 files, 39/39 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (9/9 files, 42/42 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
 
 ---
 
@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Movable Starter Window with Dynamic Wall Cutouts (`feat/movable-window-cutout`)**:
+  - Added `Wooden Window` (`wall_window_wood`, `3x3` wall item) to `CATALOG` and `DEFAULT_OWNED_ITEM_IDS` in `src/data/catalog.ts`, plus default placement (`starter_window_1`) and v3 save migration in `src/store/useRoomStore.ts`.
+  - Cleared static `blockedCells` on `starter_room`'s back wall and added `getWallOpeningsForRoom` and `computeWallSegmentsWithCutout` in `src/lib/gridUtils.ts` so walls dynamically carve real see-through openings on either `wall_back` or `wall_left` and refill cleanly when moved.
+  - Updated `StarterRoom.tsx`, `FurnitureItem.tsx`, and `Room.tsx` with dynamic wall panel splitting, time-reactive translucent window glass, upright wall selection ring, offset floating ghost preview, and 1-click wall item picking through the Edit Mode wall grid overlay.
+  - Added an SVG thumbnail in `ItemThumbnail.tsx`, hid the starter-only window in non-starter rooms (`ShopModal.tsx`, `App.tsx`, and `canPlaceItem`), and expanded Vitest coverage in `src/lib/gridUtils.test.ts` and `src/store/useRoomStore.test.ts`.
 - *2026-12-27:* Completed **360-Degree All-Directions Orbital Camera Controls (`feat/camera-360-orbit-controls`)**:
   - Added pure spherical orbit math and clamping helpers in `src/lib/cameraOrbit.ts` (`CAMERA_POLAR_MIN = 0.05`, `CAMERA_POLAR_MAX = Math.PI - 0.05`, unbounded horizontal rotation, shortest-arc reset normalization, and zero dead-slack pole clamping).
   - Updated `src/components/canvas/CameraRig.tsx` to support left/middle/right mouse drag, 1-finger touch drag (cancelled automatically on 2-finger pinch), and arrow-key orbit (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown` in 15 degree steps), plus `CAMERA_RESET_EVENT` (`double-click` outside Edit mode, `0` key, or clicking/pressing the active camera preset).

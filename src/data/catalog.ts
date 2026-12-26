@@ -5,12 +5,14 @@ export const PIXEL_MODE_ITEM_ID = 'style_pixel';
 export const STARTER_DESK_ID = 'furn_desk_wood';
 export const STARTER_CHAIR_ID = 'furn_chair_wood';
 export const STARTER_NOTEBOOK_ID = 'prop_notebook';
+export const STARTER_WINDOW_ID = 'wall_window_wood';
 export const LAPTOP_ITEM_ID = 'prop_laptop';
 export const DESK_CLOCK_ITEM_ID = 'prop_clock_led';
 export const DEFAULT_OWNED_ITEM_IDS: readonly string[] = [
   STARTER_DESK_ID,
   STARTER_CHAIR_ID,
   STARTER_NOTEBOOK_ID,
+  STARTER_WINDOW_ID,
 ];
 
 export const CATALOG: readonly CatalogItem[] = [
@@ -39,6 +41,15 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 0,
     footprint: [1, 1],
     color: '#FAF6F0',
+    starterDefault: true,
+  },
+  {
+    id: STARTER_WINDOW_ID,
+    name: 'Wooden Window',
+    layer: 'wall',
+    price: 0,
+    footprint: [3, 3],
+    color: '#C8A986',
     starterDefault: true,
   },
   {
