@@ -40,6 +40,9 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Parcel Box Removal & Peter Facial Detail Polish (`fix/remove-parcel-box-and-peter-face`)**:
+  - Removed the 3D delivery parcel box from the room floor (`Room.tsx`), cleared parcel queueing on purchase (`useUserStore.ts`), and switched owned Shop items straight to the `Place` button (`ShopModal.tsx`).
+  - Added stylized eyebrows, soft upper eyelid arches, rounded nose, warm smile arc, and translucent cheek blush (`Char_FaceSupplement` in `Character.tsx`) for `loftin_char_nyc.glb` (`nyc_guy`), plus slight inward eye recess adjustment and proper geometry/material disposal on unmount.
 - *2026-12-27:* Completed **1-Click Direct Move, Edit Session Revert & Reset Room to Default (`feat/edit-direct-move-and-reset`)**:
   - Updated Edit Room interaction in `App.tsx` so clicking any placed item immediately enters move mode (`isMovingSelected = true`) without clicking a separate `Move` button; placing drops cleanly back to idle so the next item can be moved in 1 click.
   - Added direct hit-testing in `Room.tsx` so clicking `flooring` rugs or desk `underlay` mats through the grid overlay picks them up directly.
