@@ -236,9 +236,11 @@ export function ShopModal({
                 const canAfford = isAdmin || coins >= item.price;
 
                 const sizeLabel =
-                  item.layer === 'surface' || item.layer === 'wall'
-                    ? `${item.layer} slot`
-                    : `${item.footprint[0]}×${item.footprint[1]} ${item.layer}`;
+                  item.layer === 'surface'
+                    ? `${item.footprint[0]}×${item.footprint[1]} ${item.surfaceRole === 'underlay' ? 'desk mat' : 'desk'}`
+                    : item.layer === 'wall'
+                      ? 'wall slot'
+                      : `${item.footprint[0]}×${item.footprint[1]} ${item.layer}`;
 
                 return (
                   <div
