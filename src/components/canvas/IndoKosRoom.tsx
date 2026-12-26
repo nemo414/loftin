@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 interface IndoKosRoomProps {
   onPrepare?: (group: THREE.Group) => void;
+  occupiedSlots?: ReadonlySet<string>;
 }
 
 /**
@@ -12,9 +13,12 @@ interface IndoKosRoomProps {
  * desk fan, blue water gallon dispenser, single bed with iconic Indonesian bolster
  * ("guling"), wall calendar, warm study lamp, and live Loftin OS laptop screen.
  */
-export function IndoKosRoom({ onPrepare }: IndoKosRoomProps) {
+export function IndoKosRoom({ onPrepare, occupiedSlots }: IndoKosRoomProps) {
   const rootRef = useRef<THREE.Group>(null);
   const fanBladesRef = useRef<THREE.Group>(null);
+  const hasUltrawide = occupiedSlots?.has('desk_back_center') ?? false;
+  const hasBackLeftProp = occupiedSlots?.has('desk_back_left') ?? false;
+  const hasDeskMat = occupiedSlots?.has('desk_mat') ?? false;
 
   useEffect(() => {
     if (rootRef.current && onPrepare) {
@@ -152,13 +156,13 @@ export function IndoKosRoom({ onPrepare }: IndoKosRoomProps) {
         ))}
 
         {/* Desk Mat */}
-        <mesh position={[0, 0.746, 0.08]} receiveShadow>
+        <mesh position={[0, 0.746, 0.08]} receiveShadow visible={!hasDeskMat}>
           <boxGeometry args={[0.78, 0.008, 0.34]} />
           <meshStandardMaterial color="#4D5752" roughness={0.92} />
         </mesh>
 
-        {/* Live Loftin OS Laptop / Monitor */}
-        <group position={[0, 0.745, -0.14]}>
+        {/* Live Loftin OS Laptop / Monitor (auto-hidden when Ultrawide Monitor placed) */}
+        <group position={[0, 0.745, -0.14]} visible={!hasUltrawide}>
           <mesh position={[0, 0.01, 0.06]} castShadow>
             <boxGeometry args={[0.42, 0.018, 0.26]} />
             <meshStandardMaterial color="#333740" roughness={0.75} />
@@ -167,7 +171,7 @@ export function IndoKosRoom({ onPrepare }: IndoKosRoomProps) {
             <boxGeometry args={[0.46, 0.3, 0.018]} />
             <meshStandardMaterial color="#2A2D35" roughness={0.72} />
           </mesh>
-          <mesh position={[0, 0.16, -0.069]} rotation={[-0.12, 0, 0]}>
+          <mesh position={[0, 0.16, -0.069]} rotation={[-0.12, 0, 0]} userData={{ proceduralScreen: true }}>
             <planeGeometry args={[0.43, 0.27]} />
             <meshStandardMaterial
               name="Mat_MonitorScreen"
@@ -185,7 +189,7 @@ export function IndoKosRoom({ onPrepare }: IndoKosRoomProps) {
             <boxGeometry args={[0.14, 0.07, 0.055]} />
             <meshStandardMaterial color="#2D2B2A" roughness={0.8} />
           </mesh>
-          <mesh name="Desk_MiniClockFace" position={[0, 0, 0.029]}>
+          <mesh name="Desk_MiniClockFace" position={[0, 0, 0.029]} userData={{ proceduralScreen: true }}>
             <planeGeometry args={[0.12, 0.05]} />
             <meshStandardMaterial
               name="Mat_DeskClockScreen"
@@ -234,8 +238,8 @@ export function IndoKosRoom({ onPrepare }: IndoKosRoomProps) {
           </group>
         </group>
 
-        {/* Warm Study Lamp on left side of desk */}
-        <group position={[-0.6, 0.745, -0.14]}>
+        {/* Warm Study Lamp on left side of desk (auto-hidden when desk_back_left is occupied) */}
+        <group position={[-0.6, 0.745, -0.14]} visible={!hasBackLeftProp}>
           <mesh position={[0, 0.015, 0]} castShadow>
             <cylinderGeometry args={[0.06, 0.068, 0.03, 16]} />
             <meshStandardMaterial color="#D96B43" roughness={0.75} />

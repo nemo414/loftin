@@ -110,12 +110,14 @@ export function Room({
   onSelectInstance,
 }: RoomProps) {
   const [hoveredCell, setHoveredCell] = useState<{ gridX: number; gridZ: number } | null>(null);
+  const [liveMonitorTexture, setLiveMonitorTexture] = useState<THREE.CanvasTexture | null>(null);
   const windowGlassMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const lampMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const screenMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const showcaseNodesRef = useRef<THREE.Object3D[]>([]);
   const defaultChairNodesRef = useRef<THREE.Object3D[]>([]);
+  const defaultMonitorNodesRef = useRef<THREE.Object3D[]>([]);
   const liveClockRef = useRef<{
     ctx: CanvasRenderingContext2D;
     tex: THREE.CanvasTexture;
@@ -182,6 +184,7 @@ export function Room({
       const screens: THREE.MeshStandardMaterial[] = [];
       const showcaseNodes: THREE.Object3D[] = [];
       const chairNodes: THREE.Object3D[] = [];
+      const monitorNodes: THREE.Object3D[] = [];
 
       studio.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
@@ -190,6 +193,10 @@ export function Room({
         if (name.startsWith('Chair_')) {
           chairNodes.push(child);
           child.visible = !isErgoChairEquipped;
+        }
+
+        if (name.startsWith('Monitor_') && !child.userData?.proceduralScreen) {
+          monitorNodes.push(child);
         }
 
         if (SHOWCASE_DECOR_PREFIXES.some((prefix) => name.startsWith(prefix))) {
@@ -244,9 +251,10 @@ export function Room({
                 const ctx = canvas.getContext('2d');
                 if (ctx) {
                   drawDeskClockCanvas(ctx, new Date(), true);
-                  const tex = new THREE.CanvasTexture(canvas);
+                  const isProceduralScreen = Boolean(child.userData?.proceduralScreen);
+      const tex = new THREE.CanvasTexture(canvas);
                   tex.colorSpace = THREE.SRGBColorSpace;
-                  tex.flipY = cloned.map?.flipY ?? false;
+                  tex.flipY = isProceduralScreen ? true : (cloned.map?.flipY ?? false);
                   tex.anisotropy = 4;
                   cloned.map = tex;
                   cloned.emissiveMap = tex;
@@ -272,14 +280,16 @@ export function Room({
                     tasks,
                     sessionsToday,
                   });
+                  const isProceduralScreen = Boolean(child.userData?.proceduralScreen);
                   const tex = new THREE.CanvasTexture(canvas);
                   tex.colorSpace = THREE.SRGBColorSpace;
-                  tex.flipY = cloned.map?.flipY ?? false;
+                  tex.flipY = isProceduralScreen ? true : (cloned.map?.flipY ?? false);
                   tex.anisotropy = 4;
                   cloned.map = tex;
                   cloned.emissiveMap = tex;
                   cloned.emissive = new THREE.Color('#FFFFFF');
                   liveMonitorRef.current = { ctx, tex };
+                  setLiveMonitorTexture(tex);
                 }
                 screens.push(cloned);
               } else if (isScreen && cloned.emissiveIntensity > 0.05) {
@@ -300,6 +310,7 @@ export function Room({
       screenMatsRef.current = screens;
       showcaseNodesRef.current = showcaseNodes;
       defaultChairNodesRef.current = chairNodes;
+      defaultMonitorNodesRef.current = monitorNodes;
       applyTimeMaterials(timeOfDay);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -475,13 +486,38 @@ export function Room({
       .filter((slot): slot is NonNullable<typeof slot> => slot !== undefined);
   }, [isEditMode, pendingCatalog, placedItems, slotTransforms]);
 
+  const occupiedSlotIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of placedItems) {
+      if (item.slotId) set.add(item.slotId);
+    }
+    return set;
+  }, [placedItems]);
+
+  const hasUltrawideMonitor = occupiedSlotIds.has('desk_back_center');
+
+  // Hide built-in GLB monitors when player places an upgraded Ultrawide Monitor
+  useEffect(() => {
+    for (const node of defaultMonitorNodesRef.current) {
+      node.visible = !hasUltrawideMonitor;
+    }
+  }, [hasUltrawideMonitor]);
+
   return (
     <group name="room-diorama">
       {/* Room 3D Environment: Starter Room, Kamar Kos Hujan, or Blender GLB */}
       {activeRoomId === 'starter_room' ? (
-        <StarterRoom key="starter_room" onPrepare={handlePrepareStudio} />
+        <StarterRoom
+          key="starter_room"
+          onPrepare={handlePrepareStudio}
+          occupiedSlots={occupiedSlotIds}
+        />
       ) : activeRoomId === 'indo_kos_rain' ? (
-        <IndoKosRoom key="indo_kos_rain" onPrepare={handlePrepareStudio} />
+        <IndoKosRoom
+          key="indo_kos_rain"
+          onPrepare={handlePrepareStudio}
+          occupiedSlots={occupiedSlotIds}
+        />
       ) : (
         <GlbModel
           key={activeRoomId}
@@ -592,6 +628,7 @@ export function Room({
                 rotationY={slot.rotationY}
                 isEditMode={isEditMode}
                 isSelected={selectedInstanceId === placed.instanceId}
+                monitorTexture={placed.itemId === 'prop_monitor_uw' ? liveMonitorTexture : null}
                 onSelect={() => onSelectInstance(placed.instanceId)}
               />
             );

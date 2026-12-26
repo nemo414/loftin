@@ -9,6 +9,7 @@ interface FurnitureItemProps {
   rotationY?: number;
   isSelected?: boolean;
   isEditMode?: boolean;
+  monitorTexture?: THREE.CanvasTexture | null;
   onSelect?: () => void;
 }
 
@@ -77,7 +78,13 @@ export function ErgonomicChairMesh() {
   );
 }
 
-function ProceduralMesh({ itemId }: { itemId: string }) {
+function ProceduralMesh({
+  itemId,
+  monitorTexture,
+}: {
+  itemId: string;
+  monitorTexture?: THREE.CanvasTexture | null;
+}) {
   switch (itemId) {
     case 'prop_mug':
       return (
@@ -343,16 +350,27 @@ function ProceduralMesh({ itemId }: { itemId: string }) {
             <boxGeometry args={[0.62, 0.24, 0.026]} />
             <meshStandardMaterial color="#252932" roughness={0.8} metalness={0.08} flatShading={false} />
           </mesh>
-          {/* Warm soft glowing screen */}
+          {/* Live Loftin OS screen (or cozy dark fallback) */}
           <mesh position={[0, 0.25, 0.019]}>
             <planeGeometry args={[0.58, 0.21]} />
             <meshStandardMaterial
-              color="#FFF0CE"
-              emissive="#FFD996"
-              emissiveIntensity={0.45}
-              roughness={0.5}
-              metalness={0.0}
+              color={monitorTexture ? '#FFFFFF' : '#262C3D'}
+              map={monitorTexture ?? undefined}
+              emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
+              emissiveMap={monitorTexture ?? undefined}
+              emissiveIntensity={monitorTexture ? 0.92 : 0.35}
+              roughness={0.28}
+              metalness={0.02}
             />
+          </mesh>
+          {/* Compact wireless mechanical keyboard in front of monitor */}
+          <mesh position={[0, 0.01, 0.22]} castShadow receiveShadow>
+            <boxGeometry args={[0.3, 0.016, 0.11]} />
+            <meshStandardMaterial color="#2C303A" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.019, 0.22]}>
+            <boxGeometry args={[0.27, 0.004, 0.085]} />
+            <meshStandardMaterial color="#E6E1D8" roughness={0.8} />
           </mesh>
         </group>
       );
@@ -450,6 +468,7 @@ export function FurnitureItem({
   rotationY = 0,
   isSelected = false,
   isEditMode = false,
+  monitorTexture = null,
   onSelect,
 }: FurnitureItemProps) {
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -459,7 +478,7 @@ export function FurnitureItem({
   };
 
   const catalogItem = getCatalogItem(itemId);
-  const procedural = <ProceduralMesh itemId={itemId} />;
+  const procedural = <ProceduralMesh itemId={itemId} monitorTexture={monitorTexture} />;
 
   return (
     <group
