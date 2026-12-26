@@ -37,6 +37,7 @@ import {
 } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { CameraMode, TimeOfDay } from '../../types/loftin.ts';
+import { CAMERA_RESET_EVENT } from '../canvas/CameraRig.tsx';
 
 const CAMERA_OPTIONS: readonly {
   mode: CameraMode;
@@ -167,6 +168,7 @@ export function TopBar({
 
   const handleCameraSelect = (mode: CameraMode) => {
     setCameraMode(mode);
+    window.dispatchEvent(new CustomEvent(CAMERA_RESET_EVENT));
     if (isLockingIn) {
       setFocusCamera(mode);
     }

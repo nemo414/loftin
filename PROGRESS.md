@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Pre-Production Complete + Live Supabase Auth/Sync + Room 3 (`Kamar Kos Hujan`) + Tauri v2 Desktop `.exe` PoC
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (8/8 files, 34/34 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (9/9 files, 39/39 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **360-Degree All-Directions Orbital Camera Controls (`feat/camera-360-orbit-controls`)**:
+  - Added pure spherical orbit math and clamping helpers in `src/lib/cameraOrbit.ts` (`CAMERA_POLAR_MIN = 0.05`, `CAMERA_POLAR_MAX = Math.PI - 0.05`, unbounded horizontal rotation, shortest-arc reset normalization, and zero dead-slack pole clamping).
+  - Updated `src/components/canvas/CameraRig.tsx` to support left/middle/right mouse drag, 1-finger touch drag (cancelled automatically on 2-finger pinch), and arrow-key orbit (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown` in 15 degree steps), plus `CAMERA_RESET_EVENT` (`double-click` outside Edit mode, `0` key, or clicking/pressing the active camera preset).
+  - Wired `CAMERA_RESET_EVENT` in `src/components/hud/TopBar.tsx` and `src/App.tsx`, and added `src/lib/cameraOrbit.test.ts` covering round-trip spherical math, polar bounds, angle wrapping, drag directions, and keyboard stepping.
 - *2026-12-27:* Completed **Clamped Smooth Camera Zoom Controls (`feat/camera-zoom-controls`)**:
   - Added pure zoom bounds and clamping helpers in `src/lib/cameraZoom.ts` (`isometric`: `0.58` to `1.48`, `topdown`: `0.55` to `1.38`, `lockin`: `0.62` to `1.45`) covering wheel deltas and two-finger pinch ratios.
   - Updated `src/components/canvas/CameraRig.tsx` to support smooth exponentially damped zoom via canvas mouse wheel/trackpad scroll (`{ passive: false }`), two-finger touch pinch, and keyboard shortcuts (`+`/`=` zoom in, `-` zoom out, `0` reset), automatically resetting zoom to `1` on camera mode change and keeping modals scrollable.

@@ -1,7 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_THEMES } from '../../data/rooms.ts';
+import {
+  ORBIT_DRAG_THRESHOLD_PX,
+  ORBIT_KEYBOARD_STEP,
+  applyOrbitDragDelta,
+  applyOrbitStep,
+  clampCameraPolar,
+  normalizeAngleSigned,
+  offsetToSpherical,
+  sphericalToOffset,
+} from '../../lib/cameraOrbit.ts';
 import {
   applyPinchZoomRatio,
   applyWheelZoomDelta,
@@ -12,12 +22,24 @@ import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { CameraMode, PlacedItem, RoomThemeId } from '../../types/loftin.ts';
 
+export const CAMERA_RESET_EVENT = 'loftin:camera-reset';
+
 interface CameraPreset {
   position: readonly [number, number, number];
   target: readonly [number, number, number];
   fov: number;
   maxNarrowScale: number;
   parallaxStrength: number;
+}
+
+interface ActiveDragState {
+  pointerId: number;
+  isTouch: boolean;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  hasDragged: boolean;
 }
 
 const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
@@ -58,31 +80,44 @@ function computeDesiredCamera(
   pointerX: number,
   pointerY: number,
   zoomScale: number,
+  azimuthDelta: number,
+  polarDelta: number,
   outPosition: THREE.Vector3,
   outTarget: THREE.Vector3,
   scratchOffset: THREE.Vector3,
-): void {
+): number {
   outTarget.set(preset.target[0], preset.target[1], preset.target[2]);
-  scratchOffset.set(
-    preset.position[0] - preset.target[0],
-    preset.position[1] - preset.target[1],
-    preset.position[2] - preset.target[2],
-  );
+  const dx = preset.position[0] - preset.target[0];
+  const dy = preset.position[1] - preset.target[1];
+  const dz = preset.position[2] - preset.target[2];
+
+  const baseSpherical = offsetToSpherical(dx, dy, dz);
+  let effectiveRadius = baseSpherical.radius;
 
   const aspect = width / Math.max(height, 1);
   if (aspect < 1) {
     const scale = Math.min(preset.maxNarrowScale, 1 / Math.max(aspect, 0.52));
-    scratchOffset.multiplyScalar(scale);
+    effectiveRadius *= scale;
   }
 
-  scratchOffset.multiplyScalar(zoomScale);
+  effectiveRadius *= zoomScale;
+  const azimuth = baseSpherical.azimuth + azimuthDelta;
+  const polar = clampCameraPolar(baseSpherical.polar + polarDelta);
+  const [ox, oy, oz] = sphericalToOffset(effectiveRadius, azimuth, polar);
+
+  scratchOffset.set(ox, oy, oz);
   outPosition.copy(outTarget).add(scratchOffset);
 
-  // Subtle organic pointer parallax for tactile diorama depth
+  // Fade pointer parallax to 0 as user orbits away so rear/side views stay natural
   if (preset.parallaxStrength > 0) {
-    outPosition.x += pointerX * preset.parallaxStrength;
-    outPosition.y += pointerY * preset.parallaxStrength * 0.65;
+    const orbitFade = Math.max(0, 1 - (Math.abs(azimuthDelta) + Math.abs(polarDelta)) * 3);
+    if (orbitFade > 0) {
+      outPosition.x += pointerX * preset.parallaxStrength * orbitFade;
+      outPosition.y += pointerY * preset.parallaxStrength * 0.65 * orbitFade;
+    }
   }
+
+  return baseSpherical.polar;
 }
 
 interface CameraRigProps {
@@ -121,15 +156,46 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
   const currentLookAtRef = useRef(new THREE.Vector3());
   const targetZoomRef = useRef(1);
   const currentZoomRef = useRef(1);
+  const targetAzimuthDeltaRef = useRef(0);
+  const currentAzimuthDeltaRef = useRef(0);
+  const targetPolarDeltaRef = useRef(0);
+  const currentPolarDeltaRef = useRef(0);
+  const basePolarRef = useRef(1.0);
+  const isDraggingRef = useRef(false);
+  const dragStateRef = useRef<ActiveDragState | null>(null);
+  const activeTouchIdsRef = useRef<Set<number>>(new Set());
+  const suppressNextClickRef = useRef(false);
+  const suppressClickTimerRef = useRef<number | null>(null);
   const pinchDistRef = useRef<number | null>(null);
 
-  useEffect(() => {
+  const resetView = useCallback(() => {
+    currentAzimuthDeltaRef.current = normalizeAngleSigned(currentAzimuthDeltaRef.current);
+    targetAzimuthDeltaRef.current = 0;
+    targetPolarDeltaRef.current = 0;
     targetZoomRef.current = 1;
     invalidate();
-  }, [cameraMode, invalidate]);
+  }, [invalidate]);
+
+  useEffect(() => {
+    dragStateRef.current = null;
+    isDraggingRef.current = false;
+    gl.domElement.style.cursor = '';
+    resetView();
+  }, [cameraMode, gl, resetView]);
 
   useEffect(() => {
     const domElement = gl.domElement;
+    const clickRoot = domElement.parentElement ?? domElement;
+
+    const clearActiveDrag = () => {
+      dragStateRef.current = null;
+      isDraggingRef.current = false;
+      domElement.style.cursor = '';
+    };
+
+    const handleResetEvent = () => {
+      resetView();
+    };
 
     const handleWheel = (event: WheelEvent) => {
       event.preventDefault();
@@ -141,12 +207,124 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
       invalidate();
     };
 
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 1 && event.button !== 2) {
+        return;
+      }
+      if (event.pointerType === 'touch') {
+        activeTouchIdsRef.current.add(event.pointerId);
+        if (activeTouchIdsRef.current.size >= 2 || pinchDistRef.current !== null) {
+          clearActiveDrag();
+          return;
+        }
+      }
+      dragStateRef.current = {
+        pointerId: event.pointerId,
+        isTouch: event.pointerType === 'touch',
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        hasDragged: false,
+      };
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const drag = dragStateRef.current;
+      if (!drag || drag.pointerId !== event.pointerId || pinchDistRef.current !== null) {
+        return;
+      }
+
+      if (!drag.hasDragged) {
+        const dist = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+        if (dist < ORBIT_DRAG_THRESHOLD_PX) return;
+        drag.hasDragged = true;
+        isDraggingRef.current = true;
+        domElement.style.cursor = 'grabbing';
+        drag.lastX = event.clientX;
+        drag.lastY = event.clientY;
+        return;
+      }
+
+      const dx = event.clientX - drag.lastX;
+      const dy = event.clientY - drag.lastY;
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+
+      const next = applyOrbitDragDelta(
+        {
+          azimuthDelta: targetAzimuthDeltaRef.current,
+          polarDelta: targetPolarDeltaRef.current,
+        },
+        dx,
+        dy,
+        basePolarRef.current,
+      );
+      targetAzimuthDeltaRef.current = next.azimuthDelta;
+      targetPolarDeltaRef.current = next.polarDelta;
+      invalidate();
+    };
+
+    const handlePointerUp = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') {
+        activeTouchIdsRef.current.delete(event.pointerId);
+      }
+      const drag = dragStateRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+
+      if (drag.hasDragged) {
+        suppressNextClickRef.current = true;
+        if (suppressClickTimerRef.current !== null) {
+          window.clearTimeout(suppressClickTimerRef.current);
+        }
+        suppressClickTimerRef.current = window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+          suppressClickTimerRef.current = null;
+        }, 120);
+      }
+      clearActiveDrag();
+    };
+
+    const handleClickCapture = (event: MouseEvent) => {
+      if (suppressNextClickRef.current && event.target === domElement) {
+        event.stopPropagation();
+        event.preventDefault();
+        suppressNextClickRef.current = false;
+        if (suppressClickTimerRef.current !== null) {
+          window.clearTimeout(suppressClickTimerRef.current);
+          suppressClickTimerRef.current = null;
+        }
+      }
+    };
+
+    const handleContextMenu = (event: MouseEvent) => {
+      event.preventDefault();
+    };
+
+    const handleDoubleClick = () => {
+      if (!useRoomStore.getState().isEditMode) {
+        resetView();
+      }
+    };
+
     const handleTouchStart = (event: TouchEvent) => {
-      pinchDistRef.current =
-        event.touches.length === 2 ? getTouchDistance(event.touches) : null;
+      if (event.touches.length >= 2) {
+        clearActiveDrag();
+        pinchDistRef.current = getTouchDistance(event.touches);
+      } else {
+        pinchDistRef.current = null;
+      }
     };
 
     const handleTouchMove = (event: TouchEvent) => {
+      if (
+        event.touches.length === 1 &&
+        dragStateRef.current?.isTouch &&
+        dragStateRef.current.hasDragged
+      ) {
+        event.preventDefault();
+        return;
+      }
       if (event.touches.length !== 2 || pinchDistRef.current === null) return;
       const nextDist = getTouchDistance(event.touches);
       if (nextDist === null) return;
@@ -187,40 +365,106 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
         targetZoomRef.current = clampCameraZoom(targetZoomRef.current + 0.12, cameraMode);
         invalidate();
       } else if (event.key === '0') {
-        targetZoomRef.current = 1;
+        resetView();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const next = applyOrbitStep(
+          { azimuthDelta: targetAzimuthDeltaRef.current, polarDelta: targetPolarDeltaRef.current },
+          ORBIT_KEYBOARD_STEP,
+          0,
+          basePolarRef.current,
+        );
+        targetAzimuthDeltaRef.current = next.azimuthDelta;
+        targetPolarDeltaRef.current = next.polarDelta;
+        invalidate();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        const next = applyOrbitStep(
+          { azimuthDelta: targetAzimuthDeltaRef.current, polarDelta: targetPolarDeltaRef.current },
+          -ORBIT_KEYBOARD_STEP,
+          0,
+          basePolarRef.current,
+        );
+        targetAzimuthDeltaRef.current = next.azimuthDelta;
+        targetPolarDeltaRef.current = next.polarDelta;
+        invalidate();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        const next = applyOrbitStep(
+          { azimuthDelta: targetAzimuthDeltaRef.current, polarDelta: targetPolarDeltaRef.current },
+          0,
+          -ORBIT_KEYBOARD_STEP,
+          basePolarRef.current,
+        );
+        targetAzimuthDeltaRef.current = next.azimuthDelta;
+        targetPolarDeltaRef.current = next.polarDelta;
+        invalidate();
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        const next = applyOrbitStep(
+          { azimuthDelta: targetAzimuthDeltaRef.current, polarDelta: targetPolarDeltaRef.current },
+          0,
+          ORBIT_KEYBOARD_STEP,
+          basePolarRef.current,
+        );
+        targetAzimuthDeltaRef.current = next.azimuthDelta;
+        targetPolarDeltaRef.current = next.polarDelta;
         invalidate();
       }
     };
 
     domElement.addEventListener('wheel', handleWheel, { passive: false });
+    domElement.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    clickRoot.addEventListener('click', handleClickCapture, { capture: true });
+    domElement.addEventListener('contextmenu', handleContextMenu);
+    domElement.addEventListener('dblclick', handleDoubleClick);
     domElement.addEventListener('touchstart', handleTouchStart, { passive: true });
     domElement.addEventListener('touchmove', handleTouchMove, { passive: false });
     domElement.addEventListener('touchend', handleTouchEnd, { passive: true });
     domElement.addEventListener('touchcancel', handleTouchEnd, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener(CAMERA_RESET_EVENT, handleResetEvent);
 
     return () => {
+      if (suppressClickTimerRef.current !== null) {
+        window.clearTimeout(suppressClickTimerRef.current);
+        suppressClickTimerRef.current = null;
+      }
+      domElement.style.cursor = '';
       domElement.removeEventListener('wheel', handleWheel);
+      domElement.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+      clickRoot.removeEventListener('click', handleClickCapture, { capture: true });
+      domElement.removeEventListener('contextmenu', handleContextMenu);
+      domElement.removeEventListener('dblclick', handleDoubleClick);
       domElement.removeEventListener('touchstart', handleTouchStart);
       domElement.removeEventListener('touchmove', handleTouchMove);
       domElement.removeEventListener('touchend', handleTouchEnd);
       domElement.removeEventListener('touchcancel', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener(CAMERA_RESET_EVENT, handleResetEvent);
     };
-  }, [cameraMode, gl, invalidate]);
+  }, [cameraMode, gl, invalidate, resetView]);
 
   useEffect(() => {
     if (initializedRef.current) return;
     initializedRef.current = true;
 
     const preset = getActivePreset(cameraMode, activeRoomId, placedItems);
-    computeDesiredCamera(
+    basePolarRef.current = computeDesiredCamera(
       preset,
       size.width,
       size.height,
       0,
       0,
       currentZoomRef.current,
+      currentAzimuthDeltaRef.current,
+      currentPolarDeltaRef.current,
       desiredPositionRef.current,
       desiredTargetRef.current,
       offsetRef.current,
@@ -240,6 +484,7 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
     const dt = Math.min(delta, 0.1);
     const t = 1 - Math.exp(-dt * 5.2);
     const zoomT = 1 - Math.exp(-dt * 10);
+    const orbitT = 1 - Math.exp(-dt * 12);
     const preset = getActivePreset(cameraMode, activeRoomId, placedItems);
 
     currentZoomRef.current = THREE.MathUtils.lerp(
@@ -247,27 +492,60 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
       targetZoomRef.current,
       zoomT,
     );
-    if (Math.abs(currentZoomRef.current - targetZoomRef.current) > 0.0005) {
-      invalidate();
-    } else {
+    const isZoomMoving = Math.abs(currentZoomRef.current - targetZoomRef.current) > 0.0005;
+    if (!isZoomMoving) {
       currentZoomRef.current = targetZoomRef.current;
     }
 
-    computeDesiredCamera(
+    currentAzimuthDeltaRef.current = THREE.MathUtils.lerp(
+      currentAzimuthDeltaRef.current,
+      targetAzimuthDeltaRef.current,
+      orbitT,
+    );
+    const isAzMoving =
+      Math.abs(currentAzimuthDeltaRef.current - targetAzimuthDeltaRef.current) > 0.0005;
+    if (!isAzMoving) {
+      currentAzimuthDeltaRef.current = targetAzimuthDeltaRef.current;
+    }
+
+    currentPolarDeltaRef.current = THREE.MathUtils.lerp(
+      currentPolarDeltaRef.current,
+      targetPolarDeltaRef.current,
+      orbitT,
+    );
+    const isPolMoving =
+      Math.abs(currentPolarDeltaRef.current - targetPolarDeltaRef.current) > 0.0005;
+    if (!isPolMoving) {
+      currentPolarDeltaRef.current = targetPolarDeltaRef.current;
+    }
+
+    const isOrbitSettling = isZoomMoving || isAzMoving || isPolMoving || isDraggingRef.current;
+
+    basePolarRef.current = computeDesiredCamera(
       preset,
       size.width,
       size.height,
       pointer.x,
       pointer.y,
       currentZoomRef.current,
+      currentAzimuthDeltaRef.current,
+      currentPolarDeltaRef.current,
       desiredPositionRef.current,
       desiredTargetRef.current,
       offsetRef.current,
     );
 
-    camera.position.lerp(desiredPositionRef.current, t);
-    currentLookAtRef.current.lerp(desiredTargetRef.current, t);
+    const posT = isOrbitSettling ? 1 - Math.exp(-dt * 16) : t;
+    camera.position.lerp(desiredPositionRef.current, posT);
+    currentLookAtRef.current.lerp(desiredTargetRef.current, posT);
     camera.lookAt(currentLookAtRef.current);
+
+    if (
+      isOrbitSettling ||
+      camera.position.distanceToSquared(desiredPositionRef.current) > 0.0001
+    ) {
+      invalidate();
+    }
 
     if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - preset.fov) > 0.01) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, preset.fov, t);
