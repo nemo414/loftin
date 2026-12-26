@@ -3,6 +3,7 @@ import { Check, Move, RotateCw, ShoppingBag, Sparkles, Trash2, X } from 'lucide-
 import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
 import { AuthModal } from './components/hud/AuthModal.tsx';
+import { OnboardingCard } from './components/hud/OnboardingCard.tsx';
 import { ReflectionModal } from './components/hud/ReflectionModal.tsx';
 import { ShopModal } from './components/hud/ShopModal.tsx';
 import { SoundMixer } from './components/hud/SoundMixer.tsx';
@@ -16,9 +17,9 @@ import {
   ERGONOMIC_CHAIR_ID,
   getCatalogItem,
 } from './data/catalog.ts';
+import { getUnlockedChapterIds } from './lib/progression.ts';
 import { playCompletionChime } from './lib/soundEffects.ts';
 import { getTimeOfDayFromDate, isDarkAtmosphere } from './lib/timeOfDay.ts';
-import { useAuthStore } from './store/useAuthStore.ts';
 import { useRoomStore } from './store/useRoomStore.ts';
 import {
   selectIsLockingIn,
@@ -40,14 +41,15 @@ function createInstanceId(itemId: string): string {
 }
 
 export function App() {
-  const currentUser = useAuthStore((s) => s.currentUser);
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
   const active = useSessionStore((s) => s.active);
   const isLockingIn = useSessionStore(selectIsLockingIn);
 
   const isEditMode = useRoomStore((s) => s.isEditMode);
-  const placedItems = useRoomStore((s) => s.placedItems);
+  const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
+  const placedItems = placedItemsByRoom[activeRoomId] ?? [];
   const setEditMode = useRoomStore((s) => s.setEditMode);
   const placeItem = useRoomStore((s) => s.placeItem);
   const moveItem = useRoomStore((s) => s.moveItem);
@@ -61,6 +63,7 @@ export function App() {
   const [isSoundOpen, setIsSoundOpen] = useState(false);
   const [hasActiveSound, setHasActiveSound] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isWardrobeOpen, setIsWardrobeOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
@@ -263,6 +266,7 @@ export function App() {
         setIsShopOpen(false);
         setIsWardrobeOpen(false);
         setIsProfileOpen(false);
+        setIsAuthOpen(false);
         setIsTasksOpen(false);
         setIsSoundOpen(false);
       }
@@ -397,7 +401,7 @@ export function App() {
           setSelectedInstanceId(id);
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
-        isOverlayPaused={isShopOpen || isProfileOpen || !currentUser}
+        isOverlayPaused={isShopOpen || isProfileOpen || isAuthOpen}
         isLiveModalOpen={isWardrobeOpen}
       />
 
@@ -415,6 +419,7 @@ export function App() {
           setIsSoundOpen((open) => !open);
         }}
         onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenAuth={() => setIsAuthOpen(true)}
         onOpenWardrobe={() => setIsWardrobeOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
         onToggleEditMode={handleToggleEditMode}
@@ -607,6 +612,15 @@ export function App() {
         onComplete={() => {
           setBlurtNote('');
           setIsCelebrating(true);
+          const totalMins = useSessionStore
+            .getState()
+            .sessionLogs.reduce((acc, log) => acc + log.durationMinutes, 0);
+          const userState = useUserStore.getState();
+          for (const chapterId of getUnlockedChapterIds(totalMins)) {
+            if (!userState.unlockedChapters.includes(chapterId)) {
+              userState.unlockChapter(chapterId);
+            }
+          }
           showToast('Session logged & coins claimed!');
         }}
       />
@@ -633,8 +647,15 @@ export function App() {
         onNotify={showToast}
       />
 
-      {!currentUser && (
-        <AuthModal timeOfDay={timeOfDay} onAuthenticated={showToast} />
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        timeOfDay={timeOfDay}
+        onAuthenticated={showToast}
+      />
+
+      {!isLockingIn && !isEditMode && !isShopOpen && !isWardrobeOpen && !isProfileOpen && !isAuthOpen && (
+        <OnboardingCard timeOfDay={timeOfDay} onFinish={showToast} />
       )}
     </main>
   );

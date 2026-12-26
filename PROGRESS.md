@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Deploy-Ready Polish — Multi-Room, Poly Haven NYC Apartment, Full 3D Shop Placement & 24 Illustrated Shop Thumbnails (Complete — Verified)
-- **Last Verified Build:** 2026-12-24 — `npx tsc -b` (0 errors), `npx vitest run` (13/13 passed), `npm run build` (clean, 0 warnings)
+- **Active Phase:** Pre-Production Track 1 — Starter Mode, Per-Room Layout, Guest-First Flow, Dev-Only Auth Cleanup, Study Arc & Onboarding (Complete — Verified)
+- **Last Verified Build:** 2026-12-26 — `npx tsc -b` (0 errors), `npx vitest run` (16/16 passed), `npm run build` (clean, 0 warnings)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-26:* Completed **Pre-Production Track 1** on `feat/preprod-track-1`:
+  - **Per-Room Grid & Layout (`gridUtils.ts`, `useRoomStore.ts`, `Room.tsx`, `ShopModal.tsx`, `App.tsx`):** Migrated flat `placedItems` to `placedItemsByRoom: Record<RoomThemeId, PlacedItem[]>` with seamless v1→v2 storage migration (`migratePersistedRoomState`) and per-room `NO_BLOCK_ZONE` / `RESERVED_MAIN_CELLS` (`walnut_studio` `-X` desk vs `nyc_apartment` `-Z` desk).
+  - **Guest-First & Dev-Only Admin (`useAuthStore.ts`, `AuthModal.tsx`, `TopBar.tsx`, `App.tsx`):** Removed forced login wall on initial load; users enter directly as Guest and can open Sign In/Register anytime from TopBar. Gated `SEEDED_ADMIN_ACCOUNT` and unlimited coins behind `import.meta.env.DEV` and hashed local offline passwords.
+  - **Starter Default, Study Arc, Room Level & Delivery Queue (`progression.ts`, `useUserStore.ts`, `OnboardingCard.tsx`, `ShopModal.tsx`):** Production builds now default to `roomPreset: 'starter'` (50 coins, empty decor, no free pet). Added `STUDY_ARCS`, `JOURNEY_CHAPTERS` (5h/20h/50h/100h), `computeRoomLevel` (Lv.1–5 shown in TopBar account menu), tactile `Unbox` delivery parcel flow in Shop, and a non-blocking 3-step `OnboardingCard`.
 - *2026-12-24:* Completed **Deploy-Ready Shop & Multi-Room Polish** on `main`:
   - **Per-Room 3D Placement (`gridUtils.ts`, `Room.tsx`):** Added `getSlotTransformsForRoom(roomId)` so all 7 surface slots (including a 5th general slot `desk_side_shelf`) and 3 wall slots snap accurately onto the real desks, credenza/workbench, and walls of both `walnut_studio` and `nyc_apartment`. Wired `equippedChairId === ERGONOMIC_CHAIR_ID` to hide default studio `Chair_*` meshes and render `<ErgonomicChairMesh />` in place.
   - **Upgraded 3D Shiba Pet (`Pet.tsx`):** Replaced plain fallback spheres for `pet_shiba` (Kuro) with a detailed sitting 3D Shiba Inu (pointed ears, cream muzzle/cheeks/eyebrows, red collar + brass bell, curly tail, paws).

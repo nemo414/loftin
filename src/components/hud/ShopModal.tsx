@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Coins, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { Check, Coins, Package, ShoppingBag, Sparkles, X } from 'lucide-react';
 import {
   CATALOG,
   COSMETIC_CATALOG,
@@ -47,12 +47,16 @@ export function ShopModal({
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
   const renderStyle = useUserStore((s) => s.renderStyle);
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const pendingDeliveries = useUserStore((s) => s.pendingDeliveries) ?? [];
   const buyItem = useUserStore((s) => s.buyItem);
+  const unboxDelivery = useUserStore((s) => s.unboxDelivery);
   const setActiveWeather = useUserStore((s) => s.setActiveWeather);
   const setActivePetId = useUserStore((s) => s.setActivePetId);
   const setRenderStyle = useUserStore((s) => s.setRenderStyle);
 
-  const placedItems = useRoomStore((s) => s.placedItems);
+  const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
+  const placedItems = placedItemsByRoom[activeRoomId] ?? [];
   const isAdmin = useAuthStore(selectIsAdmin);
 
   const [filter, setFilter] = useState<ShopFilter>('all');
@@ -221,6 +225,7 @@ export function ShopModal({
                 const isOwned = ownedItemIds.includes(item.id);
                 const isErgoChair = item.id === ERGONOMIC_CHAIR_ID;
                 const isPlaced = placedItems.some((p) => p.itemId === item.id);
+                const isPendingParcel = pendingDeliveries.some((d) => d.itemId === item.id);
                 const isEquipped = isErgoChair && equippedChairId === ERGONOMIC_CHAIR_ID;
                 const canAfford = isAdmin || coins >= item.price;
 
@@ -270,13 +275,21 @@ export function ShopModal({
                       <button
                         type="button"
                         onClick={() => {
+                          if (isPendingParcel) {
+                            unboxDelivery(item.id);
+                            onNotify?.(`Unboxed ${item.name}!`);
+                          }
                           onStartPlaceItem(item.id);
                           onClose();
                         }}
                         className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-accent-secondary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
                       >
-                        <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        <span>Place</span>
+                        {isPendingParcel ? (
+                          <Package className="h-3 w-3" aria-hidden="true" />
+                        ) : (
+                          <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span>{isPendingParcel ? 'Unbox' : 'Place'}</span>
                       </button>
                     )}
                   </div>
