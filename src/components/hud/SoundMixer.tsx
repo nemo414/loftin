@@ -4,6 +4,7 @@ import {
   CloudRain,
   Flower2,
   Grid3x3,
+  Music2,
   Snowflake,
   Volume2,
   VolumeX,
@@ -20,14 +21,21 @@ import {
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 
-type SoundChannelId = 'rain' | 'brown' | 'white' | 'snow' | 'petals';
+type SoundChannelId = 'lofi' | 'rain' | 'brown' | 'white' | 'snow' | 'petals';
 
 type ChannelVolumes = Record<SoundChannelId, number>;
 
 interface AudioEngine {
   ctx: AudioContext;
   gains: Record<SoundChannelId, GainNode>;
+  stopLofiTimer: () => void;
 }
+
+const SOUND_PRESETS: readonly { label: string; volumes: Partial<ChannelVolumes> }[] = [
+  { label: 'Rainy Night', volumes: { lofi: 45, rain: 55, brown: 20, white: 0, snow: 0, petals: 0 } },
+  { label: 'Warm Café', volumes: { lofi: 60, brown: 30, rain: 0, white: 0, snow: 0, petals: 0 } },
+  { label: 'Deep Focus', volumes: { brown: 50, white: 15, lofi: 0, rain: 0, snow: 0, petals: 0 } },
+];
 
 const CHANNEL_CONFIG: readonly {
   id: SoundChannelId;
@@ -37,6 +45,7 @@ const CHANNEL_CONFIG: readonly {
   requiredOwnedId?: string;
   Icon: typeof CloudRain;
 }[] = [
+  { id: 'lofi', label: 'Cozy Lofi Chords', hint: 'Warm Rhodes-style focus loop', maxGain: 0.22, Icon: Music2 },
   { id: 'rain', label: 'Window Rain', hint: 'Soft steady rainfall', maxGain: 0.34, Icon: CloudRain },
   { id: 'brown', label: 'Brown Noise', hint: 'Deep warm low-end hum', maxGain: 0.42, Icon: Waves },
   { id: 'white', label: 'White Noise', hint: 'Airy focus static', maxGain: 0.18, Icon: Wind },
@@ -212,7 +221,48 @@ function initAudioEngine(): AudioEngine | null {
   petalsSource.start();
   gains.petals = petalsGain;
 
-  return { ctx, gains };
+  // Generative Cozy Lofi Rhodes Chords (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+  const lofiGain = ctx.createGain();
+  lofiGain.gain.value = 0;
+  const lofiFilter = ctx.createBiquadFilter();
+  lofiFilter.type = 'lowpass';
+  lofiFilter.frequency.value = 1150;
+  lofiFilter.connect(lofiGain);
+  lofiGain.connect(ctx.destination);
+  gains.lofi = lofiGain;
+
+  const chords: readonly number[][] = [
+    [174.61, 220.0, 261.63, 329.63], // Fmaj7
+    [164.81, 196.0, 246.94, 293.66], // Em7
+    [146.83, 174.61, 220.0, 261.63], // Dm7
+    [130.81, 164.81, 196.0, 246.94], // Cmaj7
+  ];
+  let chordIndex = 0;
+
+  const triggerChord = () => {
+    if (ctx.state !== 'running' || lofiGain.gain.value < 0.002) return;
+    const now = ctx.currentTime;
+    const notes = chords[chordIndex % chords.length];
+    chordIndex += 1;
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const noteGain = ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+      noteGain.gain.setValueAtTime(0.0001, now + idx * 0.045);
+      noteGain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.045 + 0.18);
+      noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+      osc.connect(noteGain);
+      noteGain.connect(lofiFilter);
+      osc.start(now + idx * 0.045);
+      osc.stop(now + 3.5);
+    });
+  };
+
+  const lofiInterval = window.setInterval(triggerChord, 3600);
+  const stopLofiTimer = () => window.clearInterval(lofiInterval);
+
+  return { ctx, gains, stopLofiTimer };
 }
 
 interface SoundMixerProps {
@@ -236,6 +286,7 @@ export function SoundMixer({
   const isLockingIn = useSessionStore(selectIsLockingIn);
 
   const [volumes, setVolumes] = useState<ChannelVolumes>({
+    lofi: 0,
     rain: 0,
     brown: 0,
     white: 0,
@@ -292,6 +343,7 @@ export function SoundMixer({
   useEffect(() => {
     return () => {
       if (engineRef.current) {
+        engineRef.current.stopLofiTimer();
         void engineRef.current.ctx.close();
         engineRef.current = null;
       }
@@ -317,7 +369,11 @@ export function SoundMixer({
   };
 
   const muteAll = () => {
-    setVolumes({ rain: 0, brown: 0, white: 0, snow: 0, petals: 0 });
+    setVolumes({ lofi: 0, rain: 0, brown: 0, white: 0, snow: 0, petals: 0 });
+  };
+
+  const applyPreset = (presetVolumes: Partial<ChannelVolumes>) => {
+    setVolumes((prev) => ({ ...prev, ...presetVolumes }));
   };
 
   const activeFps = batterySaver || isLockingIn ? 28 : 60;
@@ -353,6 +409,20 @@ export function SoundMixer({
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
+      </div>
+
+      {/* Quick Atmosphere Presets */}
+      <div className="mb-2.5 flex flex-wrap gap-1.5">
+        {SOUND_PRESETS.map((preset) => (
+          <button
+            key={preset.label}
+            type="button"
+            onClick={() => applyPreset(preset.volumes)}
+            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${cardBgClass} ${hoverItemClass}`}
+          >
+            {preset.label}
+          </button>
+        ))}
       </div>
 
       {/* Procedural Sound Channels */}
