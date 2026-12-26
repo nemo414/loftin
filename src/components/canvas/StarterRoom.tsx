@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 interface StarterRoomProps {
   onPrepare?: (scene: THREE.Group) => void;
+  occupiedSlots?: ReadonlySet<string>;
 }
 
 /**
@@ -10,8 +11,11 @@ interface StarterRoomProps {
  * Clean, calm, uncluttered room designed as the production starting point
  * before unlocking themed studios or decorating via the Shop.
  */
-export function StarterRoom({ onPrepare }: StarterRoomProps) {
+export function StarterRoom({ onPrepare, occupiedSlots }: StarterRoomProps) {
   const rootRef = useRef<THREE.Group>(null);
+  const hasUltrawide = occupiedSlots?.has('desk_back_center') ?? false;
+  const hasBackLeftProp = occupiedSlots?.has('desk_back_left') ?? false;
+  const hasFrontRightProp = occupiedSlots?.has('desk_front_right') ?? false;
 
   useEffect(() => {
     if (rootRef.current && onPrepare) {
@@ -111,20 +115,20 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
         <meshStandardMaterial color="#E6DDD0" roughness={0.95} />
       </mesh>
 
-      {/* Starter Wooden Study Desk */}
+      {/* Starter Wooden Study Desk (x: -0.94..+0.54, z: -1.76..-1.08) */}
       <group position={[-0.2, 0, -1.42]}>
         {/* Tabletop */}
         <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.38, 0.045, 0.68]} />
+          <boxGeometry args={[1.48, 0.045, 0.68]} />
           <meshStandardMaterial color="#C69D72" roughness={0.62} />
         </mesh>
         {/* 4 Tapered Minimalist Legs */}
         {(
           [
-            [-0.62, -0.28],
-            [0.62, -0.28],
-            [-0.62, 0.28],
-            [0.62, 0.28],
+            [-0.67, -0.28],
+            [0.67, -0.28],
+            [-0.67, 0.28],
+            [0.67, 0.28],
           ] as const
         ).map(([lx, lz], i) => (
           <mesh key={i} position={[lx, 0.35, lz]} castShadow receiveShadow>
@@ -133,8 +137,8 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
           </mesh>
         ))}
 
-        {/* Open Starter Laptop with Live Loftin OS Screen */}
-        <group position={[0.02, 0.745, -0.08]}>
+        {/* Open Starter Laptop (auto-hidden when Ultrawide Monitor occupies desk_back_center) */}
+        <group position={[0.0, 0.745, -0.1]} visible={!hasUltrawide}>
           {/* Laptop Base */}
           <mesh position={[0, 0.008, 0.04]} castShadow receiveShadow>
             <boxGeometry args={[0.36, 0.016, 0.24]} />
@@ -151,9 +155,10 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
               <boxGeometry args={[0.36, 0.23, 0.012]} />
               <meshStandardMaterial color="#D5D7DC" roughness={0.35} metalness={0.45} />
             </mesh>
-            <mesh name="Monitor_Screen" position={[0, 0, 0.008]}>
+            <mesh name="Monitor_Screen" position={[0, 0, 0.008]} userData={{ proceduralScreen: true }}>
               <planeGeometry args={[0.33, 0.2]} />
               <meshStandardMaterial
+                name="Mat_MonitorScreen"
                 color="#FFFFFF"
                 emissive="#FFFFFF"
                 emissiveIntensity={0.85}
@@ -163,8 +168,8 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
           </group>
         </group>
 
-        {/* Minimal Notebook & Pen */}
-        <group position={[0.42, 0.748, 0.08]} rotation={[0, -0.18, 0]}>
+        {/* Minimal Notebook & Pen (auto-hidden when desk_front_right is occupied) */}
+        <group position={[0.52, 0.748, 0.18]} rotation={[0, -0.18, 0]} visible={!hasFrontRightProp}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[0.18, 0.018, 0.23]} />
             <meshStandardMaterial color="#FAF6F0" roughness={0.9} />
@@ -175,15 +180,16 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
           </mesh>
         </group>
 
-        {/* Real-Time Digital Desk Clock */}
-        <group position={[-0.32, 0.745, -0.18]} rotation={[0, 0.22, 0]}>
-          <mesh position={[0, 0.036, 0]} castShadow>
-            <boxGeometry args={[0.15, 0.072, 0.045]} />
+        {/* Real-Time Digital Desk Clock (parked cleanly between back-left and monitor) */}
+        <group position={[-0.4, 0.745, -0.14]} rotation={[0, 0.22, 0]}>
+          <mesh position={[0, 0.034, 0]} castShadow>
+            <boxGeometry args={[0.14, 0.068, 0.042]} />
             <meshStandardMaterial color="#2B2927" roughness={0.55} />
           </mesh>
-          <mesh name="Desk_MiniClockFace" position={[0, 0.036, 0.024]}>
-            <planeGeometry args={[0.132, 0.054]} />
+          <mesh name="Desk_MiniClockFace" position={[0, 0.034, 0.022]} userData={{ proceduralScreen: true }}>
+            <planeGeometry args={[0.124, 0.05]} />
             <meshStandardMaterial
+              name="Mat_DeskClockScreen"
               color="#FFFFFF"
               emissive="#FFFFFF"
               emissiveIntensity={0.9}
@@ -192,8 +198,8 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
           </mesh>
         </group>
 
-        {/* Simple Starter Warm Desk Lamp */}
-        <group position={[-0.54, 0.745, -0.18]}>
+        {/* Simple Starter Warm Desk Lamp (auto-hidden when desk_back_left is occupied) */}
+        <group position={[-0.6, 0.745, -0.18]} visible={!hasBackLeftProp}>
           <mesh position={[0, 0.015, 0]} castShadow>
             <cylinderGeometry args={[0.065, 0.075, 0.03, 16]} />
             <meshStandardMaterial color="#ECE6DC" roughness={0.5} />
@@ -216,6 +222,31 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
             />
           </mesh>
         </group>
+      </group>
+
+      {/* Dedicated Minimal Side Table for desk_side_shelf slot (zero desk overlap) */}
+      <group position={[0.82, 0, -1.42]}>
+        <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.42, 0.04, 0.42]} />
+          <meshStandardMaterial color="#C69D72" roughness={0.65} />
+        </mesh>
+        <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.36, 0.025, 0.36]} />
+          <meshStandardMaterial color="#BC9267" roughness={0.7} />
+        </mesh>
+        {(
+          [
+            [-0.17, -0.17],
+            [0.17, -0.17],
+            [-0.17, 0.17],
+            [0.17, 0.17],
+          ] as const
+        ).map(([sx, sz], i) => (
+          <mesh key={i} position={[sx, 0.28, sz]} castShadow>
+            <boxGeometry args={[0.038, 0.56, 0.038]} />
+            <meshStandardMaterial color="#B0875E" roughness={0.72} />
+          </mesh>
+        ))}
       </group>
 
       {/* Default Starter Wooden Chair (auto-hidden when Ergonomic Chair is equipped) */}
