@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SURFACE_ID,
+  WINDOW_OPENING_HEIGHT,
+  WINDOW_OPENING_WIDTH,
   canPlaceItem,
+  computeWallSegmentsWithCutout,
   getDynamicChairTransform,
   getFootprintWorldCenter,
   getOccupiedCells,
@@ -11,6 +14,7 @@ import {
   getSurfaceGridsForRoom,
   getWallCellWorldCenter,
   getWallGrid,
+  getWallOpeningsForRoom,
   gridToWorld,
   migrateLegacySurfaceSlot,
   migrateLegacyWallSlot,
@@ -309,14 +313,24 @@ describe('gridUtils', () => {
     expect(t90?.rotationY).toBeCloseTo(0, 4);
   });
 
-  it('supports 8x4 2D wall grid with window blockedCells, multi-cell guitar, and legacy migration', () => {
+  it('supports 8x4 2D wall grid with movable starter window, static non-starter blockedCells, multi-cell guitar, and legacy migration', () => {
     const backWall = getWallGrid('starter_room', 'wall_back');
     const [wx, wy, wz] = getWallCellWorldCenter(backWall, 0, 0);
     expect(wx).toBeCloseTo(-1.75, 3);
     expect(wy).toBeCloseTo(0.7, 3);
     expect(wz).toBeCloseTo(-1.985, 3);
 
-    // Clock fits on open back wall cell (1, 2) but is blocked by window cutout (2..4, 1..3)
+    const starterWindow: PlacedItem = {
+      instanceId: 'win-1',
+      itemId: 'wall_window_wood',
+      layer: 'wall',
+      wallId: 'wall_back',
+      wallX: 2,
+      wallY: 1,
+      rotation: 0,
+    };
+
+    // Starter room blocks cells dynamically via placed window, not static blockedCells
     const clockOk: PlacedItem = {
       instanceId: 'clk-1',
       itemId: 'wall_clock',
@@ -326,10 +340,32 @@ describe('gridUtils', () => {
       wallY: 2,
       rotation: 0,
     };
-    expect(canPlaceItem(clockOk, [], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(clockOk, [starterWindow], undefined, 'starter_room')).toBe(true);
     expect(
-      canPlaceItem({ ...clockOk, wallX: 3, wallY: 2 }, [], undefined, 'starter_room'),
+      canPlaceItem({ ...clockOk, wallX: 3, wallY: 2 }, [starterWindow], undefined, 'starter_room'),
     ).toBe(false);
+
+    // Moving the window to wall_left frees wall_back and blocks wall_left
+    const movedWindow: PlacedItem = { ...starterWindow, wallId: 'wall_left', wallX: 2, wallY: 1 };
+    expect(
+      canPlaceItem({ ...clockOk, wallX: 3, wallY: 2 }, [movedWindow], undefined, 'starter_room'),
+    ).toBe(true);
+    expect(
+      canPlaceItem(
+        { ...clockOk, wallId: 'wall_left', wallX: 3, wallY: 2 },
+        [movedWindow],
+        undefined,
+        'starter_room',
+      ),
+    ).toBe(false);
+
+    // Non-starter rooms retain static window blockedCells and reject movable starter window
+    expect(
+      canPlaceItem({ ...clockOk, wallX: 3, wallY: 2 }, [], undefined, 'walnut_studio'),
+    ).toBe(false);
+    expect(canPlaceItem(starterWindow, [], undefined, 'walnut_studio')).toBe(false);
+    expect(canPlaceItem(starterWindow, [], undefined, 'nyc_apartment')).toBe(false);
+    expect(canPlaceItem(starterWindow, [], undefined, 'indo_kos_rain')).toBe(false);
 
     // Tall guitar (1x2) fits on left wall at (2, 2), rejects overflow at (2, 3), and rejects collision
     const guitarOk: PlacedItem = {
@@ -369,5 +405,45 @@ describe('gridUtils', () => {
       wallX: 3,
       wallY: 2,
     });
+  });
+
+  it('computes dynamic starter window openings and non-overlapping wall cutout segments', () => {
+    const winBack: PlacedItem = {
+      instanceId: 'starter_window_1',
+      itemId: 'wall_window_wood',
+      layer: 'wall',
+      wallId: 'wall_back',
+      wallX: 2,
+      wallY: 1,
+      rotation: 0,
+    };
+    const openingsBack = getWallOpeningsForRoom('starter_room', [winBack]);
+    expect(openingsBack).toHaveLength(1);
+    expect(openingsBack[0]?.wallId).toBe('wall_back');
+    expect(openingsBack[0]?.uCenter).toBeCloseTo(-0.25, 3);
+    expect(openingsBack[0]?.yCenter).toBeCloseTo(1.7, 3);
+    expect(openingsBack[0]?.width).toBe(WINDOW_OPENING_WIDTH);
+    expect(openingsBack[0]?.height).toBe(WINDOW_OPENING_HEIGHT);
+
+    const openingsLeft = getWallOpeningsForRoom('starter_room', [
+      { ...winBack, wallId: 'wall_left', wallX: 3, wallY: 1 },
+    ]);
+    expect(openingsLeft).toHaveLength(1);
+    expect(openingsLeft[0]?.wallId).toBe('wall_left');
+    expect(openingsLeft[0]?.uCenter).toBeCloseTo(0.25, 3);
+
+    expect(getWallOpeningsForRoom('starter_room', [])).toEqual([]);
+    expect(getWallOpeningsForRoom('walnut_studio', [winBack])).toEqual([]);
+
+    // Solid panel when no cutout is provided
+    const solid = computeWallSegmentsWithCutout(-2, 2, 0, 2.7, null);
+    expect(solid).toEqual([{ uCenter: 0, yCenter: 1.35, width: 4, height: 2.7 }]);
+
+    // 4 non-overlapping panels whose area + opening area equals full wall area
+    const split = computeWallSegmentsWithCutout(-2, 2, 0, 2.7, openingsBack[0] ?? null);
+    expect(split).toHaveLength(4);
+    const segmentsArea = split.reduce((sum, s) => sum + s.width * s.height, 0);
+    const openingArea = WINDOW_OPENING_WIDTH * WINDOW_OPENING_HEIGHT;
+    expect(segmentsArea + openingArea).toBeCloseTo(4 * 2.7, 5);
   });
 });
