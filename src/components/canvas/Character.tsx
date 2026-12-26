@@ -55,6 +55,7 @@ function AnimatedGlbCharacter({
     const glassesMeshes: THREE.Object3D[] = [];
     const eyeMeshes: THREE.Object3D[] = [];
     const clonedMats: THREE.Material[] = [];
+    const createdGeos: THREE.BufferGeometry[] = [];
 
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
@@ -101,6 +102,94 @@ function AnimatedGlbCharacter({
     const armL = clone.getObjectByName('Char_ArmL') ?? null;
     const armR = clone.getObjectByName('Char_ArmR') ?? null;
 
+    // Supplement facial features for minimalist GLB models missing brows/nose/mouth (e.g., Peter / nyc_guy)
+    if (head && !clone.getObjectByName('Char_Mouth')) {
+      for (const eyeName of [
+        'Char_EyeWhite_L',
+        'Char_EyeWhite_R',
+        'Char_EyeIris_L',
+        'Char_EyeIris_R',
+        'Char_EyeShine_L',
+        'Char_EyeShine_R',
+      ]) {
+        const eyeNode = clone.getObjectByName(eyeName);
+        if (eyeNode) {
+          eyeNode.position.x += 0.003;
+        }
+      }
+
+      const faceGroup = new THREE.Group();
+      faceGroup.name = 'Char_FaceSupplement';
+
+      // Eyebrows
+      const browGeo = new THREE.CapsuleGeometry(0.005, 0.028, 6, 8);
+      const browMat = new THREE.MeshStandardMaterial({ color: '#261E1A', roughness: 0.85 });
+      createdGeos.push(browGeo);
+      clonedMats.push(browMat);
+      const browL = new THREE.Mesh(browGeo, browMat);
+      browL.position.set(-0.128, 0.214, 0.044);
+      browL.rotation.set(Math.PI / 2 + 0.14, 0, 0);
+      const browR = new THREE.Mesh(browGeo, browMat);
+      browR.position.set(-0.128, 0.214, -0.044);
+      browR.rotation.set(Math.PI / 2 - 0.14, 0, 0);
+      faceGroup.add(browL, browR);
+
+      // Subtle upper eyelid / lash arches to soften wide eyes
+      const lashGeo = new THREE.CapsuleGeometry(0.0038, 0.026, 6, 8);
+      createdGeos.push(lashGeo);
+      const lashL = new THREE.Mesh(lashGeo, browMat);
+      lashL.position.set(-0.136, 0.197, 0.044);
+      lashL.rotation.set(Math.PI / 2, 0, 0);
+      const lashR = new THREE.Mesh(lashGeo, browMat);
+      lashR.position.set(-0.136, 0.197, -0.044);
+      lashR.rotation.set(Math.PI / 2, 0, 0);
+      faceGroup.add(lashL, lashR);
+
+      // Stylized rounded nose
+      const noseGeo = new THREE.SphereGeometry(0.0095, 12, 10);
+      const noseMat = new THREE.MeshStandardMaterial({ color: '#DDA88B', roughness: 0.85 });
+      createdGeos.push(noseGeo);
+      clonedMats.push(noseMat);
+      const nose = new THREE.Mesh(noseGeo, noseMat);
+      nose.position.set(-0.141, 0.151, 0);
+      nose.scale.set(0.75, 0.9, 1.0);
+      faceGroup.add(nose);
+
+      // Calm warm smile mouth
+      const mouthGeo = new THREE.TorusGeometry(0.026, 0.004, 8, 16, Math.PI * 0.65);
+      const mouthMat = new THREE.MeshStandardMaterial({ color: '#A96858', roughness: 0.8 });
+      createdGeos.push(mouthGeo);
+      clonedMats.push(mouthMat);
+      const mouthWrapper = new THREE.Group();
+      mouthWrapper.position.set(-0.13, 0.14, 0);
+      mouthWrapper.rotation.set(0, Math.PI / 2, -0.22);
+      const mouthMesh = new THREE.Mesh(mouthGeo, mouthMat);
+      mouthMesh.rotation.z = 1.175 * Math.PI;
+      mouthWrapper.add(mouthMesh);
+      faceGroup.add(mouthWrapper);
+
+      // Soft warm cheek blush
+      const blushGeo = new THREE.CircleGeometry(0.017, 16);
+      const blushMat = new THREE.MeshStandardMaterial({
+        color: '#E38F86',
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.95,
+        depthWrite: false,
+      });
+      createdGeos.push(blushGeo);
+      clonedMats.push(blushMat);
+      const blushL = new THREE.Mesh(blushGeo, blushMat);
+      blushL.position.set(-0.122, 0.146, 0.062);
+      blushL.rotation.y = -Math.PI / 2 + 0.52;
+      const blushR = new THREE.Mesh(blushGeo, blushMat);
+      blushR.position.set(-0.122, 0.146, -0.062);
+      blushR.rotation.y = -Math.PI / 2 - 0.52;
+      faceGroup.add(blushL, blushR);
+
+      head.add(faceGroup);
+    }
+
     return {
       scene: clone,
       torso,
@@ -114,6 +203,7 @@ function AnimatedGlbCharacter({
       glassesMeshes,
       eyeMeshes,
       clonedMats,
+      createdGeos,
     };
   }, [gltf.scene]);
 
@@ -121,6 +211,9 @@ function AnimatedGlbCharacter({
     return () => {
       for (const mat of rig.clonedMats) {
         mat.dispose();
+      }
+      for (const geo of rig.createdGeos) {
+        geo.dispose();
       }
     };
   }, [rig]);
