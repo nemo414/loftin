@@ -162,7 +162,6 @@ export function Room({
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const equippedChairId = useUserStore((s) => s.equippedChairId);
-  const pendingDeliveries = useUserStore((s) => s.pendingDeliveries) ?? [];
   const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.starter_room;
   const activeRoomUrl = roomTheme.modelUrl;
   const placedItems = useMemo(
@@ -747,36 +746,6 @@ export function Room({
           rotation={[0, roomTheme.characterRotationY + Math.PI / 2, 0]}
         >
           <ErgonomicChairMesh />
-        </group>
-      )}
-
-      {/* Tactile 3D Delivery Parcel Box when newly purchased items await unboxing */}
-      {pendingDeliveries.length > 0 && (
-        <group
-          name="delivery-parcel-box"
-          position={[
-            roomTheme.parcelPosition[0],
-            roomTheme.parcelPosition[1],
-            roomTheme.parcelPosition[2],
-          ]}
-          rotation={[0, 0.35, 0]}
-        >
-          <mesh position={[0, 0.13, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.3, 0.26, 0.26]} />
-            <meshStandardMaterial color="#C89F72" roughness={0.88} />
-          </mesh>
-          <mesh position={[0, 0.132, 0]}>
-            <boxGeometry args={[0.31, 0.04, 0.05]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.75} />
-          </mesh>
-          <mesh position={[0, 0.132, 0]}>
-            <boxGeometry args={[0.05, 0.265, 0.27]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.75} />
-          </mesh>
-          <mesh position={[0, 0.272, 0]}>
-            <torusGeometry args={[0.04, 0.012, 8, 16]} />
-            <meshStandardMaterial color="#E5805B" roughness={0.7} />
-          </mesh>
         </group>
       )}
 
