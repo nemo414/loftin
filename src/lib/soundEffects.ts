@@ -73,3 +73,41 @@ export function playPetPurrChime(): void {
     // Ignore autoplay-blocked AudioContext errors
   }
 }
+
+// Gentle two-note warm sine chime for Interleaving topic switch & SQ3R phase transitions.
+export function playSoftSwitchChime(): void {
+  if (typeof window === 'undefined') return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const freqs = [440.0, 554.37];
+
+    freqs.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+
+      const start = now + idx * 0.14;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.05, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.41);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.43);
+    });
+
+    window.setTimeout(() => {
+      void ctx.close();
+    }, 900);
+  } catch {
+    // Ignore autoplay-blocked AudioContext errors
+  }
+}
