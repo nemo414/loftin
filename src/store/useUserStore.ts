@@ -72,16 +72,11 @@ export const useUserStore = create<UserStore>()(
         if (price === undefined || (!isDevAdmin && state.coins < price)) return false;
 
         const nextOwned = [...state.ownedItemIds, itemId];
-        const shouldQueueDelivery =
-          catalogItem !== undefined && itemId !== ERGONOMIC_CHAIR_ID;
-        const nextDeliveries = shouldQueueDelivery
-          ? [...state.pendingDeliveries, { itemId, orderedAt: Date.now() }]
-          : state.pendingDeliveries;
 
         set({
           coins: isDevAdmin ? state.coins : state.coins - price,
           ownedItemIds: nextOwned,
-          pendingDeliveries: nextDeliveries,
+          pendingDeliveries: [],
           equippedChairId:
             itemId === ERGONOMIC_CHAIR_ID ? ERGONOMIC_CHAIR_ID : state.equippedChairId,
           activeWeather:
