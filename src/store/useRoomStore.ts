@@ -4,6 +4,7 @@ import {
   STARTER_CHAIR_ID,
   STARTER_DESK_ID,
   STARTER_NOTEBOOK_ID,
+  STARTER_WINDOW_ID,
 } from '../data/catalog.ts';
 import {
   DEFAULT_SURFACE_ID,
@@ -22,7 +23,7 @@ import type {
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
 import { useUserStore } from './useUserStore.ts';
 
-const STARTER_FURNITURE_VERSION = 2;
+const STARTER_FURNITURE_VERSION = 3;
 
 export const DEFAULT_STARTER_ITEMS: readonly PlacedItem[] = [
   {
@@ -48,6 +49,15 @@ export const DEFAULT_STARTER_ITEMS: readonly PlacedItem[] = [
     surfaceId: DEFAULT_SURFACE_ID,
     surfaceX: 4,
     surfaceZ: 2,
+    rotation: 0,
+  },
+  {
+    instanceId: 'starter_window_1',
+    itemId: STARTER_WINDOW_ID,
+    layer: 'wall',
+    wallId: 'wall_back',
+    wallX: 2,
+    wallY: 1,
     rotation: 0,
   },
 ];
@@ -109,7 +119,7 @@ export function migratePersistedRoomState(
       : createDefaultStarterList();
 
     // One-time upgrade for saves created before movable starter desk/chair existed
-    if ((parsed.starterFurnitureVersion ?? 1) < STARTER_FURNITURE_VERSION) {
+    if ((parsed.starterFurnitureVersion ?? 1) < 2) {
       const defaultDesk = DEFAULT_STARTER_ITEMS[0];
       const defaultChair = DEFAULT_STARTER_ITEMS[1];
       if (
@@ -123,6 +133,20 @@ export function migratePersistedRoomState(
         canPlaceItem(defaultChair, starterItems, undefined, 'starter_room')
       ) {
         starterItems.push({ ...defaultChair });
+      }
+    }
+
+    // One-time upgrade for saves created before movable starter window existed
+    if ((parsed.starterFurnitureVersion ?? 1) < 3) {
+      const defaultWindow = DEFAULT_STARTER_ITEMS.find(
+        (item) => item.itemId === STARTER_WINDOW_ID,
+      );
+      if (
+        defaultWindow &&
+        !starterItems.some((item) => item.itemId === STARTER_WINDOW_ID) &&
+        canPlaceItem(defaultWindow, starterItems, undefined, 'starter_room')
+      ) {
+        starterItems.push({ ...defaultWindow });
       }
     }
 
