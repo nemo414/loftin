@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Pre-Production Complete + Live Supabase Auth/Sync + Room 3 (`Kamar Kos Hujan`) + Tauri v2 Desktop `.exe` PoC
-- **Last Verified Build:** 2026-12-27 — `npx tsc -b` (0 errors), `npx vitest run` (5/5 files, 20/20 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (8/8 files, 34/34 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Clamped Smooth Camera Zoom Controls (`feat/camera-zoom-controls`)**:
+  - Added pure zoom bounds and clamping helpers in `src/lib/cameraZoom.ts` (`isometric`: `0.58` to `1.48`, `topdown`: `0.55` to `1.38`, `lockin`: `0.62` to `1.45`) covering wheel deltas and two-finger pinch ratios.
+  - Updated `src/components/canvas/CameraRig.tsx` to support smooth exponentially damped zoom via canvas mouse wheel/trackpad scroll (`{ passive: false }`), two-finger touch pinch, and keyboard shortcuts (`+`/`=` zoom in, `-` zoom out, `0` reset), automatically resetting zoom to `1` on camera mode change and keeping modals scrollable.
+  - Added unit tests in `src/lib/cameraZoom.test.ts` verifying per-mode bounds, non-finite fallbacks, wheel delta capping, and pinch gestures.
 - *2026-12-27:* Completed **Parcel Box Removal & Peter Facial Detail Polish (`fix/remove-parcel-box-and-peter-face`)**:
   - Removed the 3D delivery parcel box from the room floor (`Room.tsx`), cleared parcel queueing on purchase (`useUserStore.ts`), and switched owned Shop items straight to the `Place` button (`ShopModal.tsx`).
   - Added stylized eyebrows, soft upper eyelid arches, rounded nose, warm smile arc, and translucent cheek blush (`Char_FaceSupplement` in `Character.tsx`) for `loftin_char_nyc.glb` (`nyc_guy`), plus slight inward eye recess adjustment and proper geometry/material disposal on unmount.

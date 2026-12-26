@@ -2,6 +2,11 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_THEMES } from '../../data/rooms.ts';
+import {
+  applyPinchZoomRatio,
+  applyWheelZoomDelta,
+  clampCameraZoom,
+} from '../../lib/cameraZoom.ts';
 import { getDynamicDeskLockInCamera } from '../../lib/gridUtils.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
@@ -39,12 +44,20 @@ const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
   },
 };
 
+function getTouchDistance(touches: TouchList): number | null {
+  const first = touches[0];
+  const second = touches[1];
+  if (!first || !second) return null;
+  return Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
+}
+
 function computeDesiredCamera(
   preset: CameraPreset,
   width: number,
   height: number,
   pointerX: number,
   pointerY: number,
+  zoomScale: number,
   outPosition: THREE.Vector3,
   outTarget: THREE.Vector3,
   scratchOffset: THREE.Vector3,
@@ -62,6 +75,7 @@ function computeDesiredCamera(
     scratchOffset.multiplyScalar(scale);
   }
 
+  scratchOffset.multiplyScalar(zoomScale);
   outPosition.copy(outTarget).add(scratchOffset);
 
   // Subtle organic pointer parallax for tactile diorama depth
@@ -95,7 +109,7 @@ function getActivePreset(
 }
 
 export function CameraRig({ cameraMode }: CameraRigProps) {
-  const { camera, size, pointer } = useThree();
+  const { camera, gl, invalidate, size, pointer } = useThree();
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
   const placedItems = placedItemsByRoom[activeRoomId] ?? [];
@@ -105,6 +119,95 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
   const desiredTargetRef = useRef(new THREE.Vector3());
   const offsetRef = useRef(new THREE.Vector3());
   const currentLookAtRef = useRef(new THREE.Vector3());
+  const targetZoomRef = useRef(1);
+  const currentZoomRef = useRef(1);
+  const pinchDistRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    targetZoomRef.current = 1;
+    invalidate();
+  }, [cameraMode, invalidate]);
+
+  useEffect(() => {
+    const domElement = gl.domElement;
+
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      targetZoomRef.current = applyWheelZoomDelta(
+        targetZoomRef.current,
+        event.deltaY,
+        cameraMode,
+      );
+      invalidate();
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      pinchDistRef.current =
+        event.touches.length === 2 ? getTouchDistance(event.touches) : null;
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 2 || pinchDistRef.current === null) return;
+      const nextDist = getTouchDistance(event.touches);
+      if (nextDist === null) return;
+      event.preventDefault();
+      targetZoomRef.current = applyPinchZoomRatio(
+        targetZoomRef.current,
+        pinchDistRef.current,
+        nextDist,
+        cameraMode,
+      );
+      pinchDistRef.current = nextDist;
+      invalidate();
+    };
+
+    const handleTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length < 2) {
+        pinchDistRef.current = null;
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key === '+' || event.key === '=') {
+        targetZoomRef.current = clampCameraZoom(targetZoomRef.current - 0.12, cameraMode);
+        invalidate();
+      } else if (event.key === '-') {
+        targetZoomRef.current = clampCameraZoom(targetZoomRef.current + 0.12, cameraMode);
+        invalidate();
+      } else if (event.key === '0') {
+        targetZoomRef.current = 1;
+        invalidate();
+      }
+    };
+
+    domElement.addEventListener('wheel', handleWheel, { passive: false });
+    domElement.addEventListener('touchstart', handleTouchStart, { passive: true });
+    domElement.addEventListener('touchmove', handleTouchMove, { passive: false });
+    domElement.addEventListener('touchend', handleTouchEnd, { passive: true });
+    domElement.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      domElement.removeEventListener('wheel', handleWheel);
+      domElement.removeEventListener('touchstart', handleTouchStart);
+      domElement.removeEventListener('touchmove', handleTouchMove);
+      domElement.removeEventListener('touchend', handleTouchEnd);
+      domElement.removeEventListener('touchcancel', handleTouchEnd);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [cameraMode, gl, invalidate]);
 
   useEffect(() => {
     if (initializedRef.current) return;
@@ -117,6 +220,7 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
       size.height,
       0,
       0,
+      currentZoomRef.current,
       desiredPositionRef.current,
       desiredTargetRef.current,
       offsetRef.current,
@@ -135,7 +239,19 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1);
     const t = 1 - Math.exp(-dt * 5.2);
+    const zoomT = 1 - Math.exp(-dt * 10);
     const preset = getActivePreset(cameraMode, activeRoomId, placedItems);
+
+    currentZoomRef.current = THREE.MathUtils.lerp(
+      currentZoomRef.current,
+      targetZoomRef.current,
+      zoomT,
+    );
+    if (Math.abs(currentZoomRef.current - targetZoomRef.current) > 0.0005) {
+      invalidate();
+    } else {
+      currentZoomRef.current = targetZoomRef.current;
+    }
 
     computeDesiredCamera(
       preset,
@@ -143,6 +259,7 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
       size.height,
       pointer.x,
       pointer.y,
+      currentZoomRef.current,
       desiredPositionRef.current,
       desiredTargetRef.current,
       offsetRef.current,
