@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Move, RotateCw, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, RotateCcw, RotateCw, ShoppingBag, Sparkles, Trash2, Undo2, X } from 'lucide-react';
 import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
 import { AuthModal } from './components/hud/AuthModal.tsx';
@@ -38,6 +38,7 @@ import {
 import { useUserStore } from './store/useUserStore.ts';
 import type {
   CharacterState,
+  PlacedItem,
   RotationDeg,
   SessionPhase,
   TimeOfDay,
@@ -69,6 +70,8 @@ export function App() {
   const moveWallItem = useRoomStore((s) => s.moveWallItem);
   const rotateItem = useRoomStore((s) => s.rotateItem);
   const removeItem = useRoomStore((s) => s.removeItem);
+  const setRoomItems = useRoomStore((s) => s.setRoomItems);
+  const resetRoomToDefault = useRoomStore((s) => s.resetRoomToDefault);
 
   const [clockTimeOfDay, setClockTimeOfDay] = useState<TimeOfDay>(() =>
     getTimeOfDayFromDate(),
@@ -110,6 +113,8 @@ export function App() {
   const [pendingRotation, setPendingRotation] = useState<RotationDeg>(0);
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
   const [isMovingSelected, setIsMovingSelected] = useState(false);
+  const [isConfirmingReset, setIsConfirmingReset] = useState(false);
+  const editSnapshotRef = useRef<PlacedItem[] | null>(null);
 
   const prevPhaseRef = useRef<SessionPhase | null>(active?.phase ?? null);
 
@@ -224,6 +229,8 @@ export function App() {
     setPendingItemId(null);
     setSelectedInstanceId(null);
     setIsMovingSelected(false);
+    setIsConfirmingReset(false);
+    editSnapshotRef.current = null;
     setEditMode(false);
   }, [setEditMode]);
 
@@ -232,25 +239,39 @@ export function App() {
     if (isEditMode) {
       exitEditMode();
     } else {
+      editSnapshotRef.current = placedItems.map((item) => ({ ...item }));
       setIsShopOpen(false);
       setPendingItemId(null);
       setSelectedInstanceId(null);
       setIsMovingSelected(false);
+      setIsConfirmingReset(false);
       setEditMode(true);
     }
-  }, [exitEditMode, isEditMode, isLockingIn, setEditMode]);
+  }, [exitEditMode, isEditMode, isLockingIn, placedItems, setEditMode]);
 
   const handleStartPlaceItem = useCallback(
     (itemId: string) => {
       if (isLockingIn) return;
+      if (!isEditMode) {
+        editSnapshotRef.current = placedItems.map((item) => ({ ...item }));
+      }
       setEditMode(true);
       setSelectedInstanceId(null);
       setIsMovingSelected(false);
+      setIsConfirmingReset(false);
       setPendingItemId(itemId);
       setPendingRotation(0);
     },
-    [isLockingIn, setEditMode],
+    [isEditMode, isLockingIn, placedItems, setEditMode],
   );
+
+  const handleRevertEditSession = useCallback(() => {
+    if (editSnapshotRef.current !== null) {
+      setRoomItems(editSnapshotRef.current, activeRoomId);
+    }
+    exitEditMode();
+    showToast('Changes cancelled');
+  }, [activeRoomId, exitEditMode, setRoomItems, showToast]);
 
   const handleRotateAction = useCallback(() => {
     if (pendingItemId) {
@@ -369,6 +390,7 @@ export function App() {
         const ok = moveItem(selectedInstanceId, gridX, gridZ);
         if (ok) {
           setIsMovingSelected(false);
+          setSelectedInstanceId(null);
           showToast('Item moved');
         }
       }
@@ -412,6 +434,7 @@ export function App() {
         const ok = moveSurfaceItem(selectedInstanceId, surfaceId, surfaceX, surfaceZ);
         if (ok) {
           setIsMovingSelected(false);
+          setSelectedInstanceId(null);
           showToast('Item moved');
         }
       }
@@ -457,6 +480,7 @@ export function App() {
         const ok = moveWallItem(selectedInstanceId, wallId, wallX, wallY);
         if (ok) {
           setIsMovingSelected(false);
+          setSelectedInstanceId(null);
           showToast('Wall item moved');
         }
       }
@@ -500,7 +524,6 @@ export function App() {
   const selectedCatalog = selectedPlaced
     ? getCatalogItem(selectedPlaced.itemId)
     : undefined;
-  const canMoveSelected = Boolean(selectedPlaced);
   const canRotateSelected =
     selectedPlaced?.layer === 'main' ||
     selectedPlaced?.layer === 'flooring' ||
@@ -526,9 +549,20 @@ export function App() {
         onPlaceOnSurface={handlePlaceOnSurface}
         onPlaceOnWall={handlePlaceOnWall}
         onSelectInstance={(id) => {
+          if (id === null) {
+            setSelectedInstanceId(null);
+            setIsMovingSelected(false);
+            return;
+          }
+          if (id === selectedInstanceId && isMovingSelected) {
+            setSelectedInstanceId(null);
+            setIsMovingSelected(false);
+            return;
+          }
           setPendingItemId(null);
-          setIsMovingSelected(false);
+          setIsConfirmingReset(false);
           setSelectedInstanceId(id);
+          setIsMovingSelected(true);
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
         isOverlayPaused={isShopOpen || isProfileOpen || isAuthOpen || isFeedbackOpen}
@@ -616,25 +650,13 @@ export function App() {
               </button>
             </div>
           ) : selectedPlaced && selectedCatalog ? (
-            /* Selected Placed Item Actions */
+            /* Direct 1-Click Move Action Bar */
             <div
               className={`pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-full px-3.5 py-2 text-xs ${glassClass}`}
             >
-              <span className="font-semibold">{selectedCatalog.name}</span>
-              {canMoveSelected && (
-                <button
-                  type="button"
-                  onClick={() => setIsMovingSelected((m) => !m)}
-                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${
-                    isMovingSelected
-                      ? 'bg-accent-primary text-white'
-                      : hoverItemClass
-                  }`}
-                >
-                  <Move className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{isMovingSelected ? 'Click Cell...' : 'Move'}</span>
-                </button>
-              )}
+              <span className="font-medium">
+                Moving <strong>{selectedCatalog.name}</strong> · Click cell
+              </span>
               {canRotateSelected && (
                 <button
                   type="button"
@@ -655,7 +677,7 @@ export function App() {
                 className="flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-danger hover:bg-danger/10"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Remove</span>
+                <span>Store</span>
               </button>
               <button
                 type="button"
@@ -663,10 +685,39 @@ export function App() {
                   setSelectedInstanceId(null);
                   setIsMovingSelected(false);
                 }}
-                aria-label="Deselect item"
+                aria-label="Cancel move"
                 className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full ${mutedTextClass} ${hoverItemClass}`}
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : isConfirmingReset ? (
+            /* Inline Reset Room Confirmation */
+            <div
+              className={`pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-full px-4 py-2 text-xs ${glassClass}`}
+            >
+              <span className="font-medium">Reset room to default?</span>
+              <button
+                type="button"
+                onClick={() => {
+                  resetRoomToDefault(activeRoomId);
+                  setSelectedInstanceId(null);
+                  setIsMovingSelected(false);
+                  setPendingItemId(null);
+                  setIsConfirmingReset(false);
+                  showToast('Room reset to default (all items stored in inventory)');
+                }}
+                className="flex h-7 cursor-pointer items-center gap-1 rounded-full bg-danger px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Yes, Reset</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsConfirmingReset(false)}
+                className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium ${mutedTextClass} ${hoverItemClass}`}
+              >
+                <span>Cancel</span>
               </button>
             </div>
           ) : (
@@ -698,8 +749,30 @@ export function App() {
                 </div>
               ) : (
                 <span className={mutedTextClass}>
-                  Click any placed item to move/rotate, or buy items in Shop.
+                  Click any item to move it right away, or buy more in Shop.
                 </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsConfirmingReset(true)}
+                title="Reset room to default"
+                className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-danger hover:bg-danger/10`}
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+
+              {editSnapshotRef.current !== null && (
+                <button
+                  type="button"
+                  onClick={handleRevertEditSession}
+                  title="Revert changes made in this Edit session"
+                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium ${mutedTextClass} ${hoverItemClass}`}
+                >
+                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Revert</span>
+                </button>
               )}
 
               <button
