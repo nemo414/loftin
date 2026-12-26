@@ -14,6 +14,7 @@ import { useUserStore } from './useUserStore.ts';
 const EMPTY_PLACED_BY_ROOM: Record<RoomThemeId, PlacedItem[]> = {
   walnut_studio: [],
   nyc_apartment: [],
+  indo_kos_rain: [],
 };
 
 function resolveRoomId(roomId?: RoomThemeId): RoomThemeId {
@@ -36,6 +37,9 @@ export function migratePersistedRoomState(
       nyc_apartment: Array.isArray(parsed.placedItemsByRoom.nyc_apartment)
         ? parsed.placedItemsByRoom.nyc_apartment
         : [],
+      indo_kos_rain: Array.isArray(parsed.placedItemsByRoom.indo_kos_rain)
+        ? parsed.placedItemsByRoom.indo_kos_rain
+        : [],
     };
   }
 
@@ -44,6 +48,7 @@ export function migratePersistedRoomState(
     return {
       walnut_studio: parsed.placedItems,
       nyc_apartment: [],
+      indo_kos_rain: [],
     };
   }
 
@@ -58,6 +63,7 @@ export const useRoomStore = create<RoomStore>()(
       placedItemsByRoom: {
         walnut_studio: [],
         nyc_apartment: [],
+        indo_kos_rain: [],
       },
 
       setCameraMode(mode: CameraMode) {

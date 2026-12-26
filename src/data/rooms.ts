@@ -73,11 +73,32 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
       { id: 'nyc_bench_lamp', position: [-1.52, 1.08, -1.05], color: '#FFC982', dayIntensity: 0.6, nightIntensity: 1.35, distance: 3.4 },
     ],
   },
+  indo_kos_rain: {
+    id: 'indo_kos_rain',
+    name: 'Kamar Kos Hujan',
+    subtitle: 'Cozy Indo Pack · Kipas meja, galon, guling & hujan tropis',
+    modelUrl: '',
+    characterPosition: [-0.2, 0, -0.78],
+    characterRotationY: -Math.PI / 2,
+    petPosition: [0.38, 0.012, 0.34],
+    petRotationY: -2.1,
+    parcelPosition: [-0.85, 0.01, 1.2],
+    lockinCamera: {
+      position: [-0.2, 1.42, 1.18],
+      target: [-0.2, 1.08, -1.65],
+      fov: 45,
+    },
+    lights: [
+      { id: 'kos_desk_lamp', position: [-0.78, 1.12, -1.52], color: '#FFC374', dayIntensity: 1.45, nightIntensity: 2.9, distance: 5.5 },
+      { id: 'kos_warm_ceiling', position: [0.25, 2.25, -0.15], color: '#FFE0B2', dayIntensity: 0.8, nightIntensity: 1.65, distance: 6.5 },
+    ],
+  },
 };
 
 export const ROOM_THEME_LIST: readonly RoomThemeConfig[] = [
   ROOM_THEMES.walnut_studio,
   ROOM_THEMES.nyc_apartment,
+  ROOM_THEMES.indo_kos_rain,
 ];
 
 export interface CharacterConfig {

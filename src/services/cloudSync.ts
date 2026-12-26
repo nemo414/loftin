@@ -88,7 +88,8 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         ownedItemIds: mergedOwned,
         activeRoomId:
           cloudProfile?.active_room_id === 'nyc_apartment' ||
-          cloudProfile?.active_room_id === 'walnut_studio'
+          cloudProfile?.active_room_id === 'walnut_studio' ||
+          cloudProfile?.active_room_id === 'indo_kos_rain'
             ? (cloudProfile.active_room_id as RoomThemeId)
             : localUser.activeRoomId,
         activeCharacterId:
@@ -114,7 +115,9 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         };
         for (const row of cloudLayouts) {
           if (
-            (row.room_id === 'walnut_studio' || row.room_id === 'nyc_apartment') &&
+            (row.room_id === 'walnut_studio' ||
+              row.room_id === 'nyc_apartment' ||
+              row.room_id === 'indo_kos_rain') &&
             Array.isArray(row.placed_items)
           ) {
             nextByRoom[row.room_id] = row.placed_items;
@@ -278,7 +281,7 @@ export async function pushFullLocalSnapshot(userId: string): Promise<void> {
   await pushProfileToCloud(userId);
 
   const roomState = useRoomStore.getState();
-  for (const roomId of ['walnut_studio', 'nyc_apartment'] as const) {
+  for (const roomId of ['walnut_studio', 'nyc_apartment', 'indo_kos_rain'] as const) {
     const items = roomState.placedItemsByRoom[roomId] ?? [];
     if (items.length > 0) {
       await pushRoomLayoutToCloud(userId, roomId, items);
