@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Default Starter Room (`starter_room`), Room Locking & Production Admin Account (`feat/starter-room-and-admin`)**:
+  - Built `src/components/canvas/StarterRoom.tsx` as the default room (`DEFAULT_ROOM_ID = 'starter_room'`) for all regular/guest users.
+  - Locked `walnut_studio`, `nyc_apartment`, and `indo_kos_rain` for non-admin accounts (`isRoomUnlockedForUser`), with clear Lock badges in `WardrobeModal.tsx` and safe fallback on logout/rehydration/cloud sync.
+  - Enabled production Admin account (`admin` / `admin@loftin.app` + owner Google OAuth emails in `supabaseClient.ts`) with unlimited coins (`∞`) and all 4 rooms unlocked automatically.
 - *2026-12-27:* Completed **Tauri v2 Windows Desktop PoC (`feat/tauri-desktop-poc`)**:
   - Added `src-tauri/` (`Cargo.toml`, `build.rs`, `src/main.rs`, `tauri.conf.json`, `capabilities/default.json`, `icons/icon.ico` & `icons/icon.png` matching Folded Ribbon "L" Logo #1).
   - Configured native desktop window (`1200×760`, min `450×620` split-screen safe) loading `../dist`, excluded `src-tauri/target/` from Git and `src-tauri/` from Vercel deploys.

@@ -28,6 +28,7 @@ import type { PlacedItem, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
 import { ErgonomicChairMesh, FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
 import { IndoKosRoom } from './IndoKosRoom.tsx';
+import { StarterRoom } from './StarterRoom.tsx';
 
 const WINDOW_TINT_BY_TIME: Record<TimeOfDay, { color: string; opacity: number }> = {
   morning: { color: '#FFEED4', opacity: 0.14 },
@@ -476,8 +477,10 @@ export function Room({
 
   return (
     <group name="room-diorama">
-      {/* Room 3D Environment: Blender GLB or Stylized Procedural Kamar Kos Hujan */}
-      {activeRoomId === 'indo_kos_rain' ? (
+      {/* Room 3D Environment: Starter Room, Kamar Kos Hujan, or Blender GLB */}
+      {activeRoomId === 'starter_room' ? (
+        <StarterRoom key="starter_room" onPrepare={handlePrepareStudio} />
+      ) : activeRoomId === 'indo_kos_rain' ? (
         <IndoKosRoom key="indo_kos_rain" onPrepare={handlePrepareStudio} />
       ) : (
         <GlbModel

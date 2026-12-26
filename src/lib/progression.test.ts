@@ -22,14 +22,15 @@ describe('progression & room migration', () => {
     expect(getUnlockedChapterIds(6000)).toHaveLength(4);
   });
 
-  it('migrates legacy v1 flat placedItems into walnut_studio without losing items', () => {
+  it('migrates legacy v1 flat placedItems into starter_room without losing items', () => {
     const migrated = migratePersistedRoomState({
       placedItems: [
         { instanceId: 'mug-1', itemId: 'prop_mug', layer: 'surface', slotId: 'desk_front_right', rotation: 0 },
       ],
     });
-    expect(migrated.walnut_studio).toHaveLength(1);
-    expect(migrated.walnut_studio[0].itemId).toBe('prop_mug');
+    expect(migrated.starter_room).toHaveLength(1);
+    expect(migrated.starter_room[0].itemId).toBe('prop_mug');
+    expect(migrated.walnut_studio).toEqual([]);
     expect(migrated.nyc_apartment).toEqual([]);
   });
 });

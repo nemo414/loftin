@@ -1,4 +1,6 @@
 import { getCatalogItem, getCosmeticItem } from '../data/catalog.ts';
+import { DEFAULT_ROOM_ID, isRoomUnlockedForUser } from '../data/rooms.ts';
+import { selectIsAdmin, useAuthStore } from '../store/useAuthStore.ts';
 import type {
   CharacterId,
   CharacterStyle,
@@ -83,15 +85,22 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
             }
           : localUser.characterStyle;
 
+      const isAdmin = selectIsAdmin(useAuthStore.getState());
+      const candidateRoomId: RoomThemeId =
+        cloudProfile?.active_room_id === 'starter_room' ||
+        cloudProfile?.active_room_id === 'nyc_apartment' ||
+        cloudProfile?.active_room_id === 'walnut_studio' ||
+        cloudProfile?.active_room_id === 'indo_kos_rain'
+          ? (cloudProfile.active_room_id as RoomThemeId)
+          : localUser.activeRoomId;
+      const safeActiveRoomId = isRoomUnlockedForUser(candidateRoomId, isAdmin)
+        ? candidateRoomId
+        : DEFAULT_ROOM_ID;
+
       useUserStore.setState({
         coins: nextCoins,
         ownedItemIds: mergedOwned,
-        activeRoomId:
-          cloudProfile?.active_room_id === 'nyc_apartment' ||
-          cloudProfile?.active_room_id === 'walnut_studio' ||
-          cloudProfile?.active_room_id === 'indo_kos_rain'
-            ? (cloudProfile.active_room_id as RoomThemeId)
-            : localUser.activeRoomId,
+        activeRoomId: safeActiveRoomId,
         activeCharacterId:
           cloudProfile?.active_character_id === 'nyc_guy' ||
           cloudProfile?.active_character_id === 'anime_girl'
@@ -115,7 +124,8 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         };
         for (const row of cloudLayouts) {
           if (
-            (row.room_id === 'walnut_studio' ||
+            (row.room_id === 'starter_room' ||
+              row.room_id === 'walnut_studio' ||
               row.room_id === 'nyc_apartment' ||
               row.room_id === 'indo_kos_rain') &&
             Array.isArray(row.placed_items)
@@ -281,7 +291,7 @@ export async function pushFullLocalSnapshot(userId: string): Promise<void> {
   await pushProfileToCloud(userId);
 
   const roomState = useRoomStore.getState();
-  for (const roomId of ['walnut_studio', 'nyc_apartment', 'indo_kos_rain'] as const) {
+  for (const roomId of ['starter_room', 'walnut_studio', 'nyc_apartment', 'indo_kos_rain'] as const) {
     const items = roomState.placedItemsByRoom[roomId] ?? [];
     if (items.length > 0) {
       await pushRoomLayoutToCloud(userId, roomId, items);

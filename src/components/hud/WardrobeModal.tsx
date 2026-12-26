@@ -1,6 +1,7 @@
-import { Glasses, Home, PawPrint, RotateCcw, Shirt, Sparkles, User, X } from 'lucide-react';
-import { CHARACTER_LIST, ROOM_THEME_LIST } from '../../data/rooms.ts';
+import { Glasses, Home, Lock, PawPrint, RotateCcw, ShieldCheck, Shirt, Sparkles, User, X } from 'lucide-react';
+import { CHARACTER_LIST, DEFAULT_ROOM_ID, ROOM_THEME_LIST, isRoomUnlockedForUser } from '../../data/rooms.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
+import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
 import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../../store/useUserStore.ts';
 import type { RoomPreset, TimeOfDay } from '../../types/loftin.ts';
 
@@ -46,12 +47,13 @@ export function WardrobeModal({
   const activePetId = useUserStore((s) => s.activePetId);
   const setActivePetId = useUserStore((s) => s.setActivePetId);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
-  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
+  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const setRoomPreset = useUserStore((s) => s.setRoomPreset);
-  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? DEFAULT_ROOM_ID;
   const setActiveRoomId = useUserStore((s) => s.setActiveRoomId);
   const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
   const setActiveCharacterId = useUserStore((s) => s.setActiveCharacterId);
+  const isAdmin = useAuthStore(selectIsAdmin);
 
   if (!isOpen) return null;
 
@@ -115,30 +117,53 @@ export function WardrobeModal({
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
-          {/* Room Theme Switcher (Kamar 1 vs Kamar 2 NYC) */}
+          {/* Room Theme Switcher (Starter Default + Locked Premium Themes) */}
           <section className="space-y-2">
-            <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-              <Home className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Room Theme</span>
-            </p>
+            <div className="flex items-center justify-between">
+              <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
+                <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Room Theme</span>
+              </p>
+              {isAdmin && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent-secondary/15 px-2 py-0.5 text-[10px] font-semibold text-accent-secondary">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  All Unlocked
+                </span>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {ROOM_THEME_LIST.map((room) => {
                 const active = activeRoomId === room.id;
+                const unlocked = isRoomUnlockedForUser(room.id, isAdmin);
                 return (
                   <button
                     key={room.id}
                     type="button"
                     onClick={() => {
+                      if (!unlocked) {
+                        onNotify(`${room.name} terkunci — khusus akun Admin`);
+                        return;
+                      }
                       setActiveRoomId(room.id);
                       onNotify(`Switched to ${room.name}`);
                     }}
                     className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
                       active
                         ? 'ring-2 ring-accent-primary bg-accent-primary/12'
-                        : `${subtleClass} hover:bg-current/8`
+                        : unlocked
+                          ? `${subtleClass} hover:bg-current/8`
+                          : `${subtleClass} opacity-60 hover:opacity-75`
                     }`}
                   >
-                    <span className="font-semibold">{room.name}</span>
+                    <div className="flex w-full items-center justify-between gap-1">
+                      <span className="truncate font-semibold">{room.name}</span>
+                      {!unlocked && (
+                        <span className={`inline-flex shrink-0 items-center gap-0.5 rounded-full bg-current/10 px-1.5 py-0.5 text-[9px] font-semibold ${mutedText}`}>
+                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                          Locked
+                        </span>
+                      )}
+                    </div>
                     <span className={`text-[10px] leading-snug ${mutedText}`}>
                       {room.subtitle}
                     </span>
@@ -354,47 +379,49 @@ export function WardrobeModal({
             </div>
           </section>
 
-          {/* Room Preset Mode (Showcase vs Starter Production Preview) */}
-          <section className="space-y-2 border-t border-current/10 pt-4">
-            <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-              <Home className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Room Mode</span>
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => handleRoomMode('showcase')}
-                className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
-                  roomPreset === 'showcase'
-                    ? 'ring-2 ring-accent-primary bg-accent-primary/12'
-                    : `${subtleClass} hover:bg-current/8`
-                }`}
-              >
-                <span className="flex items-center gap-1 font-semibold">
-                  <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-                  Dream Showcase
-                </span>
-                <span className={`text-[10px] ${mutedText}`}>
-                  Full custom studio & Mochi active
-                </span>
-              </button>
+          {/* Room Preset Mode (Admin only: Showcase vs Starter) */}
+          {isAdmin && (
+            <section className="space-y-2 border-t border-current/10 pt-4">
+              <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
+                <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Room Mode (Admin)</span>
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleRoomMode('showcase')}
+                  className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
+                    roomPreset === 'showcase'
+                      ? 'ring-2 ring-accent-primary bg-accent-primary/12'
+                      : `${subtleClass} hover:bg-current/8`
+                  }`}
+                >
+                  <span className="flex items-center gap-1 font-semibold">
+                    <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+                    Dream Showcase
+                  </span>
+                  <span className={`text-[10px] ${mutedText}`}>
+                    Full custom studio & Mochi active
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => handleRoomMode('starter')}
-                className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
-                  roomPreset === 'starter'
-                    ? 'ring-2 ring-accent-secondary bg-accent-secondary/14'
-                    : `${subtleClass} hover:bg-current/8`
-                }`}
-              >
-                <span className="font-semibold">Starter Default</span>
-                <span className={`text-[10px] ${mutedText}`}>
-                  Minimal room — unlock decor in Shop
-                </span>
-              </button>
-            </div>
-          </section>
+                <button
+                  type="button"
+                  onClick={() => handleRoomMode('starter')}
+                  className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
+                    roomPreset === 'starter'
+                      ? 'ring-2 ring-accent-secondary bg-accent-secondary/14'
+                      : `${subtleClass} hover:bg-current/8`
+                  }`}
+                >
+                  <span className="font-semibold">Starter Default</span>
+                  <span className={`text-[10px] ${mutedText}`}>
+                    Minimal room, unlock decor in Shop
+                  </span>
+                </button>
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

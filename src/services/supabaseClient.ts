@@ -22,6 +22,26 @@ export function getSupabaseClient(): SupabaseClient | null {
   return cachedClient;
 }
 
+const DEFAULT_ADMIN_EMAILS = [
+  'admin@loftin.app',
+  'alidzaki20@gmail.com',
+  'michaeljakee969@gmail.com',
+];
+
+function getAdminEmails(): Set<string> {
+  const extra = (import.meta.env.VITE_ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((entry: string) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  return new Set([...DEFAULT_ADMIN_EMAILS, ...extra]);
+}
+
+export function isAdminEmail(email: string): boolean {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return false;
+  return getAdminEmails().has(normalized);
+}
+
 export function mapSupabaseUser(user: User): AuthUser {
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const email = user.email ?? '';
@@ -41,7 +61,7 @@ export function mapSupabaseUser(user: User): AuthUser {
     username,
     email,
     displayName,
-    role: 'user',
+    role: isAdminEmail(email) ? 'admin' : 'user',
     createdAt: user.created_at ? Date.parse(user.created_at) : Date.now(),
   };
 }
