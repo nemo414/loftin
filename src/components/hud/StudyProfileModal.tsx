@@ -53,12 +53,10 @@ export function StudyProfileModal({
     URL.revokeObjectURL(url);
   };
   const isDark = isDarkAtmosphere(timeOfDay);
-  const glassClass = isDark
-    ? 'bg-[#1E222B]/92 border border-white/10 text-[#F3EFE6] shadow-md backdrop-blur-md'
-    : 'bg-white/92 border border-black/5 text-[#2C2A29] shadow-md backdrop-blur-md';
-  const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
-  const cardBgClass = isDark ? 'bg-white/5' : 'bg-black/[0.03]';
-  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
+  const glassClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
+  const mutedTextClass = isDark ? 'text-white/62' : 'text-[#6A655E]';
+  const cardBgClass = isDark ? 'bg-white/[0.08]' : 'bg-white/45';
+  const hoverItemClass = isDark ? 'hover:bg-white/14' : 'hover:bg-black/8';
 
   return (
     <div
@@ -70,7 +68,7 @@ export function StudyProfileModal({
       }}
       className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
     >
-      <div className={`animate-loftin-in max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5 ${glassClass}`}>
+      <div className={`animate-loftin-in studio-scroll max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-[26px] p-5 ${glassClass}`}>
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-accent-primary" aria-hidden="true" />
