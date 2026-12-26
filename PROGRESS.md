@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pre-Production Complete + Live Supabase Auth/Sync + Room 3 (`Kamar Kos Hujan`) + Tauri v2 Desktop `.exe` PoC
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (9/9 files, 42/42 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
+- **Active Phase:** Pre-Production Complete + 7-Method Study Engine + Minimalist Studio Glass UI + Live Supabase Auth/Sync + Tauri v2 Desktop `.exe` PoC
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (11/11 files, 50/50 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
 
 ---
 
@@ -40,6 +40,13 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **7-Method Study Method Selector Expansion (`feat/study-methods-expansion`)**:
+  - Expanded `StudyMethod` in `DATA_CONTRACT.md`, `src/types/loftin.ts`, and `supabase/schema.sql` with `interleaving`, `sq3r`, and `spaced_repetition`, plus typed `InterleavingState`, `Sq3rState`, `SpacedReviewTopic`, and `StartSessionOptions`.
+  - Added pure logic modules `src/lib/studyMethods.ts` (3 goal-based groups: `Fokus & Waktu`, `Pemahaman & Hafalan`, `Membaca & Latihan`, with concise `"Cocok untuk..."` tags) and `src/lib/spacedRepetition.ts` (standard `1, 3, 7, 14` day intervals with deterministic `nowMs` helpers).
+  - Updated `src/lib/studyAnalytics.ts`, `src/lib/coinCalculator.ts` (SQ3R Recite qualifies for `+15` reflection bonus), `src/lib/soundEffects.ts` (`playSoftSwitchChime`), and `src/lib/liveScreenTextures.ts` (live in-room monitor states for all 7 methods).
+  - Extended `src/store/useSessionStore.ts` with `Date.now()` accurate Interleaving block switching, SQ3R 5-step transitions (`Survey`, `Question`, `Read`, `Recite`, `Review`), and persisted `reviewTopics` scheduling (`loftin-session-v1`).
+  - Added modular Minimalist Studio Glass HUD components: `StudyMethodSelector.tsx`, `InterleavingOverlay.tsx`, `Sq3rStepperOverlay.tsx`, and `SpacedReviewPanel.tsx`. Integrated cleanly into `TimerWidget.tsx`, `TaskDrawer.tsx` (`Tasks` / `Review` tabs), `ReflectionModal.tsx` (optional save-to-review input & auto-advance), `StudyProfileModal.tsx`, `OnboardingCard.tsx`, and `App.tsx`.
+  - Added `src/lib/studyMethods.test.ts` and `src/lib/spacedRepetition.test.ts`, and expanded `src/lib/coinCalculator.test.ts` and `src/lib/studyAnalytics.test.ts`.
 - *2026-12-27:* Completed **Minimalist Studio Glass UI Redesign (`feat/ui-studio-glass-redesign`)**:
   - Added translucent VisionOS-inspired glass surface utilities (`.studio-glass-dark`, `.studio-glass-light`), thin translucent scrollbar styling (`.studio-scroll`, `.studio-scroll-hidden`), and slide-in sheet motion (`.animate-studio-sheet`) in `src/index.css`, removing native white Windows scrollbars.
   - Redesigned `WardrobeModal.tsx` into a right-docked **Studio Inspector** sheet (`Room` / `Avatar` / `Pet` segmented control, transparent click-outside backdrop so the 3D room stays live and unobstructed) and `ShopModal.tsx` into a right-docked **Room Gallery** sheet (`All` / category pills, 3-column bare-thumbnail visual tiles, live 3D room visible).
