@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pre-Production Track 1 — Starter Mode, Per-Room Layout, Guest-First Flow, Dev-Only Auth Cleanup, Study Arc & Onboarding (Complete — Verified)
-- **Last Verified Build:** 2026-12-26 — `npx tsc -b` (0 errors), `npx vitest run` (16/16 passed), `npm run build` (clean, 0 warnings)
+- **Active Phase:** Pre-Production Complete (All Tracks 1–6 Merged to `main`, Pushed to GitHub & Deployed to Vercel)
+- **Last Verified Build:** 2026-12-26 — `npx tsc -b` (0 errors), `npx vitest run` (all suites passed), `npm run build` (clean, 0 warnings)
 
 ---
 
@@ -40,6 +40,12 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-26:* Completed **Pre-Production Tracks 2, 3, 4, 5 & 6** (all merged to `main` & pushed to `origin/main`):
+  - **Track 2 (3D & Edit Room):** Per-room `lights` config in `rooms.ts` + `Scene.tsx` (zero light leak across rooms), `webglcontextlost` recovery banner, Pet-to-Cat-Bed passive behavior, 3D Ghost Preview & 3D Delivery Parcel box in `Room.tsx`, quick unplace in `ShopModal.tsx`.
+  - **Track 3 (Audio & Study Retention):** Generative Web Audio `Cozy Lofi Chords` + 3 atmosphere presets in `SoundMixer.tsx`, dynamic live timer tab title (`MM:SS · Loftin` -> `Loftin`), daily streak (`computeDailyStreak`), Study Arc Chapter milestones & Markdown reflection export (`exportReflectionsMarkdown`) in `StudyProfileModal.tsx`.
+  - **Track 5 (PWA, CI/CD & Resilience):** `manifest.webmanifest`, `public/sw.js` (`CacheFirst` for `/models/*.glb` & `/draco/*`), global React `ErrorBoundary.tsx`, SEO/OG metadata in `index.html`, `.github/workflows/ci.yml`, and `CREDITS.md` (Poly Haven CC0 ledger).
+  - **Track 4 (Backend-Ready Supabase):** `supabase/schema.sql` (tables + RLS + atomic `rpc_complete_session` & `rpc_buy_item`), `.env.example`, and injectable offline-first `syncEngine.ts` + unit tests.
+  - **Track 6 (QA & Release):** Expanded per-room grid, streak, reflection export, progression, and sync queue Vitest coverage; deployed final pre-production build to Vercel (`https://loftin-ten.vercel.app`).
 - *2026-12-26:* Completed **Pre-Production Track 1** on `feat/preprod-track-1`:
   - **Per-Room Grid & Layout (`gridUtils.ts`, `useRoomStore.ts`, `Room.tsx`, `ShopModal.tsx`, `App.tsx`):** Migrated flat `placedItems` to `placedItemsByRoom: Record<RoomThemeId, PlacedItem[]>` with seamless v1→v2 storage migration (`migratePersistedRoomState`) and per-room `NO_BLOCK_ZONE` / `RESERVED_MAIN_CELLS` (`walnut_studio` `-X` desk vs `nyc_apartment` `-Z` desk).
   - **Guest-First & Dev-Only Admin (`useAuthStore.ts`, `AuthModal.tsx`, `TopBar.tsx`, `App.tsx`):** Removed forced login wall on initial load; users enter directly as Guest and can open Sign In/Register anytime from TopBar. Gated `SEEDED_ADMIN_ACCOUNT` and unlimited coins behind `import.meta.env.DEV` and hashed local offline passwords.

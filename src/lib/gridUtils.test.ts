@@ -155,4 +155,28 @@ describe('gridUtils', () => {
     };
     expect(canPlaceItem(ergoChair, [])).toBe(false);
   });
+
+  it('enforces distinct per-room No-Block Zones for walnut_studio and nyc_apartment', () => {
+    const walnutWalkway: PlacedItem = {
+      instanceId: 'stool-w',
+      itemId: 'furn_stool',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 3,
+      rotation: 0,
+    };
+    expect(canPlaceItem(walnutWalkway, [], undefined, 'walnut_studio')).toBe(false);
+    expect(canPlaceItem(walnutWalkway, [], undefined, 'nyc_apartment')).toBe(true);
+
+    const nycWalkway: PlacedItem = {
+      instanceId: 'stool-n',
+      itemId: 'furn_stool',
+      layer: 'main',
+      gridX: 3,
+      gridZ: 3,
+      rotation: 0,
+    };
+    expect(canPlaceItem(nycWalkway, [], undefined, 'nyc_apartment')).toBe(false);
+    expect(canPlaceItem(nycWalkway, [], undefined, 'walnut_studio')).toBe(true);
+  });
 });

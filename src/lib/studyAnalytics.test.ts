@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeStudySessions,
   calculateMethodScore,
+  computeDailyStreak,
+  exportReflectionsMarkdown,
 } from './studyAnalytics.ts';
 import type { StudySessionLog } from '../types/loftin.ts';
 
@@ -62,5 +64,22 @@ describe('studyAnalytics', () => {
     expect(feynman?.score).toBeCloseTo(0.94);
     expect(recall?.isEligible).toBe(false);
     expect(recall?.score).toBeNull();
+  });
+
+  it('computes consecutive daily streaks and exports reflection notes to Markdown', () => {
+    const dayMs = 24 * 60 * 60 * 1000;
+    const base = new Date(2026, 11, 26, 12, 0, 0).getTime();
+    const logs: StudySessionLog[] = [
+      makeLog({ id: 'd1', completedAt: base, reflectionNote: 'Explained closures clearly.' }),
+      makeLog({ id: 'd2', completedAt: base - dayMs, method: 'feynman' }),
+      makeLog({ id: 'd3', completedAt: base - dayMs * 2 }),
+      makeLog({ id: 'd5', completedAt: base - dayMs * 4 }), // gap on day 3
+    ];
+
+    expect(computeDailyStreak(logs, base)).toBe(3);
+
+    const md = exportReflectionsMarkdown(logs);
+    expect(md).toContain('# Loftin Study Reflections');
+    expect(md).toContain('Explained closures clearly.');
   });
 });
