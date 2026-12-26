@@ -24,7 +24,7 @@ export interface CoinCalculationResult {
 }
 
 export function isReflectionMethod(method: StudyMethod): boolean {
-  return method === 'feynman' || method === 'active_recall';
+  return method === 'feynman' || method === 'active_recall' || method === 'sq3r';
 }
 
 export function getEligibleTasksForSession(
