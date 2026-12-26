@@ -6,6 +6,38 @@ interface ItemThumbnailProps {
 
 function renderArtwork(itemId: string, accentColor: string) {
   switch (itemId) {
+    case 'furn_desk_wood':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="23" ry="4" fill="#000" opacity="0.14" />
+          {/* Legs */}
+          <rect x="13" y="29" width="4" height="20" rx="1" fill="#A67E55" />
+          <rect x="47" y="29" width="4" height="20" rx="1" fill="#A67E55" />
+          <rect x="19" y="28" width="3" height="17" rx="1" fill="#8C6742" opacity="0.7" />
+          <rect x="42" y="28" width="3" height="17" rx="1" fill="#8C6742" opacity="0.7" />
+          {/* Oak tabletop */}
+          <polygon points="8,27 16,20 48,20 56,27" fill="#D8B38B" />
+          <rect x="8" y="27" width="48" height="5" rx="1.5" fill="#B99065" />
+        </g>
+      );
+
+    case 'furn_chair_wood':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="14" ry="3.5" fill="#000" opacity="0.14" />
+          {/* Backrest */}
+          <rect x="20" y="13" width="24" height="16" rx="3" fill="#C69D72" />
+          <rect x="22" y="16" width="20" height="4" rx="1" fill="#B0875E" opacity="0.55" />
+          {/* Legs */}
+          <rect x="20" y="34" width="3.5" height="17" rx="1" fill="#9E764E" />
+          <rect x="40.5" y="34" width="3.5" height="17" rx="1" fill="#9E764E" />
+          <rect x="24" y="34" width="3" height="14" rx="1" fill="#8A643F" opacity="0.7" />
+          <rect x="37" y="34" width="3" height="14" rx="1" fill="#8A643F" opacity="0.7" />
+          {/* Seat */}
+          <rect x="18" y="31" width="28" height="5" rx="2" fill="#D1A97E" />
+        </g>
+      );
+
     case 'prop_notebook':
       return (
         <g>
