@@ -32,6 +32,8 @@ const ROOM_NO_BLOCK_ZONES: Record<RoomThemeId, GridCell> = {
   walnut_studio: { gridX: 2, gridZ: 3 },
   // Desk sits along -Z wall (gridX=2..4, gridZ=0..1), chair at (3,2), walkway at (3,3)
   nyc_apartment: { gridX: 3, gridZ: 3 },
+  // Desk sits along -Z wall (gridX=2..4, gridZ=0..1), chair at (3,2), walkway at (3,3)
+  indo_kos_rain: { gridX: 3, gridZ: 3 },
 };
 
 const ROOM_RESERVED_MAIN_CELLS: Record<RoomThemeId, readonly GridCell[]> = {
@@ -52,6 +54,16 @@ const ROOM_RESERVED_MAIN_CELLS: Record<RoomThemeId, readonly GridCell[]> = {
     { gridX: 4, gridZ: 1 },
     { gridX: 3, gridZ: 2 },
     ROOM_NO_BLOCK_ZONES.nyc_apartment,
+  ],
+  indo_kos_rain: [
+    { gridX: 2, gridZ: 0 },
+    { gridX: 3, gridZ: 0 },
+    { gridX: 4, gridZ: 0 },
+    { gridX: 2, gridZ: 1 },
+    { gridX: 3, gridZ: 1 },
+    { gridX: 4, gridZ: 1 },
+    { gridX: 3, gridZ: 2 },
+    ROOM_NO_BLOCK_ZONES.indo_kos_rain,
   ],
 };
 
@@ -285,6 +297,78 @@ const ROOM_SLOT_TRANSFORMS: Record<RoomThemeId, Record<string, SlotTransform>> =
       id: 'wall_left_center',
       layer: 'wall',
       position: [-1.97, 1.72, 0.25],
+      rotationY: Math.PI / 2,
+      label: 'Left Wall',
+    },
+  },
+  indo_kos_rain: {
+    desk_mat: {
+      id: 'desk_mat',
+      layer: 'surface',
+      position: [-0.2, 0.746, -1.34],
+      rotationY: 0,
+      label: 'Desk Mat',
+    },
+    desk_back_center: {
+      id: 'desk_back_center',
+      layer: 'surface',
+      position: [-0.2, 0.745, -1.58],
+      rotationY: 0,
+      label: 'Desk Center',
+    },
+    desk_back_left: {
+      id: 'desk_back_left',
+      layer: 'surface',
+      position: [-0.72, 0.745, -1.58],
+      rotationY: 0,
+      label: 'Desk Back Left',
+    },
+    desk_back_right: {
+      id: 'desk_back_right',
+      layer: 'surface',
+      position: [0.32, 0.745, -1.58],
+      rotationY: 0,
+      label: 'Desk Back Right',
+    },
+    desk_front_left: {
+      id: 'desk_front_left',
+      layer: 'surface',
+      position: [-0.72, 0.745, -1.2],
+      rotationY: 0,
+      label: 'Desk Front Left',
+    },
+    desk_front_right: {
+      id: 'desk_front_right',
+      layer: 'surface',
+      position: [0.32, 0.745, -1.2],
+      rotationY: 0,
+      label: 'Desk Front Right',
+    },
+    desk_side_shelf: {
+      id: 'desk_side_shelf',
+      layer: 'surface',
+      position: [-1.74, 1.125, 0.68],
+      rotationY: Math.PI / 2,
+      label: 'Kos Bookshelf Top',
+    },
+    wall_back_left: {
+      id: 'wall_back_left',
+      layer: 'wall',
+      position: [-1.56, 1.7, -1.97],
+      rotationY: 0,
+      label: 'Back Left Wall',
+    },
+    wall_back_right: {
+      id: 'wall_back_right',
+      layer: 'wall',
+      position: [1.38, 1.7, -1.97],
+      rotationY: 0,
+      label: 'Back Right Wall',
+    },
+    wall_left_center: {
+      id: 'wall_left_center',
+      layer: 'wall',
+      position: [-1.97, 1.7, 0.68],
       rotationY: Math.PI / 2,
       label: 'Left Wall',
     },

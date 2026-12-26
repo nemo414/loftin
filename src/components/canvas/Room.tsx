@@ -27,6 +27,7 @@ import { useUserStore } from '../../store/useUserStore.ts';
 import type { PlacedItem, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
 import { ErgonomicChairMesh, FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
+import { IndoKosRoom } from './IndoKosRoom.tsx';
 
 const WINDOW_TINT_BY_TIME: Record<TimeOfDay, { color: string; opacity: number }> = {
   morning: { color: '#FFEED4', opacity: 0.14 },
@@ -475,13 +476,17 @@ export function Room({
 
   return (
     <group name="room-diorama">
-      {/* Blender-authored Draco GLB Room (switches cleanly between Room Themes) */}
-      <GlbModel
-        key={activeRoomId}
-        url={activeRoomUrl}
-        fallback={<RoomPlaceholderFallback />}
-        onPrepare={handlePrepareStudio}
-      />
+      {/* Room 3D Environment: Blender GLB or Stylized Procedural Kamar Kos Hujan */}
+      {activeRoomId === 'indo_kos_rain' ? (
+        <IndoKosRoom key="indo_kos_rain" onPrepare={handlePrepareStudio} />
+      ) : (
+        <GlbModel
+          key={activeRoomId}
+          url={activeRoomUrl}
+          fallback={<RoomPlaceholderFallback />}
+          onPrepare={handlePrepareStudio}
+        />
+      )}
 
       {/* Equipped Ergonomic Chair replaces default studio chair */}
       {isErgoChairEquipped && (
