@@ -7,9 +7,8 @@ interface StarterRoomProps {
 
 /**
  * Default Starter Room (Loftin Minimal Study Room).
- * Contains only the essentials: 8x8 floor, sunlit window, wooden study desk
- * (aligned to gridX 2..4, gridZ 0..1 -> 1.50m x 0.75m), and wooden chair.
- * The starter Study Notebook lives as a movable item on the 6x3 desk sub-grid.
+ * Clean empty 8x8 architectural shell (oak floor, sunlit window, plaster walls).
+ * The Wooden Desk, Wooden Chair, and Study Notebook are placed as movable grid items.
  */
 export function StarterRoom({ onPrepare }: StarterRoomProps) {
   const rootRef = useRef<THREE.Group>(null);
@@ -104,52 +103,6 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
             depthWrite={false}
           />
         </mesh>
-      </group>
-
-      {/* Minimal Wooden Study Desk (1.50m x 0.75m, top surface exact y = 0.7425) */}
-      <group name="starter-wooden-desk" position={[-0.25, 0, -1.6]}>
-        <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.5, 0.045, 0.75]} />
-          <meshStandardMaterial color="#C69D72" roughness={0.62} />
-        </mesh>
-        {(
-          [
-            [-0.68, -0.31],
-            [0.68, -0.31],
-            [-0.68, 0.31],
-            [0.68, 0.31],
-          ] as const
-        ).map(([lx, lz], i) => (
-          <mesh key={i} position={[lx, 0.35, lz]} castShadow receiveShadow>
-            <boxGeometry args={[0.05, 0.7, 0.05]} />
-            <meshStandardMaterial color="#B0875E" roughness={0.68} />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Default Starter Wooden Chair (auto-hidden when Ergonomic Chair is equipped) */}
-      <group name="Chair_Starter" position={[-0.25, 0, -0.9]}>
-        <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.42, 0.045, 0.4]} />
-          <meshStandardMaterial color="#C69D72" roughness={0.68} />
-        </mesh>
-        <mesh position={[0, 0.72, 0.18]} castShadow receiveShadow>
-          <boxGeometry args={[0.4, 0.32, 0.04]} />
-          <meshStandardMaterial color="#C69D72" roughness={0.68} />
-        </mesh>
-        {(
-          [
-            [-0.17, -0.16],
-            [0.17, -0.16],
-            [-0.17, 0.16],
-            [0.17, 0.16],
-          ] as const
-        ).map(([cx, cz], i) => (
-          <mesh key={i} position={[cx, 0.22, cz]} castShadow>
-            <boxGeometry args={[0.04, 0.44, 0.04]} />
-            <meshStandardMaterial color="#B0875E" roughness={0.72} />
-          </mesh>
-        ))}
       </group>
     </group>
   );
