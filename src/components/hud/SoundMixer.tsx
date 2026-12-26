@@ -353,12 +353,10 @@ export function SoundMixer({
   if (!isOpen) return null;
 
   const isDark = isDarkAtmosphere(timeOfDay);
-  const glassClass = isDark
-    ? 'bg-[#1E222B]/88 border border-white/10 text-[#F3EFE6] shadow-md backdrop-blur-md'
-    : 'bg-white/88 border border-black/5 text-[#2C2A29] shadow-md backdrop-blur-md';
-  const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
-  const cardBgClass = isDark ? 'bg-white/5' : 'bg-black/[0.03]';
-  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
+  const glassClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
+  const mutedTextClass = isDark ? 'text-white/62' : 'text-[#6A655E]';
+  const cardBgClass = isDark ? 'bg-white/[0.08]' : 'bg-white/45';
+  const hoverItemClass = isDark ? 'hover:bg-white/14' : 'hover:bg-black/8';
 
   const setChannelVolume = (id: SoundChannelId, value: number) => {
     setVolumes((prev) => ({ ...prev, [id]: Math.max(0, Math.min(100, value)) }));
@@ -381,7 +379,7 @@ export function SoundMixer({
   return (
     <aside
       aria-label="Ambient sound mixer and performance settings"
-      className={`animate-loftin-in pointer-events-auto fixed right-3 top-14 z-30 w-76 max-w-[calc(100vw-1.5rem)] rounded-2xl p-4 sm:right-4 sm:top-16 ${glassClass}`}
+      className={`animate-loftin-in pointer-events-auto fixed right-3 top-14 z-30 w-76 max-w-[calc(100vw-1.5rem)] rounded-[24px] p-4 sm:right-4 sm:top-16 ${glassClass}`}
     >
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -426,7 +424,7 @@ export function SoundMixer({
       </div>
 
       {/* Procedural Sound Channels */}
-      <div className="max-h-60 space-y-2.5 overflow-y-auto pr-0.5">
+      <div className="studio-scroll max-h-60 space-y-2.5 overflow-y-auto pr-0.5">
         {visibleChannels.map(({ id, label, hint, Icon }) => {
           const vol = volumes[id];
           const active = vol > 0;
