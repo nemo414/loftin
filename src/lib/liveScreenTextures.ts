@@ -210,6 +210,9 @@ const METHOD_SHORT: Record<ActiveSession['method'], string> = {
   flowtime: 'FLOWTIME',
   feynman: 'FEYNMAN',
   active_recall: 'RECALL',
+  interleaving: 'INTERLEAVE',
+  sq3r: 'SQ3R',
+  spaced_repetition: 'REVIEW',
 };
 
 const DEFAULT_GOALS: readonly { title: string; isCompleted: boolean }[] = [
@@ -582,6 +585,54 @@ export function drawMonitorCanvas(
       timerFooter = 'Flowtime  •  In the zone';
       ringColor = '#FFD166';
       progress = (elapsedMs / (25 * 60_000)) % 1;
+    } else if (activeSession.method === 'interleaving' && activeSession.interleaving) {
+      const inter = activeSession.interleaving;
+      const blockElapsed = Math.max(0, now.getTime() - inter.blockStartedAt);
+      const activeTopic = inter.topics[inter.currentIndex] ?? 'Topik';
+      if (inter.awaitingSwitch) {
+        timerDisplay = 'SWITCH';
+        timerLabel = 'READY';
+        timerFooter = `Next: ${inter.topics[(inter.currentIndex + 1) % inter.topics.length] ?? activeTopic}`;
+        ringColor = '#FFD166';
+        progress = 1;
+      } else {
+        const remSec = Math.max(0, Math.ceil((inter.blockMs - blockElapsed) / 1000));
+        timerDisplay = formatMmSs(remSec);
+        timerLabel = `BLK ${inter.completedBlocks + 1}`;
+        timerFooter = activeTopic.length > 22 ? `${activeTopic.slice(0, 21)}…` : activeTopic;
+        ringColor = pal.accent;
+        progress = Math.min(1, blockElapsed / Math.max(1, inter.blockMs));
+      }
+    } else if (activeSession.method === 'sq3r' && activeSession.sq3r) {
+      const sq3r = activeSession.sq3r;
+      const stepElapsed = Math.max(0, now.getTime() - sq3r.stepStartedAt);
+      if (sq3r.step === 'survey' || sq3r.step === 'read') {
+        const targetMs = sq3r.step === 'survey' ? sq3r.surveyMs : sq3r.readMs;
+        const remSec = Math.max(0, Math.ceil((targetMs - stepElapsed) / 1000));
+        timerDisplay = formatMmSs(remSec);
+        timerLabel = sq3r.step.toUpperCase();
+        timerFooter = `SQ3R  •  ${sq3r.step === 'survey' ? 'Scan headings' : 'Deep reading'}`;
+        ringColor = pal.accent;
+        progress = Math.min(1, stepElapsed / Math.max(1, targetMs));
+      } else {
+        timerDisplay = formatMmSs(Math.floor(elapsedMs / 1000));
+        timerLabel = sq3r.step.toUpperCase();
+        timerFooter = `SQ3R  •  ${sq3r.step === 'question' ? 'Write questions' : sq3r.step === 'recite' ? 'Summarize' : 'Checklist'}`;
+        ringColor = '#8AD298';
+        progress = (elapsedMs / (25 * 60_000)) % 1;
+      }
+    } else if (activeSession.method === 'spaced_repetition') {
+      const remSec = Math.max(0, Math.ceil((activeSession.focusMs - elapsedMs) / 1000));
+      timerDisplay = formatMmSs(remSec);
+      timerLabel = 'REVIEW';
+      const title = activeSession.reviewTopicTitle;
+      timerFooter = title
+        ? title.length > 22
+          ? `${title.slice(0, 21)}…`
+          : title
+        : 'REVIEW  •  Active';
+      ringColor = pal.accent;
+      progress = Math.min(1, elapsedMs / Math.max(1, activeSession.focusMs));
     } else {
       const remSec = Math.max(0, Math.ceil((activeSession.focusMs - elapsedMs) / 1000));
       timerDisplay = formatMmSs(remSec);
