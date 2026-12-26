@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Minimalist Studio Glass UI Redesign (`feat/ui-studio-glass-redesign`)**:
+  - Added translucent VisionOS-inspired glass surface utilities (`.studio-glass-dark`, `.studio-glass-light`), thin translucent scrollbar styling (`.studio-scroll`, `.studio-scroll-hidden`), and slide-in sheet motion (`.animate-studio-sheet`) in `src/index.css`, removing native white Windows scrollbars.
+  - Redesigned `WardrobeModal.tsx` into a right-docked **Studio Inspector** sheet (`Room` / `Avatar` / `Pet` segmented control, transparent click-outside backdrop so the 3D room stays live and unobstructed) and `ShopModal.tsx` into a right-docked **Room Gallery** sheet (`All` / category pills, 3-column bare-thumbnail visual tiles, live 3D room visible).
+  - Replaced the Edit Room bottom bar in `src/App.tsx` with a paginated macOS-style floating icon dock (`ItemThumbnail` icons, lift-on-hover animation, floating pill tooltips, wheel paging, and compact `Revert` / `Reset` / `Shop` / `Done` controls).
+  - Unified `TopBar.tsx`, `TimerWidget.tsx`, `TaskDrawer.tsx`, `SoundMixer.tsx`, and `StudyProfileModal.tsx` onto the same Minimalist Studio Glass language.
 - *2026-12-27:* Completed **Movable Starter Window with Dynamic Wall Cutouts (`feat/movable-window-cutout`)**:
   - Added `Wooden Window` (`wall_window_wood`, `3x3` wall item) to `CATALOG` and `DEFAULT_OWNED_ITEM_IDS` in `src/data/catalog.ts`, plus default placement (`starter_window_1`) and v3 save migration in `src/store/useRoomStore.ts`.
   - Cleared static `blockedCells` on `starter_room`'s back wall and added `getWallOpeningsForRoom` and `computeWallSegmentsWithCutout` in `src/lib/gridUtils.ts` so walls dynamically carve real see-through openings on either `wall_back` or `wall_left` and refill cleanly when moved.
