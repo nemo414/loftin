@@ -158,7 +158,7 @@ export function StudyProfileModal({
         )}
 
         {/* Per-Method Breakdown */}
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-2 min-[520px]:grid-cols-2">
           {summary.methods.map((item) => {
             const isTop = summary.topMethod === item.method;
             const scorePct = item.score !== null ? Math.round(item.score * 100) : null;
