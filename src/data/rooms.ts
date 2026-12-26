@@ -20,6 +20,7 @@ export interface RoomThemeConfig {
   name: string;
   subtitle: string;
   modelUrl: string;
+  isLockedByDefault: boolean;
   characterPosition: readonly [number, number, number];
   characterRotationY: number;
   petPosition: readonly [number, number, number];
@@ -29,12 +30,36 @@ export interface RoomThemeConfig {
   lights: readonly RoomPointLightConfig[];
 }
 
+export const DEFAULT_ROOM_ID: RoomThemeId = 'starter_room';
+
 export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
+  starter_room: {
+    id: 'starter_room',
+    name: 'Minimal Starter Room',
+    subtitle: 'Clean oak desk, sunlit window & space to decorate',
+    modelUrl: '',
+    isLockedByDefault: false,
+    characterPosition: [-0.2, 0, -0.78],
+    characterRotationY: -Math.PI / 2,
+    petPosition: [0.38, 0.012, 0.34],
+    petRotationY: -2.1,
+    parcelPosition: [-0.9, 0.01, 1.15],
+    lockinCamera: {
+      position: [-0.2, 1.42, 1.18],
+      target: [-0.2, 1.05, -1.6],
+      fov: 45,
+    },
+    lights: [
+      { id: 'starter_desk_lamp', position: [-0.74, 1.08, -1.55], color: '#FFD08A', dayIntensity: 1.35, nightIntensity: 2.7, distance: 5.5 },
+      { id: 'starter_ceiling_fill', position: [0.2, 2.3, -0.15], color: '#FFF0D8', dayIntensity: 0.75, nightIntensity: 1.45, distance: 6.5 },
+    ],
+  },
   walnut_studio: {
     id: 'walnut_studio',
     name: 'Warm Walnut Studio',
     subtitle: 'Sunlit honey oak, brick pillar & cozy shelves',
     modelUrl: '/models/loftin_studio.glb',
+    isLockedByDefault: true,
     characterPosition: [-0.78, 0, 0.02],
     characterRotationY: 0,
     petPosition: [-0.22, 0.012, 0.58],
@@ -57,6 +82,7 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     name: 'NYC Winter Apartment',
     subtitle: 'Twin sash windows, triple monitors & warm wall sconce',
     modelUrl: '/models/loftin_room_nyc.glb',
+    isLockedByDefault: true,
     characterPosition: [-0.17, 0, -0.72],
     characterRotationY: -Math.PI / 2,
     petPosition: [0.32, 0.012, 0.22],
@@ -78,6 +104,7 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     name: 'Kamar Kos Hujan',
     subtitle: 'Cozy Indo Pack · Kipas meja, galon, guling & hujan tropis',
     modelUrl: '',
+    isLockedByDefault: true,
     characterPosition: [-0.2, 0, -0.78],
     characterRotationY: -Math.PI / 2,
     petPosition: [0.38, 0.012, 0.34],
@@ -96,10 +123,16 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
 };
 
 export const ROOM_THEME_LIST: readonly RoomThemeConfig[] = [
+  ROOM_THEMES.starter_room,
   ROOM_THEMES.walnut_studio,
   ROOM_THEMES.nyc_apartment,
   ROOM_THEMES.indo_kos_rain,
 ];
+
+export function isRoomUnlockedForUser(roomId: RoomThemeId, isAdmin: boolean): boolean {
+  if (isAdmin) return true;
+  return !ROOM_THEMES[roomId].isLockedByDefault;
+}
 
 export interface CharacterConfig {
   id: CharacterId;
