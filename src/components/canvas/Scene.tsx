@@ -486,6 +486,7 @@ interface SceneProps {
   selectedInstanceId: string | null;
   isMovingSelected: boolean;
   onPlaceOnCell: (gridX: number, gridZ: number) => void;
+  onPlaceOnSurface: (surfaceId: string, surfaceX: number, surfaceZ: number) => void;
   onPlaceOnSlot: (slotId: string) => void;
   onSelectInstance: (instanceId: string | null) => void;
   onPetted?: (petName: string) => void;
@@ -502,6 +503,7 @@ export function Scene({
   selectedInstanceId,
   isMovingSelected,
   onPlaceOnCell,
+  onPlaceOnSurface,
   onPlaceOnSlot,
   onSelectInstance,
   onPetted,
@@ -516,9 +518,9 @@ export function Scene({
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
-  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
-  const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.walnut_studio;
+  const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.starter_room;
 
   const [webglLost, setWebglLost] = useState(false);
 
@@ -627,6 +629,7 @@ export function Scene({
           selectedInstanceId={selectedInstanceId}
           isMovingSelected={isMovingSelected}
           onPlaceOnCell={onPlaceOnCell}
+          onPlaceOnSurface={onPlaceOnSurface}
           onPlaceOnSlot={onPlaceOnSlot}
           onSelectInstance={onSelectInstance}
         />
