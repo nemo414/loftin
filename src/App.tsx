@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, RotateCcw, RotateCw, ShoppingBag, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw, RotateCw, Sparkles, Trash2, Undo2, X } from 'lucide-react';
 import { CAMERA_RESET_EVENT } from './components/canvas/CameraRig.tsx';
 import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
 import { AuthModal } from './components/hud/AuthModal.tsx';
 import { FeedbackModal } from './components/hud/FeedbackModal.tsx';
+import { ItemThumbnail } from './components/hud/ItemThumbnail.tsx';
 import { OnboardingCard } from './components/hud/OnboardingCard.tsx';
 import { ReflectionModal } from './components/hud/ReflectionModal.tsx';
 import { ShopModal } from './components/hud/ShopModal.tsx';
@@ -116,6 +117,7 @@ export function App() {
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
   const [isMovingSelected, setIsMovingSelected] = useState(false);
   const [isConfirmingReset, setIsConfirmingReset] = useState(false);
+  const [dockPage, setDockPage] = useState(0);
   const editSnapshotRef = useRef<PlacedItem[] | null>(null);
 
   const prevPhaseRef = useRef<SessionPhase | null>(active?.phase ?? null);
@@ -232,6 +234,7 @@ export function App() {
     setSelectedInstanceId(null);
     setIsMovingSelected(false);
     setIsConfirmingReset(false);
+    setDockPage(0);
     editSnapshotRef.current = null;
     setEditMode(false);
   }, [setEditMode]);
@@ -247,6 +250,7 @@ export function App() {
       setSelectedInstanceId(null);
       setIsMovingSelected(false);
       setIsConfirmingReset(false);
+      setDockPage(0);
       setEditMode(true);
     }
   }, [exitEditMode, isEditMode, isLockingIn, placedItems, setEditMode]);
@@ -501,11 +505,9 @@ export function App() {
 
   const timeOfDay = atmosphereLock ?? clockTimeOfDay;
   const isDark = isDarkAtmosphere(timeOfDay);
-  const glassClass = isDark
-    ? 'bg-[#1C2029]/86 border border-white/10 text-[#F4EFE6] shadow-[0_6px_24px_rgba(0,0,0,0.28)] backdrop-blur-md'
-    : 'bg-[#FAF6F0]/88 border border-[#DDD3C4]/80 text-[#2E2A27] shadow-[0_6px_22px_rgba(68,52,36,0.09)] backdrop-blur-md';
-  const mutedTextClass = isDark ? 'text-[#B5B0A8]' : 'text-[#756D65]';
-  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-[#E8DFD1]/70';
+  const glassClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
+  const mutedTextClass = isDark ? 'text-white/62' : 'text-[#6A655E]';
+  const hoverItemClass = isDark ? 'hover:bg-white/14' : 'hover:bg-black/8';
 
   const characterState: CharacterState = isCelebrating
     ? 'Celebrate'
@@ -519,6 +521,13 @@ export function App() {
       (item.id !== STARTER_WINDOW_ID || activeRoomId === 'starter_room') &&
       ownedItemIds.includes(item.id) &&
       !placedItems.some((placed) => placed.itemId === item.id),
+  );
+  const DOCK_PAGE_SIZE = 5;
+  const totalDockPages = Math.max(1, Math.ceil(unplacedOwnedItems.length / DOCK_PAGE_SIZE));
+  const safeDockPage = Math.min(dockPage, totalDockPages - 1);
+  const visibleDockItems = unplacedOwnedItems.slice(
+    safeDockPage * DOCK_PAGE_SIZE,
+    safeDockPage * DOCK_PAGE_SIZE + DOCK_PAGE_SIZE,
   );
 
   const pendingCatalog = pendingItemId ? getCatalogItem(pendingItemId) : undefined;
@@ -569,8 +578,8 @@ export function App() {
           setIsMovingSelected(true);
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
-        isOverlayPaused={isShopOpen || isProfileOpen || isAuthOpen || isFeedbackOpen}
-        isLiveModalOpen={isWardrobeOpen}
+        isOverlayPaused={isProfileOpen || isAuthOpen || isFeedbackOpen}
+        isLiveModalOpen={isWardrobeOpen || isShopOpen}
       />
 
       <TopBar
@@ -725,77 +734,139 @@ export function App() {
               </button>
             </div>
           ) : (
-            /* Default Edit Room Inventory Bar */
+            /* Opsi 3: Minimalist macOS-Style Floating Icon Dock */
             <div
-              className={`pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl px-3.5 py-2 text-xs ${glassClass}`}
+              onWheel={(e) => {
+                if (totalDockPages <= 1) return;
+                if (Math.abs(e.deltaY) < 4 && Math.abs(e.deltaX) < 4) return;
+                const dir = e.deltaY > 0 || e.deltaX > 0 ? 1 : -1;
+                setDockPage((p) =>
+                  Math.max(0, Math.min(totalDockPages - 1, Math.min(p, totalDockPages - 1) + dir)),
+                );
+              }}
+              className={`pointer-events-auto flex max-w-[calc(100vw-1rem)] items-center gap-2 overflow-visible rounded-full px-3 py-2 text-xs ${glassClass}`}
             >
               {unplacedOwnedItems.length > 0 ? (
-                <div className="flex max-w-[65vw] items-center gap-1.5 overflow-x-auto py-0.5">
-                  {unplacedOwnedItems.map((item) => (
+                <div className="flex items-center gap-1.5 overflow-visible">
+                  {totalDockPages > 1 && (
+                    <button
+                      type="button"
+                      disabled={safeDockPage <= 0}
+                      onClick={() => setDockPage((p) => Math.max(0, Math.min(p, totalDockPages - 1) - 1))}
+                      aria-label="Previous items"
+                      className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${mutedTextClass} ${hoverItemClass}`}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+
+                  {visibleDockItems.map((item) => (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => handleStartPlaceItem(item.id)}
-                      className={`flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                      aria-label={`Place ${item.name}`}
+                      className={`group relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border transition-all duration-150 hover:-translate-y-1.5 hover:scale-110 ${
                         isDark
-                          ? 'border-white/10 bg-white/5 hover:bg-white/15'
-                          : 'border-black/10 bg-black/[0.03] hover:bg-black/10'
+                          ? 'border-white/18 bg-white/[0.11] hover:border-white/55 hover:bg-white/[0.24]'
+                          : 'border-black/10 bg-white/60 hover:border-[#242220]/35 hover:bg-white/95'
                       }`}
                     >
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                        aria-hidden="true"
+                      <ItemThumbnail
+                        itemId={item.id}
+                        accentColor={item.color}
+                        isDark={isDark}
+                        size="sm"
+                        variant="bare"
                       />
-                      <span>{item.name}</span>
+                      <span
+                        className={`pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold opacity-0 shadow-lg transition-opacity group-hover:opacity-100 ${
+                          isDark
+                            ? 'bg-[#10131A]/95 text-[#FBF9F6]'
+                            : 'bg-[#242220]/94 text-[#FAF8F4]'
+                        }`}
+                      >
+                        {item.name} · {item.footprint[0]}×{item.footprint[1]}
+                      </span>
                     </button>
                   ))}
+
+                  {totalDockPages > 1 && (
+                    <button
+                      type="button"
+                      disabled={safeDockPage >= totalDockPages - 1}
+                      onClick={() => setDockPage((p) => Math.min(totalDockPages - 1, p + 1))}
+                      aria-label="Next items"
+                      className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${mutedTextClass} ${hoverItemClass}`}
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               ) : (
-                <span className={mutedTextClass}>
-                  Click any item to move it right away, or buy more in Shop.
+                <span className={`px-2 text-[11px] ${mutedTextClass}`}>
+                  Click any room item to move
                 </span>
               )}
 
-              <button
-                type="button"
-                onClick={() => setIsConfirmingReset(true)}
-                title="Reset room to default"
-                className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-danger hover:bg-danger/10`}
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reset</span>
-              </button>
+              <span
+                className={`mx-0.5 h-6 w-px shrink-0 ${isDark ? 'bg-white/20' : 'bg-black/12'}`}
+                aria-hidden="true"
+              />
 
-              {editSnapshotRef.current !== null && (
+              <div className="flex shrink-0 items-center gap-1.5">
+                {editSnapshotRef.current !== null && (
+                  <button
+                    type="button"
+                    onClick={handleRevertEditSession}
+                    title="Revert changes made in this Edit session"
+                    aria-label="Revert edit session"
+                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                      isDark
+                        ? 'border-white/16 bg-white/12 text-white/85 hover:bg-white/22'
+                        : 'border-black/10 bg-black/[0.06] text-[#242220]/80 hover:bg-black/12'
+                    }`}
+                  >
+                    <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={handleRevertEditSession}
-                  title="Revert changes made in this Edit session"
-                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium ${mutedTextClass} ${hoverItemClass}`}
+                  onClick={() => setIsConfirmingReset(true)}
+                  title="Reset room to default"
+                  aria-label="Reset room to default"
+                  className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                    isDark
+                      ? 'border-white/16 bg-white/12 text-white/85 hover:bg-danger/30 hover:text-white'
+                      : 'border-black/10 bg-black/[0.06] text-[#242220]/80 hover:bg-danger/15 hover:text-danger'
+                  }`}
                 >
-                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Revert</span>
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={() => setIsShopOpen(true)}
-                className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium ${hoverItemClass}`}
-              >
-                <ShoppingBag className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-                <span>Shop</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setIsShopOpen(true)}
+                  className={`flex h-9 cursor-pointer items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                    isDark
+                      ? 'border-white/18 bg-white/14 text-white hover:bg-white/24'
+                      : 'border-black/10 bg-black/[0.06] text-[#242220] hover:bg-black/12'
+                  }`}
+                >
+                  Shop
+                </button>
 
-              <button
-                type="button"
-                onClick={exitEditMode}
-                className="flex h-7 cursor-pointer items-center gap-1 rounded-full bg-accent-secondary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-              >
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Done</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={exitEditMode}
+                  className={`flex h-9 cursor-pointer items-center rounded-full px-4 text-xs font-semibold transition-opacity hover:opacity-90 ${
+                    isDark ? 'bg-white text-[#181C24]' : 'bg-[#242220] text-[#FAF8F4]'
+                  }`}
+                >
+                  Done
+                </button>
+              </div>
             </div>
           )}
         </section>

@@ -1,9 +1,25 @@
-import { Glasses, Home, Lock, PawPrint, RotateCcw, ShieldCheck, Shirt, Sparkles, User, X } from 'lucide-react';
+import { useState } from 'react';
+import { Glasses, Home, Lock, PawPrint, RotateCcw, ShieldCheck, Sparkles, User, X } from 'lucide-react';
 import { CHARACTER_LIST, DEFAULT_ROOM_ID, ROOM_THEME_LIST, isRoomUnlockedForUser } from '../../data/rooms.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
 import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../../store/useUserStore.ts';
 import type { RoomPreset, TimeOfDay } from '../../types/loftin.ts';
+
+type InspectorTab = 'room' | 'avatar' | 'pet';
+
+const INSPECTOR_TABS: readonly { value: InspectorTab; label: string }[] = [
+  { value: 'room', label: 'Room' },
+  { value: 'avatar', label: 'Avatar' },
+  { value: 'pet', label: 'Pet' },
+];
+
+const ROOM_TAG_BY_ID: Record<string, string> = {
+  starter_room: 'Modular',
+  walnut_studio: 'Oak',
+  nyc_apartment: 'Loft',
+  indo_kos_rain: 'Indo',
+};
 
 const SWEATER_SWATCHES: readonly { label: string; tint: string; preview: string }[] = [
   { label: 'Lavender', tint: '#FFFFFF', preview: '#BFA9DC' },
@@ -55,17 +71,38 @@ export function WardrobeModal({
   const setActiveCharacterId = useUserStore((s) => s.setActiveCharacterId);
   const isAdmin = useAuthStore(selectIsAdmin);
 
+  const [activeTab, setActiveTab] = useState<InspectorTab>('room');
+
   if (!isOpen) return null;
 
   const isDark = isDarkAtmosphere(timeOfDay);
-  const cardClass = isDark
-    ? 'bg-[#1D212B]/96 border border-white/12 text-[#F3EFE6] shadow-2xl'
-    : 'bg-[#FBF9F6]/97 border border-black/8 text-[#2C2A29] shadow-2xl';
-  const subtleClass = isDark ? 'bg-white/6 border border-white/10' : 'bg-black/[0.03] border border-black/6';
-  const mutedText = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
+  const sheetClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
+  const mutedText = isDark ? 'text-white/60' : 'text-[#6A655E]';
+  const dividerClass = isDark ? 'border-white/12' : 'border-black/8';
+  const segWrapClass = isDark ? 'bg-white/10' : 'bg-black/[0.06]';
+  const segActiveClass = isDark
+    ? 'bg-white text-[#181C24] shadow-xs'
+    : 'bg-[#242220] text-[#FAF8F4] shadow-xs';
+  const segIdleClass = isDark
+    ? 'text-white/75 hover:text-white'
+    : 'text-[#5C5750] hover:text-[#242220]';
+  const rowIdleClass = isDark
+    ? 'border-white/10 bg-white/[0.08] hover:bg-white/[0.14]'
+    : 'border-black/[0.07] bg-white/45 hover:bg-white/70';
+  const rowActiveClass = isDark
+    ? 'border-white/45 bg-white/[0.22]'
+    : 'border-[#242220]/35 bg-white/85';
+  const iconBtnClass = isDark
+    ? 'bg-white/12 text-white/85 hover:bg-white/22'
+    : 'bg-black/[0.06] text-[#242220]/80 hover:bg-black/12';
 
   const canUseCat = roomPreset === 'showcase' || ownedItemIds.includes('pet_cat');
   const canUseShiba = ownedItemIds.includes('pet_shiba');
+
+  const selectedSweaterLabel =
+    SWEATER_SWATCHES.find((s) => s.tint === characterStyle.sweaterTint)?.label ?? 'Custom';
+  const selectedHairLabel =
+    HAIR_SWATCHES.find((s) => s.tint === characterStyle.hairTint)?.label ?? 'Custom';
 
   const handleRoomMode = (preset: RoomPreset) => {
     setRoomPreset(preset);
@@ -78,352 +115,397 @@ export function WardrobeModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-3 sm:p-5"
+      className="pointer-events-auto fixed inset-0 z-40 bg-transparent"
       role="dialog"
       aria-modal="true"
-      aria-label="Character wardrobe, pet, and room mode"
+      aria-label="Studio Inspector"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={`animate-loftin-in flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-3xl ${cardClass}`}>
-        <div className="flex items-center justify-between border-b border-current/8 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <Shirt className="h-4 w-4 text-accent-primary" aria-hidden="true" />
-            <h2 className="text-sm font-semibold">Style, Pet & Room Mode</h2>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setCharacterStyle({ ...DEFAULT_CHARACTER_STYLE });
-                onNotify('Character style reset');
-              }}
-              title="Reset character colors"
-              className={`flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${mutedText} hover:bg-current/10`}
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset</span>
-            </button>
+      <aside
+        className={`animate-studio-sheet fixed bottom-4 right-3 top-14 flex w-[308px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-[26px] p-4 sm:bottom-5 sm:right-5 sm:top-16 ${sheetClass}`}
+      >
+        {/* Header */}
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em]">
+            Studio Inspector
+          </h2>
+          <div className="flex items-center gap-1.5">
+            {activeTab === 'avatar' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCharacterStyle({ ...DEFAULT_CHARACTER_STYLE });
+                  onNotify('Character style reset');
+                }}
+                title="Reset character colors"
+                aria-label="Reset character colors"
+                className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors ${iconBtnClass}`}
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close wardrobe"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full hover:bg-current/10"
+              aria-label="Close studio inspector"
+              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors ${iconBtnClass}`}
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
-          {/* Room Theme Switcher (Starter Default + Locked Premium Themes) */}
-          <section className="space-y-2">
-            <div className="flex items-center justify-between">
-              <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-                <Home className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Room Theme</span>
-              </p>
-              {isAdmin && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-secondary/15 px-2 py-0.5 text-[10px] font-semibold text-accent-secondary">
-                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                  All Unlocked
-                </span>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {ROOM_THEME_LIST.map((room) => {
-                const active = activeRoomId === room.id;
-                const unlocked = isRoomUnlockedForUser(room.id, isAdmin);
-                return (
-                  <button
-                    key={room.id}
-                    type="button"
-                    onClick={() => {
-                      if (!unlocked) {
-                        onNotify(`${room.name} terkunci — khusus akun Admin`);
-                        return;
-                      }
-                      setActiveRoomId(room.id);
-                      onNotify(`Switched to ${room.name}`);
-                    }}
-                    className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
-                      active
-                        ? 'ring-2 ring-accent-primary bg-accent-primary/12'
-                        : unlocked
-                          ? `${subtleClass} hover:bg-current/8`
-                          : `${subtleClass} opacity-60 hover:opacity-75`
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-between gap-1">
-                      <span className="truncate font-semibold">{room.name}</span>
-                      {!unlocked && (
-                        <span className={`inline-flex shrink-0 items-center gap-0.5 rounded-full bg-current/10 px-1.5 py-0.5 text-[9px] font-semibold ${mutedText}`}>
-                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                          Locked
-                        </span>
-                      )}
-                    </div>
-                    <span className={`text-[10px] leading-snug ${mutedText}`}>
-                      {room.subtitle}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Character Switcher (Anime Girl vs NYC Creator) */}
-          <section className="space-y-2">
-            <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-              <User className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Character</span>
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {CHARACTER_LIST.map((char) => {
-                const active = activeCharacterId === char.id;
-                return (
-                  <button
-                    key={char.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveCharacterId(char.id);
-                      onNotify(`Character: ${char.name}`);
-                    }}
-                    className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-2.5 text-left transition-all ${
-                      active
-                        ? 'ring-2 ring-accent-primary bg-accent-primary/12'
-                        : `${subtleClass} hover:bg-current/8`
-                    }`}
-                  >
-                    <span className="font-semibold">{char.name}</span>
-                    <span className={`text-[10px] ${mutedText}`}>{char.subtitle}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Sweater Color */}
-          <section className="space-y-2">
-            <p className={`text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-              Chunky Knit Sweater
-            </p>
-            <div className="grid grid-cols-5 gap-2">
-              {SWEATER_SWATCHES.map((swatch) => {
-                const active = characterStyle.sweaterTint === swatch.tint;
-                return (
-                  <button
-                    key={swatch.label}
-                    type="button"
-                    onClick={() => setCharacterStyle({ sweaterTint: swatch.tint })}
-                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl p-2 transition-all ${
-                      active
-                        ? 'ring-2 ring-accent-primary bg-accent-primary/12'
-                        : `${subtleClass} hover:bg-current/8`
-                    }`}
-                  >
-                    <span
-                      className="h-6 w-6 rounded-full border border-black/15 shadow-xs"
-                      style={{ backgroundColor: swatch.preview }}
-                    />
-                    <span className="truncate text-[10px] font-medium">{swatch.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Hair Color */}
-          <section className="space-y-2">
-            <p className={`text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-              Hair Shade
-            </p>
-            <div className="grid grid-cols-4 gap-2">
-              {HAIR_SWATCHES.map((swatch) => {
-                const active = characterStyle.hairTint === swatch.tint;
-                return (
-                  <button
-                    key={swatch.label}
-                    type="button"
-                    onClick={() => setCharacterStyle({ hairTint: swatch.tint })}
-                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl p-2 transition-all ${
-                      active
-                        ? 'ring-2 ring-accent-primary bg-accent-primary/12'
-                        : `${subtleClass} hover:bg-current/8`
-                    }`}
-                  >
-                    <span
-                      className="h-6 w-6 rounded-full border border-black/15 shadow-xs"
-                      style={{ backgroundColor: swatch.preview }}
-                    />
-                    <span className="text-[10px] font-medium">{swatch.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Glasses Toggle + Frame Color */}
-          <section className="space-y-2">
-            <div className="flex items-center justify-between">
-              <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-                <Glasses className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Round Glasses</span>
-              </p>
+        {/* 3-Way Segmented Pill Bar */}
+        <div className={`mb-4 grid grid-cols-3 gap-1 rounded-full p-1 ${segWrapClass}`}>
+          {INSPECTOR_TABS.map((tab) => {
+            const active = activeTab === tab.value;
+            return (
               <button
+                key={tab.value}
                 type="button"
-                onClick={() =>
-                  setCharacterStyle({ glassesEnabled: !characterStyle.glassesEnabled })
-                }
-                aria-pressed={characterStyle.glassesEnabled}
-                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
-                  characterStyle.glassesEnabled
-                    ? 'bg-accent-secondary text-white'
-                    : subtleClass
+                onClick={() => setActiveTab(tab.value)}
+                aria-pressed={active}
+                className={`cursor-pointer rounded-full py-1.5 text-[11px] font-semibold transition-all ${
+                  active ? segActiveClass : segIdleClass
                 }`}
               >
-                {characterStyle.glassesEnabled ? 'Wearing' : 'Off'}
+                {tab.label}
               </button>
-            </div>
-            {characterStyle.glassesEnabled && (
-              <div className="grid grid-cols-4 gap-2">
-                {GLASSES_SWATCHES.map((swatch) => {
-                  const active = characterStyle.glassesColor === swatch.color;
-                  return (
+            );
+          })}
+        </div>
+
+        {/* Tab Body */}
+        <div className="studio-scroll flex-1 space-y-4 overflow-y-auto pr-0.5 text-xs">
+          {activeTab === 'room' && (
+            <>
+              <section className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
+                    <Home className="h-3 w-3" aria-hidden="true" />
+                    <span>Room Theme</span>
+                  </p>
+                  {isAdmin && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-accent-secondary/20 px-2 py-0.5 text-[9.5px] font-semibold text-accent-secondary">
+                      <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
+                      All Unlocked
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  {ROOM_THEME_LIST.map((room) => {
+                    const active = activeRoomId === room.id;
+                    const unlocked = isRoomUnlockedForUser(room.id, isAdmin);
+                    const tag = ROOM_TAG_BY_ID[room.id] ?? 'Room';
+                    return (
+                      <button
+                        key={room.id}
+                        type="button"
+                        onClick={() => {
+                          if (!unlocked) {
+                            onNotify(`${room.name} terkunci, khusus akun Admin`);
+                            return;
+                          }
+                          setActiveRoomId(room.id);
+                          onNotify(`Switched to ${room.name}`);
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                          active
+                            ? rowActiveClass
+                            : unlocked
+                              ? rowIdleClass
+                              : `${rowIdleClass} opacity-55 hover:opacity-75`
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[12px] font-semibold">{room.name}</p>
+                          <p className={`truncate text-[10px] ${mutedText}`}>
+                            {room.subtitle}
+                          </p>
+                        </div>
+                        {!unlocked ? (
+                          <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${mutedText} ${segWrapClass}`}>
+                            <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                            Locked
+                          </span>
+                        ) : (
+                          <span className={`shrink-0 text-[10px] font-medium ${active ? '' : mutedText}`}>
+                            {active ? 'Active' : tag}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {isAdmin && (
+                <section className={`space-y-2 border-t pt-3.5 ${dividerClass}`}>
+                  <p className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
+                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                    <span>Room Mode (Admin)</span>
+                  </p>
+                  <div className="space-y-1.5">
                     <button
-                      key={swatch.label}
                       type="button"
-                      onClick={() => setCharacterStyle({ glassesColor: swatch.color })}
-                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 transition-all ${
-                        active
-                          ? 'ring-2 ring-accent-primary bg-accent-primary/12 font-semibold'
-                          : `${subtleClass} hover:bg-current/8`
+                      onClick={() => handleRoomMode('showcase')}
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                        roomPreset === 'showcase' ? rowActiveClass : rowIdleClass
                       }`}
                     >
-                      <span
-                        className="h-3.5 w-3.5 rounded-full border border-black/15"
-                        style={{ backgroundColor: swatch.color }}
-                      />
-                      <span className="text-[10px]">{swatch.label}</span>
+                      <div>
+                        <p className="text-[12px] font-semibold">Dream Showcase</p>
+                        <p className={`text-[10px] ${mutedText}`}>Full decor & Mochi active</p>
+                      </div>
+                      <span className={`text-[10px] font-medium ${roomPreset === 'showcase' ? '' : mutedText}`}>
+                        {roomPreset === 'showcase' ? 'Active' : 'Use'}
+                      </span>
                     </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
 
-          {/* Study Pet Switcher */}
-          <section className="space-y-2">
-            <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-              <PawPrint className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Study Companion (Click pet to interact!)</span>
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!canUseCat) {
-                    onClose();
-                    onOpenShop();
-                    return;
-                  }
-                  setActivePetId('pet_cat');
-                }}
-                className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl p-2.5 text-center transition-all ${
-                  activePetId === 'pet_cat'
-                    ? 'ring-2 ring-accent-primary bg-accent-primary/12 font-semibold'
-                    : `${subtleClass} hover:bg-current/8`
-                }`}
-              >
-                <span>Mochi Cat</span>
-                <span className={`text-[10px] ${mutedText}`}>
-                  {canUseCat ? 'Persian 3D' : 'Unlock in Shop'}
-                </span>
-              </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRoomMode('starter')}
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                        roomPreset === 'starter' ? rowActiveClass : rowIdleClass
+                      }`}
+                    >
+                      <div>
+                        <p className="text-[12px] font-semibold">Starter Default</p>
+                        <p className={`text-[10px] ${mutedText}`}>Minimal room, unlock decor in Shop</p>
+                      </div>
+                      <span className={`text-[10px] font-medium ${roomPreset === 'starter' ? '' : mutedText}`}>
+                        {roomPreset === 'starter' ? 'Active' : 'Use'}
+                      </span>
+                    </button>
+                  </div>
+                </section>
+              )}
+            </>
+          )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (!canUseShiba) {
-                    onClose();
-                    onOpenShop();
-                    return;
-                  }
-                  setActivePetId('pet_shiba');
-                }}
-                className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl p-2.5 text-center transition-all ${
-                  activePetId === 'pet_shiba'
-                    ? 'ring-2 ring-accent-primary bg-accent-primary/12 font-semibold'
-                    : `${subtleClass} hover:bg-current/8`
-                }`}
-              >
-                <span>Kuro Shiba</span>
-                <span className={`text-[10px] ${mutedText}`}>
-                  {canUseShiba ? 'Ready' : 'Unlock in Shop'}
-                </span>
-              </button>
+          {activeTab === 'avatar' && (
+            <>
+              <section className="space-y-2">
+                <p className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
+                  <User className="h-3 w-3" aria-hidden="true" />
+                  <span>Character</span>
+                </p>
+                <div className="space-y-1.5">
+                  {CHARACTER_LIST.map((char) => {
+                    const active = activeCharacterId === char.id;
+                    return (
+                      <button
+                        key={char.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveCharacterId(char.id);
+                          onNotify(`Character: ${char.name}`);
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                          active ? rowActiveClass : rowIdleClass
+                        }`}
+                      >
+                        <div>
+                          <p className="text-[12px] font-semibold">{char.name}</p>
+                          <p className={`text-[10px] ${mutedText}`}>{char.subtitle}</p>
+                        </div>
+                        <span className={`text-[10px] font-medium ${active ? '' : mutedText}`}>
+                          {active ? 'Active' : 'Select'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
 
-              <button
-                type="button"
-                onClick={() => setActivePetId(null)}
-                className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl p-2.5 text-center transition-all ${
-                  activePetId === null
-                    ? 'ring-2 ring-accent-primary bg-accent-primary/12 font-semibold'
-                    : `${subtleClass} hover:bg-current/8`
-                }`}
-              >
-                <span>No Pet</span>
-                <span className={`text-[10px] ${mutedText}`}>Solo focus</span>
-              </button>
-            </div>
-          </section>
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className={`text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
+                    Outfit Tone
+                  </p>
+                  <span className="text-[10.5px] font-medium">{selectedSweaterLabel}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {SWEATER_SWATCHES.map((swatch) => {
+                    const active = characterStyle.sweaterTint === swatch.tint;
+                    return (
+                      <button
+                        key={swatch.label}
+                        type="button"
+                        title={swatch.label}
+                        aria-label={`Sweater ${swatch.label}`}
+                        aria-pressed={active}
+                        onClick={() => setCharacterStyle({ sweaterTint: swatch.tint })}
+                        className={`h-7 w-7 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-105 ${
+                          active
+                            ? isDark
+                              ? 'ring-2 ring-white ring-offset-2 ring-offset-[#1D222E]'
+                              : 'ring-2 ring-[#242220] ring-offset-2 ring-offset-[#F5F1EB]'
+                            : ''
+                        }`}
+                        style={{ backgroundColor: swatch.preview }}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
 
-          {/* Room Preset Mode (Admin only: Showcase vs Starter) */}
-          {isAdmin && (
-            <section className="space-y-2 border-t border-current/10 pt-4">
-              <p className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${mutedText}`}>
-                <Home className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Room Mode (Admin)</span>
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className={`text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
+                    Hair Shade
+                  </p>
+                  <span className="text-[10.5px] font-medium">{selectedHairLabel}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {HAIR_SWATCHES.map((swatch) => {
+                    const active = characterStyle.hairTint === swatch.tint;
+                    return (
+                      <button
+                        key={swatch.label}
+                        type="button"
+                        title={swatch.label}
+                        aria-label={`Hair ${swatch.label}`}
+                        aria-pressed={active}
+                        onClick={() => setCharacterStyle({ hairTint: swatch.tint })}
+                        className={`h-7 w-7 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-105 ${
+                          active
+                            ? isDark
+                              ? 'ring-2 ring-white ring-offset-2 ring-offset-[#1D222E]'
+                              : 'ring-2 ring-[#242220] ring-offset-2 ring-offset-[#F5F1EB]'
+                            : ''
+                        }`}
+                        style={{ backgroundColor: swatch.preview }}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className={`space-y-2.5 border-t pt-3.5 ${dividerClass}`}>
+                <div className="flex items-center justify-between">
+                  <p className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
+                    <Glasses className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Round Glasses</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCharacterStyle({ glassesEnabled: !characterStyle.glassesEnabled })
+                    }
+                    aria-pressed={characterStyle.glassesEnabled}
+                    className={`cursor-pointer rounded-full px-3 py-1 text-[10.5px] font-semibold transition-colors ${
+                      characterStyle.glassesEnabled ? segActiveClass : `${segWrapClass} ${segIdleClass}`
+                    }`}
+                  >
+                    {characterStyle.glassesEnabled ? 'Wearing' : 'Off'}
+                  </button>
+                </div>
+                {characterStyle.glassesEnabled && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {GLASSES_SWATCHES.map((swatch) => {
+                      const active = characterStyle.glassesColor === swatch.color;
+                      return (
+                        <button
+                          key={swatch.label}
+                          type="button"
+                          title={swatch.label}
+                          aria-label={`Glasses ${swatch.label}`}
+                          aria-pressed={active}
+                          onClick={() => setCharacterStyle({ glassesColor: swatch.color })}
+                          className={`h-6 w-6 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-105 ${
+                            active
+                              ? isDark
+                                ? 'ring-2 ring-white ring-offset-2 ring-offset-[#1D222E]'
+                                : 'ring-2 ring-[#242220] ring-offset-2 ring-offset-[#F5F1EB]'
+                              : ''
+                          }`}
+                          style={{ backgroundColor: swatch.color }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
+          {activeTab === 'pet' && (
+            <section className="space-y-2">
+              <p className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
+                <PawPrint className="h-3 w-3" aria-hidden="true" />
+                <span>Study Companion</span>
               </p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={() => handleRoomMode('showcase')}
-                  className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
-                    roomPreset === 'showcase'
-                      ? 'ring-2 ring-accent-primary bg-accent-primary/12'
-                      : `${subtleClass} hover:bg-current/8`
+                  onClick={() => {
+                    if (!canUseCat) {
+                      onClose();
+                      onOpenShop();
+                      return;
+                    }
+                    setActivePetId('pet_cat');
+                  }}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                    activePetId === 'pet_cat' ? rowActiveClass : rowIdleClass
                   }`}
                 >
-                  <span className="flex items-center gap-1 font-semibold">
-                    <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-                    Dream Showcase
-                  </span>
-                  <span className={`text-[10px] ${mutedText}`}>
-                    Full custom studio & Mochi active
+                  <div>
+                    <p className="text-[12px] font-semibold">Mochi Cat</p>
+                    <p className={`text-[10px] ${mutedText}`}>Persian 3D · Click pet to interact</p>
+                  </div>
+                  <span className={`text-[10px] font-medium ${activePetId === 'pet_cat' ? '' : mutedText}`}>
+                    {activePetId === 'pet_cat' ? 'Active' : canUseCat ? 'Ready' : 'Shop'}
                   </span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => handleRoomMode('starter')}
-                  className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 text-left transition-all ${
-                    roomPreset === 'starter'
-                      ? 'ring-2 ring-accent-secondary bg-accent-secondary/14'
-                      : `${subtleClass} hover:bg-current/8`
+                  onClick={() => {
+                    if (!canUseShiba) {
+                      onClose();
+                      onOpenShop();
+                      return;
+                    }
+                    setActivePetId('pet_shiba');
+                  }}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                    activePetId === 'pet_shiba' ? rowActiveClass : rowIdleClass
                   }`}
                 >
-                  <span className="font-semibold">Starter Default</span>
-                  <span className={`text-[10px] ${mutedText}`}>
-                    Minimal room, unlock decor in Shop
+                  <div>
+                    <p className="text-[12px] font-semibold">Kuro Shiba</p>
+                    <p className={`text-[10px] ${mutedText}`}>Loyal study pup beside desk</p>
+                  </div>
+                  <span className={`text-[10px] font-medium ${activePetId === 'pet_shiba' ? '' : mutedText}`}>
+                    {activePetId === 'pet_shiba' ? 'Active' : canUseShiba ? 'Ready' : 'Shop'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActivePetId(null)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                    activePetId === null ? rowActiveClass : rowIdleClass
+                  }`}
+                >
+                  <div>
+                    <p className="text-[12px] font-semibold">No Pet</p>
+                    <p className={`text-[10px] ${mutedText}`}>Quiet solo focus</p>
+                  </div>
+                  <span className={`text-[10px] font-medium ${activePetId === null ? '' : mutedText}`}>
+                    {activePetId === null ? 'Active' : 'Use'}
                   </span>
                 </button>
               </div>
             </section>
           )}
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

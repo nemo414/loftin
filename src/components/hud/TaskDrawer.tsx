@@ -21,11 +21,9 @@ export function TaskDrawer({ isOpen, onClose, timeOfDay }: TaskDrawerProps) {
   if (!isOpen) return null;
 
   const isDark = isDarkAtmosphere(timeOfDay);
-  const glassClass = isDark
-    ? 'bg-[#1E222B]/84 border border-white/10 text-[#F3EFE6] shadow-md backdrop-blur-md'
-    : 'bg-white/85 border border-black/5 text-[#2C2A29] shadow-md backdrop-blur-md';
-  const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
-  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
+  const glassClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
+  const mutedTextClass = isDark ? 'text-white/62' : 'text-[#6A655E]';
+  const hoverItemClass = isDark ? 'hover:bg-white/14' : 'hover:bg-black/8';
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -39,7 +37,7 @@ export function TaskDrawer({ isOpen, onClose, timeOfDay }: TaskDrawerProps) {
   return (
     <aside
       aria-label="Daily tasks"
-      className={`animate-loftin-in pointer-events-auto fixed right-3 top-14 z-30 flex max-h-[calc(100vh-8rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col rounded-2xl p-4 sm:right-4 sm:top-16 ${glassClass}`}
+      className={`animate-loftin-in pointer-events-auto fixed right-3 top-14 z-30 flex max-h-[calc(100vh-8rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col rounded-[24px] p-4 sm:right-4 sm:top-16 ${glassClass}`}
     >
       <div className="mb-3 flex items-center justify-between">
         <div>
@@ -80,7 +78,7 @@ export function TaskDrawer({ isOpen, onClose, timeOfDay }: TaskDrawerProps) {
         </button>
       </form>
 
-      <div className="flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+      <div className="studio-scroll flex-1 space-y-1.5 overflow-y-auto pr-0.5">
         {tasks.length === 0 ? (
           <p className={`py-6 text-center text-xs ${mutedTextClass}`}>
             Add tasks before starting Lock In to earn bonus coins when you finish them.

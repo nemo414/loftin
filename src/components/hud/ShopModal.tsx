@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Coins, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import {
   CATALOG,
   COSMETIC_CATALOG,
@@ -18,7 +18,7 @@ import { ItemThumbnail } from './ItemThumbnail.tsx';
 type ShopFilter = 'all' | ItemLayer | CosmeticCategory;
 
 const SHOP_TABS: readonly { value: ShopFilter; label: string }[] = [
-  { value: 'all', label: 'Room' },
+  { value: 'all', label: 'All' },
   { value: 'surface', label: 'Desk' },
   { value: 'wall', label: 'Wall' },
   { value: 'flooring', label: 'Floor' },
@@ -66,12 +66,29 @@ export function ShopModal({
   if (!isOpen) return null;
 
   const isDark = isDarkAtmosphere(timeOfDay);
-  const glassClass = isDark
-    ? 'bg-[#1E222B]/96 border border-white/10 text-[#F3EFE6] shadow-xl'
-    : 'bg-[#FBF9F6]/97 border border-black/8 text-[#2C2A29] shadow-xl';
-  const mutedTextClass = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
-  const cardBgClass = isDark ? 'bg-white/5 border-white/10' : 'bg-black/[0.03] border-black/5';
-  const hoverItemClass = isDark ? 'hover:bg-white/10' : 'hover:bg-black/5';
+  const sheetClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
+  const mutedTextClass = isDark ? 'text-white/60' : 'text-[#6A655E]';
+  const tileClass = isDark
+    ? 'border-white/12 bg-white/[0.08]'
+    : 'border-black/[0.07] bg-white/50';
+  const pillIdleClass = isDark
+    ? 'bg-white/12 border border-white/14 text-white/80 hover:bg-white/20'
+    : 'bg-black/[0.06] border border-black/8 text-[#4D4943] hover:bg-black/10';
+  const pillActiveClass = isDark
+    ? 'bg-white text-[#181C24] border border-transparent'
+    : 'bg-[#242220] text-[#FAF8F4] border border-transparent';
+  const ctaPrimaryClass = isDark
+    ? 'bg-white text-[#181C24] hover:bg-white/90'
+    : 'bg-[#242220] text-[#FAF8F4] hover:bg-[#3A3733]';
+  const ctaSubtleClass = isDark
+    ? 'bg-white/14 text-white/85 hover:bg-danger/30 hover:text-white'
+    : 'bg-black/8 text-[#36332F] hover:bg-danger/15 hover:text-danger';
+  const iconBtnClass = isDark
+    ? 'bg-white/12 text-white/85 hover:bg-white/22'
+    : 'bg-black/[0.06] text-[#242220]/80 hover:bg-black/12';
+  const coinPillClass = isDark
+    ? 'bg-white/14 text-white'
+    : 'bg-black/[0.07] text-[#242220]';
 
   const isCosmeticTab =
     filter === 'weather' || filter === 'pet' || filter === 'render_style';
@@ -94,43 +111,48 @@ export function ShopModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Room Shop"
+      aria-label="Room Gallery"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/42 p-4"
+      className="pointer-events-auto fixed inset-0 z-40 bg-transparent"
     >
-      <div className={`animate-loftin-in flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl p-5 ${glassClass}`}>
+      <aside
+        className={`animate-studio-sheet fixed bottom-4 right-3 top-14 flex w-[440px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-[26px] p-4 sm:bottom-5 sm:right-5 sm:top-16 sm:p-5 ${sheetClass}`}
+      >
         {/* Header */}
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ShoppingBag className="h-4 w-4 text-accent-primary" aria-hidden="true" />
-            <h2 className="text-base font-semibold">Room Shop</h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-2">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">
+              Room Gallery
+            </h2>
+            <span className={`text-[10.5px] font-medium ${mutedTextClass}`}>
+              {visibleCatalog.length} items
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 rounded-full bg-accent-primary/15 px-3 py-1 text-xs font-semibold text-accent-primary">
-              <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="font-mono tabular-nums">{isAdmin ? '∞' : coins}</span>
+          <div className="flex items-center gap-1.5">
+            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10.5px] font-semibold tabular-nums ${coinPillClass}`}>
+              {isAdmin ? '∞ Coins' : `${coins} Coins`}
               {isAdmin && (
-                <span className="ml-0.5 rounded-full bg-accent-primary/20 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wide">
+                <span className="ml-0.5 rounded-full bg-accent-primary/25 px-1.5 py-0.5 font-sans text-[8.5px] font-bold uppercase tracking-wide text-accent-primary">
                   Admin
                 </span>
               )}
-            </div>
+            </span>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close shop"
-              className={`cursor-pointer rounded-full p-1 ${mutedTextClass} ${hoverItemClass}`}
+              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors ${iconBtnClass}`}
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Category Filter Tabs */}
-        <div className="mb-4 flex flex-wrap gap-1.5">
+        {/* Category Filter Pills */}
+        <div className="studio-scroll-hidden mb-3.5 flex flex-wrap gap-1.5">
           {SHOP_TABS.map((tab) => {
             const active = filter === tab.value;
             return (
@@ -139,20 +161,22 @@ export function ShopModal({
                 type="button"
                 onClick={() => setFilter(tab.value)}
                 aria-pressed={active}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-accent-primary text-white'
-                    : `${mutedTextClass} ${hoverItemClass}`
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                  active ? pillActiveClass : pillIdleClass
                 }`}
               >
-                {tab.value === 'all' ? `${tab.label} (${visibleCatalog.length})` : tab.label}
+                {tab.label}
               </button>
             );
           })}
         </div>
 
         {/* Items Grid */}
-        <div className="grid flex-1 grid-cols-1 gap-2.5 overflow-y-auto pr-0.5 sm:grid-cols-2">
+        <div
+          className={`studio-scroll grid flex-1 content-start gap-2.5 overflow-y-auto pr-0.5 ${
+            isCosmeticTab ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+          }`}
+        >
           {isCosmeticTab
             ? cosmeticItems.map((item) => {
                 const isOwned = ownedItemIds.includes(item.id);
@@ -183,16 +207,20 @@ export function ShopModal({
                 return (
                   <div
                     key={item.id}
-                    className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${cardBgClass}`}
+                    className={`flex flex-col items-center justify-between gap-2.5 rounded-2xl border p-3 text-center ${tileClass}`}
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ItemThumbnail itemId={item.id} accentColor={item.color} isDark={isDark} />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold">{item.name}</p>
-                        <p className={`line-clamp-2 text-[11px] ${mutedTextClass}`}>
-                          {item.description}
-                        </p>
-                      </div>
+                    <ItemThumbnail
+                      itemId={item.id}
+                      accentColor={item.color}
+                      isDark={isDark}
+                      size="md"
+                      variant="bare"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-semibold">{item.name}</p>
+                      <p className={`mt-0.5 line-clamp-2 text-[10px] leading-snug ${mutedTextClass}`}>
+                        {item.description}
+                      </p>
                     </div>
 
                     {!isOwned ? (
@@ -207,24 +235,19 @@ export function ShopModal({
                             onNotify?.(`Unlocked & activated ${item.name}!`);
                           }
                         }}
-                        className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-accent-primary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                        className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-full font-mono text-[10.5px] font-semibold tabular-nums transition-opacity disabled:cursor-not-allowed disabled:opacity-40 ${ctaPrimaryClass}`}
                       >
-                        <Coins className="h-3 w-3" aria-hidden="true" />
-                        <span className="font-mono tabular-nums">{item.price}</span>
+                        {item.price} c
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={handleToggleEquip}
-                        className={`flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors ${
-                          isActive
-                            ? 'bg-accent-secondary text-white'
-                            : isDark
-                              ? 'bg-white/10 text-[#F3EFE6] hover:bg-white/15'
-                              : 'bg-black/10 text-[#2C2A29] hover:bg-black/15'
+                        className={`flex h-7 w-full cursor-pointer items-center justify-center gap-1 rounded-full text-[11px] font-semibold transition-colors ${
+                          isActive ? ctaSubtleClass : ctaPrimaryClass
                         }`}
                       >
-                        {isActive && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {isActive && <Check className="h-3 w-3" aria-hidden="true" />}
                         <span>{isActive ? 'Active' : 'Use'}</span>
                       </button>
                     )}
@@ -240,22 +263,28 @@ export function ShopModal({
 
                 const sizeLabel =
                   item.layer === 'surface'
-                    ? `${item.footprint[0]}×${item.footprint[1]} ${item.surfaceRole === 'underlay' ? 'desk mat' : 'desk'}`
+                    ? `${item.footprint[0]}×${item.footprint[1]} ${item.surfaceRole === 'underlay' ? 'Mat' : 'Desk'}`
                     : item.layer === 'wall'
-                      ? `${item.footprint[0]}×${item.footprint[1]} wall`
-                      : `${item.footprint[0]}×${item.footprint[1]} ${item.layer}`;
+                      ? `${item.footprint[0]}×${item.footprint[1]} Wall`
+                      : `${item.footprint[0]}×${item.footprint[1]} ${item.layer === 'flooring' ? 'Floor' : 'Main'}`;
 
                 return (
                   <div
                     key={item.id}
-                    className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${cardBgClass}`}
+                    className={`flex flex-col items-center justify-between gap-2 rounded-2xl border p-3 text-center ${tileClass}`}
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ItemThumbnail itemId={item.id} accentColor={item.color} isDark={isDark} />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold">{item.name}</p>
-                        <p className={`text-[11px] capitalize ${mutedTextClass}`}>{sizeLabel}</p>
-                      </div>
+                    <ItemThumbnail
+                      itemId={item.id}
+                      accentColor={item.color}
+                      isDark={isDark}
+                      size="md"
+                      variant="bare"
+                    />
+                    <div className="w-full min-w-0">
+                      <p className="line-clamp-1 text-[11px] font-semibold leading-tight">
+                        {item.name}
+                      </p>
+                      <p className={`mt-0.5 text-[9.5px] ${mutedTextClass}`}>{sizeLabel}</p>
                     </div>
 
                     {!isOwned ? (
@@ -270,14 +299,13 @@ export function ShopModal({
                             onNotify?.(`Purchased ${item.name}!`);
                           }
                         }}
-                        className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-accent-primary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                        className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-full font-mono text-[10.5px] font-semibold tabular-nums transition-opacity disabled:cursor-not-allowed disabled:opacity-40 ${ctaPrimaryClass}`}
                       >
-                        <Coins className="h-3 w-3" aria-hidden="true" />
-                        <span className="font-mono tabular-nums">{item.price}</span>
+                        {item.price} c
                       </button>
                     ) : isEquipped ? (
-                      <span className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-accent-secondary/20 px-3 text-xs font-semibold text-accent-secondary">
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className={`flex h-7 w-full items-center justify-center gap-1 rounded-full text-[10.5px] font-semibold opacity-80 ${coinPillClass}`}>
+                        <Check className="h-3 w-3" aria-hidden="true" />
                         <span>Equipped</span>
                       </span>
                     ) : isPlaced ? (
@@ -291,9 +319,8 @@ export function ShopModal({
                           }
                         }}
                         title="Click to remove from room"
-                        className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-accent-secondary/20 px-3 text-xs font-semibold text-accent-secondary transition-colors hover:bg-danger/15 hover:text-danger"
+                        className={`flex h-7 w-full cursor-pointer items-center justify-center gap-1 rounded-full text-[10.5px] font-semibold transition-colors ${ctaSubtleClass}`}
                       >
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Placed</span>
                       </button>
                     ) : (
@@ -303,17 +330,16 @@ export function ShopModal({
                           onStartPlaceItem(item.id);
                           onClose();
                         }}
-                        className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-accent-secondary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                        className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-full text-[10.5px] font-semibold transition-opacity ${ctaPrimaryClass}`}
                       >
-                        <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        <span>Place</span>
+                        Place
                       </button>
                     )}
                   </div>
                 );
               })}
         </div>
-      </div>
+      </aside>
     </div>
   );
 }
