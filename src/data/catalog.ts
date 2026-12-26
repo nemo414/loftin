@@ -2,12 +2,36 @@ import type { CatalogItem, CosmeticItem } from '../types/loftin.ts';
 
 export const ERGONOMIC_CHAIR_ID = 'furn_chair_ergo';
 export const PIXEL_MODE_ITEM_ID = 'style_pixel';
+export const STARTER_DESK_ID = 'furn_desk_wood';
+export const STARTER_CHAIR_ID = 'furn_chair_wood';
 export const STARTER_NOTEBOOK_ID = 'prop_notebook';
 export const LAPTOP_ITEM_ID = 'prop_laptop';
 export const DESK_CLOCK_ITEM_ID = 'prop_clock_led';
-export const DEFAULT_OWNED_ITEM_IDS: readonly string[] = [STARTER_NOTEBOOK_ID];
+export const DEFAULT_OWNED_ITEM_IDS: readonly string[] = [
+  STARTER_DESK_ID,
+  STARTER_CHAIR_ID,
+  STARTER_NOTEBOOK_ID,
+];
 
 export const CATALOG: readonly CatalogItem[] = [
+  {
+    id: STARTER_DESK_ID,
+    name: 'Wooden Study Desk',
+    layer: 'main',
+    price: 0,
+    footprint: [3, 2],
+    color: '#C69D72',
+    starterDefault: true,
+  },
+  {
+    id: STARTER_CHAIR_ID,
+    name: 'Wooden Study Chair',
+    layer: 'main',
+    price: 0,
+    footprint: [1, 1],
+    color: '#B0875E',
+    starterDefault: true,
+  },
   {
     id: STARTER_NOTEBOOK_ID,
     name: 'Study Notebook',
@@ -111,7 +135,7 @@ export const CATALOG: readonly CatalogItem[] = [
     name: 'Wall Electric Guitar',
     layer: 'wall',
     price: 180,
-    footprint: [1, 1],
+    footprint: [1, 2],
     color: '#C85A38',
   },
   {
