@@ -621,6 +621,7 @@ export function App() {
           timeOfDay={timeOfDay}
           blurtNote={blurtNote}
           onBlurtNoteChange={setBlurtNote}
+          onNotify={showToast}
         />
       ) : (
         <section
