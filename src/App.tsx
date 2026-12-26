@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, RotateCcw, RotateCw, ShoppingBag, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import { CAMERA_RESET_EVENT } from './components/canvas/CameraRig.tsx';
 import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
 import { AuthModal } from './components/hud/AuthModal.tsx';
@@ -342,6 +343,7 @@ export function App() {
               ? 'topdown'
               : 'lockin';
         useRoomStore.getState().setCameraMode(mode);
+        window.dispatchEvent(new CustomEvent(CAMERA_RESET_EVENT));
         if (isLockingIn) {
           useUserStore.getState().setFocusCamera(mode);
         }
