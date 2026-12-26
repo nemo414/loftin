@@ -1,4 +1,4 @@
-# Loftin — Vibe Coding Documentation Bundle
+# Loftin  Vibe Coding Documentation Bundle
 
 Welcome to the **Loftin** (*Lock in, find your method, build your room*) project documentation bundle. These files are specifically structured for AI-assisted development (vibe coding) in **Antigravity IDE**.
 
