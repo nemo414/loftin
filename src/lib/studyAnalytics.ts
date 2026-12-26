@@ -111,3 +111,54 @@ export function analyzeStudySessions(
     methods,
   };
 }
+
+function localDayKey(timestampMs: number): string {
+  const d = new Date(timestampMs);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Computes consecutive study days ending today (or yesterday if not yet studied today).
+ */
+export function computeDailyStreak(
+  logs: readonly StudySessionLog[],
+  nowMs: number = Date.now(),
+): number {
+  if (logs.length === 0) return 0;
+  const days = new Set(logs.map((l) => localDayKey(l.completedAt)));
+  const cursor = new Date(nowMs);
+  cursor.setHours(12, 0, 0, 0);
+
+  if (!days.has(localDayKey(cursor.getTime()))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!days.has(localDayKey(cursor.getTime()))) return 0;
+  }
+
+  let streak = 0;
+  while (days.has(localDayKey(cursor.getTime()))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+export function exportReflectionsMarkdown(logs: readonly StudySessionLog[]): string {
+  const notes = logs
+    .filter((l) => l.reflectionNote && l.reflectionNote.trim().length > 0)
+    .sort((a, b) => b.completedAt - a.completedAt);
+
+  if (notes.length === 0) {
+    return '# Loftin Study Reflections\n\nNo reflections logged yet.\n';
+  }
+
+  const lines = ['# Loftin Study Reflections', ''];
+  for (const log of notes) {
+    const dateStr = new Date(log.completedAt).toLocaleString();
+    lines.push(`## ${STUDY_METHOD_LABELS[log.method]} · ${log.durationMinutes} min (${dateStr})`);
+    lines.push(`Focus Rating: ${log.focusRating}/5`);
+    lines.push('');
+    lines.push(log.reflectionNote!.trim());
+    lines.push('');
+  }
+  return lines.join('\n');
+}
