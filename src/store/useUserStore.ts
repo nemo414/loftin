@@ -13,12 +13,13 @@ import type {
   RenderStyle,
   RoomPreset,
   RoomThemeId,
+  StudyArcId,
   TimeOfDay,
   UserStore,
   WeatherType,
 } from '../types/loftin.ts';
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
-import { useAuthStore } from './useAuthStore.ts';
+import { selectIsAdmin, useAuthStore } from './useAuthStore.ts';
 
 export const DEFAULT_CHARACTER_STYLE: CharacterStyle = {
   sweaterTint: '#FFFFFF',
@@ -26,6 +27,9 @@ export const DEFAULT_CHARACTER_STYLE: CharacterStyle = {
   glassesEnabled: true,
   glassesColor: '#AE96E3',
 };
+
+const DEFAULT_ROOM_PRESET: RoomPreset = import.meta.env.DEV ? 'showcase' : 'starter';
+const DEFAULT_PET_ID: string | null = import.meta.env.DEV ? 'pet_cat' : null;
 
 export const useUserStore = create<UserStore>()(
   persist(
@@ -38,11 +42,15 @@ export const useUserStore = create<UserStore>()(
       batterySaver: false,
       renderStyle: 'flat3d',
       activeWeather: null,
-      activePetId: 'pet_cat',
-      roomPreset: 'showcase',
+      activePetId: DEFAULT_PET_ID,
+      roomPreset: DEFAULT_ROOM_PRESET,
       activeRoomId: 'walnut_studio',
       activeCharacterId: 'anime_girl',
       characterStyle: { ...DEFAULT_CHARACTER_STYLE },
+      studyArc: 'exam',
+      unlockedChapters: [],
+      pendingDeliveries: [],
+      hasCompletedOnboarding: false,
 
       addCoins(amount: number) {
         if (!Number.isFinite(amount) || amount === 0) return;
@@ -58,14 +66,20 @@ export const useUserStore = create<UserStore>()(
         const catalogItem = getCatalogItem(itemId);
         const cosmeticItem = getCosmeticItem(itemId);
         const price = catalogItem?.price ?? cosmeticItem?.price;
-        const isAdmin = useAuthStore.getState().currentUser?.role === 'admin';
-        if (price === undefined || (!isAdmin && state.coins < price)) return false;
+        const isDevAdmin = selectIsAdmin(useAuthStore.getState());
+        if (price === undefined || (!isDevAdmin && state.coins < price)) return false;
 
         const nextOwned = [...state.ownedItemIds, itemId];
+        const shouldQueueDelivery =
+          catalogItem !== undefined && itemId !== ERGONOMIC_CHAIR_ID;
+        const nextDeliveries = shouldQueueDelivery
+          ? [...state.pendingDeliveries, { itemId, orderedAt: Date.now() }]
+          : state.pendingDeliveries;
 
         set({
-          coins: isAdmin ? state.coins : state.coins - price,
+          coins: isDevAdmin ? state.coins : state.coins - price,
           ownedItemIds: nextOwned,
+          pendingDeliveries: nextDeliveries,
           equippedChairId:
             itemId === ERGONOMIC_CHAIR_ID ? ERGONOMIC_CHAIR_ID : state.equippedChairId,
           activeWeather:
@@ -149,6 +163,28 @@ export const useUserStore = create<UserStore>()(
           characterStyle: { ...state.characterStyle, ...patch },
         }));
       },
+
+      setStudyArc(arc: StudyArcId) {
+        set({ studyArc: arc });
+      },
+
+      unlockChapter(chapterId: string) {
+        set((state) =>
+          state.unlockedChapters.includes(chapterId)
+            ? state
+            : { unlockedChapters: [...state.unlockedChapters, chapterId] },
+        );
+      },
+
+      unboxDelivery(itemId: string) {
+        set((state) => ({
+          pendingDeliveries: state.pendingDeliveries.filter((d) => d.itemId !== itemId),
+        }));
+      },
+
+      completeOnboarding() {
+        set({ hasCompletedOnboarding: true });
+      },
     }),
     {
       name: STORAGE_KEYS.USER,
@@ -167,6 +203,10 @@ export const useUserStore = create<UserStore>()(
         activeRoomId: state.activeRoomId,
         activeCharacterId: state.activeCharacterId,
         characterStyle: state.characterStyle,
+        studyArc: state.studyArc,
+        unlockedChapters: state.unlockedChapters,
+        pendingDeliveries: state.pendingDeliveries,
+        hasCompletedOnboarding: state.hasCompletedOnboarding,
       }),
     },
   ),

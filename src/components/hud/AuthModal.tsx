@@ -1,17 +1,23 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, Infinity as InfinityIcon, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Infinity as InfinityIcon, KeyRound, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
-import { ADMIN_DEMO_CREDENTIALS, useAuthStore } from '../../store/useAuthStore.ts';
+import {
+  ADMIN_DEMO_CREDENTIALS,
+  IS_DEV_ADMIN_ENABLED,
+  useAuthStore,
+} from '../../store/useAuthStore.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 
 type AuthTab = 'login' | 'register';
 
 interface AuthModalProps {
+  isOpen: boolean;
+  onClose: () => void;
   timeOfDay: TimeOfDay;
   onAuthenticated: (message: string) => void;
 }
 
-export function AuthModal({ timeOfDay, onAuthenticated }: AuthModalProps) {
+export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthModalProps) {
   const login = useAuthStore((s) => s.login);
   const register = useAuthStore((s) => s.register);
 
@@ -23,6 +29,8 @@ export function AuthModal({ timeOfDay, onAuthenticated }: AuthModalProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (!isOpen) return null;
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const cardClass = isDark
@@ -45,10 +53,11 @@ export function AuthModal({ timeOfDay, onAuthenticated }: AuthModalProps) {
       }
       const user = useAuthStore.getState().currentUser;
       onAuthenticated(
-        user?.role === 'admin'
-          ? 'Masuk sebagai Admin (Koin Unlimited ∞)'
+        user?.role === 'admin' && IS_DEV_ADMIN_ENABLED
+          ? 'Masuk sebagai Admin (Dev Unlimited ∞)'
           : `Selamat datang, ${user?.displayName ?? 'Learner'}!`,
       );
+      onClose();
       return;
     }
 
@@ -58,13 +67,16 @@ export function AuthModal({ timeOfDay, onAuthenticated }: AuthModalProps) {
       return;
     }
     onAuthenticated(`Akun ${displayName.trim()} berhasil dibuat!`);
+    onClose();
   };
 
   const handleQuickAdminLogin = () => {
+    if (!ADMIN_DEMO_CREDENTIALS) return;
     setError(null);
     const res = login(ADMIN_DEMO_CREDENTIALS.username, ADMIN_DEMO_CREDENTIALS.password);
     if (res.ok) {
-      onAuthenticated('Masuk sebagai Admin (Koin Unlimited ∞)');
+      onAuthenticated('Masuk sebagai Admin (Dev Unlimited ∞)');
+      onClose();
     }
   };
 
@@ -73,20 +85,32 @@ export function AuthModal({ timeOfDay, onAuthenticated }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Loftin Account Login and Register"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/48 p-4"
     >
-      <div className={`animate-loftin-in w-full max-w-sm rounded-3xl p-6 ${cardClass}`}>
+      <div className={`animate-loftin-in relative w-full max-w-sm rounded-3xl p-6 ${cardClass}`}>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Continue as Guest"
+          className={`absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${mutedText} hover:bg-current/10`}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+
         <div className="mb-5 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent-primary">
             Loftin Studio
           </p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight">
-            {tab === 'login' ? 'Masuk ke Ruang Belajarmu' : 'Buat Akun Baru'}
+            {tab === 'login' ? 'Masuk ke Akunmu' : 'Buat Akun Baru'}
           </h1>
           <p className={`mt-1 text-xs ${mutedText}`}>
             {tab === 'login'
-              ? 'Masuk sebagai Admin (unlimited coins) atau akun user.'
-              : 'Akun user baru mulai dengan 50 koin fokus.'}
+              ? 'Simpan profil belajarmu — atau lanjut kapan saja sebagai Guest.'
+              : 'Gratis, offline-first, mulai dengan 50 koin fokus.'}
           </p>
         </div>
 
@@ -235,28 +259,35 @@ export function AuthModal({ timeOfDay, onAuthenticated }: AuthModalProps) {
           </button>
         </form>
 
-        {/* Local Admin Testing Quick Access */}
-        <div className="mt-4 border-t border-current/10 pt-4">
-          <button
-            type="button"
-            onClick={handleQuickAdminLogin}
-            className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
-              isDark
-                ? 'border-accent-secondary/40 bg-accent-secondary/15 text-[#A7D3AC] hover:bg-accent-secondary/25'
-                : 'border-accent-secondary/35 bg-accent-secondary/10 text-[#486B4D] hover:bg-accent-secondary/20'
-            }`}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Masuk Cepat Admin</span>
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-secondary/20 px-1.5 py-0.5 font-mono text-[10px]">
-              <InfinityIcon className="h-3 w-3" aria-hidden="true" />
-              Coins
-            </span>
-          </button>
-          <p className={`mt-2 text-center font-mono text-[10px] ${mutedText}`}>
-            Admin lokal: {ADMIN_DEMO_CREDENTIALS.username} / {ADMIN_DEMO_CREDENTIALS.password}
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className={`mt-3 h-9 w-full cursor-pointer rounded-xl text-xs font-medium transition-colors ${mutedText} hover:bg-current/8`}
+        >
+          Lanjut sebagai Guest
+        </button>
+
+        {/* Local Dev-Only Admin Quick Access (never included in production build) */}
+        {IS_DEV_ADMIN_ENABLED && ADMIN_DEMO_CREDENTIALS && (
+          <div className="mt-3 border-t border-current/10 pt-3">
+            <button
+              type="button"
+              onClick={handleQuickAdminLogin}
+              className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+                isDark
+                  ? 'border-accent-secondary/40 bg-accent-secondary/15 text-[#A7D3AC] hover:bg-accent-secondary/25'
+                  : 'border-accent-secondary/35 bg-accent-secondary/10 text-[#486B4D] hover:bg-accent-secondary/20'
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Masuk Cepat Admin (Dev)</span>
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-secondary/20 px-1.5 py-0.5 font-mono text-[10px]">
+                <InfinityIcon className="h-3 w-3" aria-hidden="true" />
+                Coins
+              </span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

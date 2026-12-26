@@ -27,6 +27,42 @@ export const RESERVED_MAIN_CELLS: readonly GridCell[] = [
   NO_BLOCK_ZONE,
 ];
 
+const ROOM_NO_BLOCK_ZONES: Record<RoomThemeId, GridCell> = {
+  // Desk sits along -X wall (gridX=0, gridZ=2..5), chair at (1,3), walkway at (2,3)
+  walnut_studio: { gridX: 2, gridZ: 3 },
+  // Desk sits along -Z wall (gridX=2..4, gridZ=0..1), chair at (3,2), walkway at (3,3)
+  nyc_apartment: { gridX: 3, gridZ: 3 },
+};
+
+const ROOM_RESERVED_MAIN_CELLS: Record<RoomThemeId, readonly GridCell[]> = {
+  walnut_studio: [
+    { gridX: 0, gridZ: 2 },
+    { gridX: 0, gridZ: 3 },
+    { gridX: 0, gridZ: 4 },
+    { gridX: 0, gridZ: 5 },
+    { gridX: 1, gridZ: 3 },
+    ROOM_NO_BLOCK_ZONES.walnut_studio,
+  ],
+  nyc_apartment: [
+    { gridX: 2, gridZ: 0 },
+    { gridX: 3, gridZ: 0 },
+    { gridX: 4, gridZ: 0 },
+    { gridX: 2, gridZ: 1 },
+    { gridX: 3, gridZ: 1 },
+    { gridX: 4, gridZ: 1 },
+    { gridX: 3, gridZ: 2 },
+    ROOM_NO_BLOCK_ZONES.nyc_apartment,
+  ],
+};
+
+export function getNoBlockZoneForRoom(roomId?: RoomThemeId): GridCell {
+  return roomId ? (ROOM_NO_BLOCK_ZONES[roomId] ?? NO_BLOCK_ZONE) : NO_BLOCK_ZONE;
+}
+
+export function getReservedMainCellsForRoom(roomId?: RoomThemeId): readonly GridCell[] {
+  return roomId ? (ROOM_RESERVED_MAIN_CELLS[roomId] ?? RESERVED_MAIN_CELLS) : RESERVED_MAIN_CELLS;
+}
+
 export const SURFACE_SLOT_TRANSFORMS: Record<string, SlotTransform> = {
   desk_mat: {
     id: 'desk_mat',
@@ -339,20 +375,22 @@ export function isCellInBounds(cell: GridCell): boolean {
   );
 }
 
-export function isReservedMainCell(cell: GridCell): boolean {
-  return RESERVED_MAIN_CELLS.some(
+export function isReservedMainCell(cell: GridCell, roomId?: RoomThemeId): boolean {
+  return getReservedMainCellsForRoom(roomId).some(
     (reserved) => reserved.gridX === cell.gridX && reserved.gridZ === cell.gridZ,
   );
 }
 
-export function isNoBlockZone(cell: GridCell): boolean {
-  return cell.gridX === NO_BLOCK_ZONE.gridX && cell.gridZ === NO_BLOCK_ZONE.gridZ;
+export function isNoBlockZone(cell: GridCell, roomId?: RoomThemeId): boolean {
+  const zone = getNoBlockZoneForRoom(roomId);
+  return cell.gridX === zone.gridX && cell.gridZ === zone.gridZ;
 }
 
 export function canPlaceItem(
   candidate: PlacedItem,
   existingItems: readonly PlacedItem[],
   ignoreInstanceId?: string,
+  roomId?: RoomThemeId,
 ): boolean {
   const catalogItem = getCatalogItem(candidate.itemId);
   if (!catalogItem) return false;
@@ -389,7 +427,7 @@ export function canPlaceItem(
     return false;
   }
 
-  if (candidate.layer === 'main' && candidateCells.some(isReservedMainCell)) {
+  if (candidate.layer === 'main' && candidateCells.some((cell) => isReservedMainCell(cell, roomId))) {
     return false;
   }
 
