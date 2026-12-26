@@ -2,8 +2,10 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_THEMES } from '../../data/rooms.ts';
+import { getDynamicDeskLockInCamera } from '../../lib/gridUtils.ts';
+import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
-import type { CameraMode, RoomThemeId } from '../../types/loftin.ts';
+import type { CameraMode, PlacedItem, RoomThemeId } from '../../types/loftin.ts';
 
 interface CameraPreset {
   position: readonly [number, number, number];
@@ -73,10 +75,17 @@ interface CameraRigProps {
   cameraMode: CameraMode;
 }
 
-function getActivePreset(cameraMode: CameraMode, activeRoomId: RoomThemeId): CameraPreset {
+function getActivePreset(
+  cameraMode: CameraMode,
+  activeRoomId: RoomThemeId,
+  placedItems: readonly PlacedItem[],
+): CameraPreset {
   const base = CAMERA_PRESETS[cameraMode];
   if (cameraMode !== 'lockin') return base;
-  const roomCam = (ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.walnut_studio).lockinCamera;
+  const dynamicCam =
+    activeRoomId === 'starter_room' ? getDynamicDeskLockInCamera(placedItems) : null;
+  const roomCam =
+    dynamicCam ?? (ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.starter_room).lockinCamera;
   return {
     ...base,
     position: roomCam.position,
@@ -87,7 +96,9 @@ function getActivePreset(cameraMode: CameraMode, activeRoomId: RoomThemeId): Cam
 
 export function CameraRig({ cameraMode }: CameraRigProps) {
   const { camera, size, pointer } = useThree();
-  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
+  const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
+  const placedItems = placedItemsByRoom[activeRoomId] ?? [];
   const initializedRef = useRef(false);
 
   const desiredPositionRef = useRef(new THREE.Vector3());
@@ -99,7 +110,7 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
     if (initializedRef.current) return;
     initializedRef.current = true;
 
-    const preset = getActivePreset(cameraMode, activeRoomId);
+    const preset = getActivePreset(cameraMode, activeRoomId, placedItems);
     computeDesiredCamera(
       preset,
       size.width,
@@ -119,12 +130,12 @@ export function CameraRig({ cameraMode }: CameraRigProps) {
       camera.fov = preset.fov;
       camera.updateProjectionMatrix();
     }
-  }, [activeRoomId, camera, cameraMode, size.height, size.width]);
+  }, [activeRoomId, camera, cameraMode, placedItems, size.height, size.width]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1);
     const t = 1 - Math.exp(-dt * 5.2);
-    const preset = getActivePreset(cameraMode, activeRoomId);
+    const preset = getActivePreset(cameraMode, activeRoomId, placedItems);
 
     computeDesiredCamera(
       preset,

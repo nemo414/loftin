@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Movable Starter Desk/Chair, Parent-Child Sub-Grid, `8x4` 2D Wall Grid & Live Analog Wall Clock (`feat/movable-furniture-and-wall-grid`)**:
+  - Turned `StarterRoom.tsx` into a pure empty `8x8` shell; moved **Wooden Study Desk** (`furn_desk_wood`, `3x2`) and **Wooden Study Chair** (`furn_chair_wood`, `1x1`) into `CATALOG` and `DEFAULT_OWNED_ITEM_IDS` as freely movable items.
+  - Wired **Parent-Child Sub-Grid** (`getSurfaceGridsForRoom(roomId, placedItems)`), dynamic Character positioning (`getDynamicChairTransform`), Ergonomic Chair in-place visual swap, and dynamic Lock In camera framing (`getDynamicDeskLockInCamera`) so moving/rotating the desk or chair keeps every prop, avatar, and camera synchronized.
+  - Implemented a full **`8x4` 2D Wall Grid** on both `wall_back` (with window `blockedCells`) and `wall_left`, supporting multi-cell items (`wall_guitar` `1x2`), 3D wall ghost preview, `moveWallItem`, and legacy `slotId` migration (`migrateLegacyWallSlot`).
+  - Upgraded `wall_clock` to a live real-time analog `WallClockMesh` synced to device time every 10 seconds.
 - *2026-12-27:* Completed **Nested Desk Sub-Grid (`6x3`) & Minimal Starter Room Revision (`feat/desk-subgrid-and-minimal-starter`)**:
   - Replaced rigid desk slot points with a local **`6x3` Nested Surface Sub-Grid** (`0.25m` cells) in `gridUtils.ts`, supporting free placement, rotation (`R`), `moveSurfaceItem`, collision checks, and `underlay` vs `prop` sub-layering (so props sit on top of `Felt Desk Mat`).
   - Added dynamic `gridSize` bounds (`RoomGridBounds`) anchored at `(-1.75, -1.75)` so future level-based room expansion (`8x8` -> `10x10` -> `12x12`) never shifts existing items.

@@ -1,9 +1,15 @@
-import { ERGONOMIC_CHAIR_ID, getCatalogItem } from '../data/catalog.ts';
+import {
+  ERGONOMIC_CHAIR_ID,
+  STARTER_CHAIR_ID,
+  STARTER_DESK_ID,
+  getCatalogItem,
+} from '../data/catalog.ts';
 import type {
   PlacedItem,
   RoomGridBounds,
   RoomThemeId,
   RotationDeg,
+  WallId,
 } from '../types/loftin.ts';
 
 export const GRID_SIZE = 8;
@@ -55,16 +61,8 @@ const ROOM_NO_BLOCK_ZONES: Record<RoomThemeId, GridCell> = {
 };
 
 const ROOM_RESERVED_MAIN_CELLS: Record<RoomThemeId, readonly GridCell[]> = {
-  starter_room: [
-    { gridX: 2, gridZ: 0 },
-    { gridX: 3, gridZ: 0 },
-    { gridX: 4, gridZ: 0 },
-    { gridX: 2, gridZ: 1 },
-    { gridX: 3, gridZ: 1 },
-    { gridX: 4, gridZ: 1 },
-    { gridX: 3, gridZ: 2 },
-    ROOM_NO_BLOCK_ZONES.starter_room,
-  ],
+  // Starter room floor is 100% open; movable desk/chair reserve their own cells dynamically.
+  starter_room: [],
   walnut_studio: [
     { gridX: 0, gridZ: 2 },
     { gridX: 0, gridZ: 3 },
@@ -505,6 +503,247 @@ export function getAllowedSlotsForItem(itemId: string): readonly string[] {
   return [];
 }
 
+export interface WallGridConfig {
+  id: WallId;
+  label: string;
+  cols: number;
+  rows: number;
+  cellSize: number;
+  baseY: number;
+  wallOffset: number;
+  rotationY: number;
+  blockedCells: readonly { wallX: number; wallY: number }[];
+}
+
+function rectCells(
+  xStart: number,
+  xEnd: number,
+  yStart: number,
+  yEnd: number,
+): readonly { wallX: number; wallY: number }[] {
+  const cells: { wallX: number; wallY: number }[] = [];
+  for (let y = yStart; y <= yEnd; y++) {
+    for (let x = xStart; x <= xEnd; x++) {
+      cells.push({ wallX: x, wallY: y });
+    }
+  }
+  return cells;
+}
+
+export const ROOM_WALL_GRIDS: Record<RoomThemeId, readonly WallGridConfig[]> = {
+  starter_room: [
+    {
+      id: 'wall_back',
+      label: 'Back Wall',
+      cols: 8,
+      rows: 4,
+      cellSize: 0.5,
+      baseY: 0.7,
+      wallOffset: -1.985,
+      rotationY: 0,
+      blockedCells: rectCells(2, 4, 1, 3),
+    },
+    {
+      id: 'wall_left',
+      label: 'Left Wall',
+      cols: 8,
+      rows: 4,
+      cellSize: 0.5,
+      baseY: 0.7,
+      wallOffset: -1.985,
+      rotationY: Math.PI / 2,
+      blockedCells: [],
+    },
+  ],
+  walnut_studio: [
+    {
+      id: 'wall_back',
+      label: 'Back Wall',
+      cols: 8,
+      rows: 4,
+      cellSize: 0.5,
+      baseY: 0.7,
+      wallOffset: -1.985,
+      rotationY: 0,
+      blockedCells: rectCells(2, 4, 1, 3),
+    },
+    {
+      id: 'wall_left',
+      label: 'Left Wall',
+      cols: 8,
+      rows: 4,
+      cellSize: 0.5,
+      baseY: 0.7,
+      wallOffset: -1.985,
+      rotationY: Math.PI / 2,
+      blockedCells: [],
+    },
+  ],
+  nyc_apartment: [
+    {
+      id: 'wall_back',
+      label: 'Back Wall',
+      cols: 8,
+      rows: 4,
+      cellSize: 0.5,
+      baseY: 0.7,
+      wallOffset: -1.985,
+      rotationY: 0,
+      blockedCells: rectCells(1, 6, 1, 3),
+    },
+    {
+      id: 'wall_left',
+      label: 'Left Wall',
+      cols: 8,
+      rows: 4,
+      cellSize: 0.5,
+      baseY: 0.7,
+      wallOffset: -1.985,
+      rotationY: Math.PI / 2,
+      blockedCells: [],
+    },
+  ],
+  indo_kos_rain: [
+    {
+      id: 'wall_back',
+      label: 'Back Wall',
+      cols: 8,
+      rows: 4,
+      cellSize: 0.5,
+      baseY: 0.7,
+      wallOffset: -1.985,
+      rotationY: 0,
+      blockedCells: rectCells(2, 4, 1, 3),
+    },
+    {
+      id: 'wall_left',
+      label: 'Left Wall',
+      cols: 8,
+      rows: 4,
+      cellSize: 0.5,
+      baseY: 0.7,
+      wallOffset: -1.985,
+      rotationY: Math.PI / 2,
+      blockedCells: [],
+    },
+  ],
+};
+
+export function getWallGridsForRoom(roomId: RoomThemeId): readonly WallGridConfig[] {
+  return ROOM_WALL_GRIDS[roomId] ?? ROOM_WALL_GRIDS.starter_room;
+}
+
+export function getWallGrid(roomId: RoomThemeId, wallId: WallId): WallGridConfig {
+  const list = getWallGridsForRoom(roomId);
+  return list.find((w) => w.id === wallId) ?? list[0];
+}
+
+export function isWallCellBlocked(
+  wall: WallGridConfig,
+  wallX: number,
+  wallY: number,
+): boolean {
+  return wall.blockedCells.some((c) => c.wallX === wallX && c.wallY === wallY);
+}
+
+export function isWallCellInBounds(
+  wall: WallGridConfig,
+  wallX: number,
+  wallY: number,
+): boolean {
+  return (
+    Number.isInteger(wallX) &&
+    Number.isInteger(wallY) &&
+    wallX >= 0 &&
+    wallX < wall.cols &&
+    wallY >= 0 &&
+    wallY < wall.rows
+  );
+}
+
+export function getWallCellWorldCenter(
+  wall: WallGridConfig,
+  wallX: number,
+  wallY: number,
+  footprint?: readonly [number, number],
+): [number, number, number] {
+  const [w, h] = footprint ?? [1, 1];
+  const u = (wallX + (w - 1) / 2 - (wall.cols - 1) / 2) * wall.cellSize;
+  const y = wall.baseY + (wallY + (h - 1) / 2) * wall.cellSize;
+  return wall.id === 'wall_back' ? [u, y, wall.wallOffset] : [wall.wallOffset, y, u];
+}
+
+export function migrateLegacyWallSlot(slotId?: string): {
+  wallId: WallId;
+  wallX: number;
+  wallY: number;
+} {
+  switch (slotId) {
+    case 'wall_back_left':
+      return { wallId: 'wall_back', wallX: 1, wallY: 2 };
+    case 'wall_back_right':
+      return { wallId: 'wall_back', wallX: 6, wallY: 2 };
+    case 'wall_left_center':
+      return { wallId: 'wall_left', wallX: 3, wallY: 2 };
+    default:
+      return { wallId: 'wall_left', wallX: 3, wallY: 2 };
+  }
+}
+
+export function getDynamicChairTransform(
+  placedItems: readonly PlacedItem[],
+): { position: [number, number, number]; rotationY: number } | null {
+  const chair = placedItems.find(
+    (item) =>
+      item.itemId === STARTER_CHAIR_ID &&
+      item.gridX !== undefined &&
+      item.gridZ !== undefined,
+  );
+  if (!chair || chair.gridX === undefined || chair.gridZ === undefined) {
+    return null;
+  }
+  const [cx, cz] = getFootprintWorldCenter(chair.gridX, chair.gridZ, [1, 1], chair.rotation);
+  const rad = (chair.rotation * Math.PI) / 180;
+  // Tuck chair seat -0.12m along local -Z (chair forward direction)
+  return {
+    position: [cx - 0.12 * Math.sin(rad), 0, cz - 0.12 * Math.cos(rad)],
+    rotationY: rad - Math.PI / 2,
+  };
+}
+
+export function getDynamicDeskLockInCamera(
+  placedItems: readonly PlacedItem[],
+): {
+  position: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+} | null {
+  const desk = placedItems.find(
+    (item) =>
+      item.itemId === STARTER_DESK_ID &&
+      item.gridX !== undefined &&
+      item.gridZ !== undefined,
+  );
+  if (!desk || desk.gridX === undefined || desk.gridZ === undefined) {
+    return null;
+  }
+  const [dx, dz] = getFootprintWorldCenter(desk.gridX, desk.gridZ, [3, 2], desk.rotation);
+  const rad = (desk.rotation * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+
+  const tx = dx + -0.1 * sin;
+  const tz = dz + -0.1 * cos;
+  const px = dx + 2.52 * sin;
+  const pz = dz + 2.52 * cos;
+
+  return {
+    position: [px, 1.42, pz],
+    target: [tx, 1.0, tz],
+    fov: 45,
+  };
+}
+
 export const ROOM_SURFACE_GRIDS: Record<RoomThemeId, readonly SurfaceGridConfig[]> = {
   starter_room: [
     {
@@ -513,7 +752,7 @@ export const ROOM_SURFACE_GRIDS: Record<RoomThemeId, readonly SurfaceGridConfig[
       cols: 6,
       rows: 3,
       cellSize: 0.25,
-      origin: [-0.25, 0.744, -1.6],
+      origin: [-0.25, 0.744, -1.55],
       rotationY: 0,
     },
   ],
@@ -552,16 +791,51 @@ export const ROOM_SURFACE_GRIDS: Record<RoomThemeId, readonly SurfaceGridConfig[
   ],
 };
 
-export function getSurfaceGridsForRoom(roomId: RoomThemeId): readonly SurfaceGridConfig[] {
+export function getSurfaceGridsForRoom(
+  roomId: RoomThemeId,
+  placedItems?: readonly PlacedItem[],
+): readonly SurfaceGridConfig[] {
+  if (roomId === 'starter_room' && placedItems !== undefined) {
+    const desk = placedItems.find(
+      (item) =>
+        item.itemId === STARTER_DESK_ID &&
+        item.gridX !== undefined &&
+        item.gridZ !== undefined,
+    );
+    if (!desk || desk.gridX === undefined || desk.gridZ === undefined) {
+      return [];
+    }
+    const [dx, dz] = getFootprintWorldCenter(desk.gridX, desk.gridZ, [3, 2], desk.rotation);
+    const rotRad = (desk.rotation * Math.PI) / 180;
+    // Wooden desk tabletop sits at local (0, 0.744, -0.05) inside its 3x2 floor footprint.
+    const originX = dx + -0.05 * Math.sin(rotRad);
+    const originZ = dz + -0.05 * Math.cos(rotRad);
+    return [
+      {
+        id: DEFAULT_SURFACE_ID,
+        label: 'Wooden Desk',
+        cols: 6,
+        rows: 3,
+        cellSize: 0.25,
+        origin: [originX, 0.744, originZ],
+        rotationY: rotRad,
+      },
+    ];
+  }
   return ROOM_SURFACE_GRIDS[roomId] ?? ROOM_SURFACE_GRIDS.starter_room;
 }
 
 export function getSurfaceGrid(
   roomId: RoomThemeId,
   surfaceId: string = DEFAULT_SURFACE_ID,
+  placedItems?: readonly PlacedItem[],
 ): SurfaceGridConfig {
-  const list = getSurfaceGridsForRoom(roomId);
-  return list.find((s) => s.id === surfaceId) ?? list[0];
+  const list = getSurfaceGridsForRoom(roomId, placedItems);
+  return (
+    list.find((s) => s.id === surfaceId) ??
+    list[0] ??
+    ROOM_SURFACE_GRIDS.starter_room[0]
+  );
 }
 
 export function isSurfaceCellInBounds(
@@ -695,6 +969,7 @@ export function isReservedMainCell(cell: GridCell, roomId?: RoomThemeId): boolea
 }
 
 export function isNoBlockZone(cell: GridCell, roomId?: RoomThemeId): boolean {
+  if (roomId === 'starter_room') return false;
   const zone = getNoBlockZoneForRoom(roomId);
   return cell.gridX === zone.gridX && cell.gridZ === zone.gridZ;
 }
@@ -717,12 +992,54 @@ export function canPlaceItem(
     (item) => item.instanceId !== ignoreInstanceId && item.instanceId !== candidate.instanceId,
   );
 
-  // Wall items snap to predefined slotIds (1 item per slot).
+  // Wall items use the 2D wall grid (8x4 on back wall and left wall).
   if (candidate.layer === 'wall') {
-    if (!candidate.slotId) return false;
-    const allowedSlots = getAllowedSlotsForItem(candidate.itemId);
-    if (!allowedSlots.includes(candidate.slotId)) return false;
-    return !others.some((item) => item.slotId === candidate.slotId);
+    if (
+      !candidate.wallId ||
+      candidate.wallX === undefined ||
+      candidate.wallY === undefined
+    ) {
+      return false;
+    }
+    const wall = getWallGrid(roomId ?? 'starter_room', candidate.wallId);
+    const [w, h] = catalogItem.footprint;
+    const candidateWallCells: { wallX: number; wallY: number }[] = [];
+    for (let dx = 0; dx < w; dx++) {
+      for (let dy = 0; dy < h; dy++) {
+        candidateWallCells.push({
+          wallX: candidate.wallX + dx,
+          wallY: candidate.wallY + dy,
+        });
+      }
+    }
+    if (
+      !candidateWallCells.every(
+        (c) =>
+          isWallCellInBounds(wall, c.wallX, c.wallY) &&
+          !isWallCellBlocked(wall, c.wallX, c.wallY),
+      )
+    ) {
+      return false;
+    }
+
+    const occupiedWallKeys = new Set<string>();
+    for (const item of others) {
+      if (item.layer !== 'wall') continue;
+      if (item.wallId !== candidate.wallId) continue;
+      if (item.wallX === undefined || item.wallY === undefined) continue;
+      const otherCatalog = getCatalogItem(item.itemId);
+      if (!otherCatalog) continue;
+      const [ow, oh] = otherCatalog.footprint;
+      for (let dx = 0; dx < ow; dx++) {
+        for (let dy = 0; dy < oh; dy++) {
+          occupiedWallKeys.add(`${item.wallX + dx},${item.wallY + dy}`);
+        }
+      }
+    }
+
+    return candidateWallCells.every(
+      (c) => !occupiedWallKeys.has(`${c.wallX},${c.wallY}`),
+    );
   }
 
   // Surface items use the nested local sub-grid (e.g., 6x3 desk grid) with underlay vs prop sub-layers.
@@ -731,7 +1048,9 @@ export function canPlaceItem(
       return false;
     }
     const targetSurfaceId = candidate.surfaceId ?? DEFAULT_SURFACE_ID;
-    const surface = getSurfaceGrid(roomId ?? 'starter_room', targetSurfaceId);
+    const surfaces = getSurfaceGridsForRoom(roomId ?? 'starter_room', existingItems);
+    const surface = surfaces.find((s) => s.id === targetSurfaceId);
+    if (!surface) return false;
     const candidateCells = getOccupiedCells(
       candidate.surfaceX,
       candidate.surfaceZ,

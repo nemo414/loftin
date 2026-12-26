@@ -2,6 +2,7 @@ export type CameraMode = 'isometric' | 'topdown' | 'lockin';
 export type CharacterState = 'Idle_Stand' | 'Walk' | 'Sit_Focus' | 'Sit_Break' | 'Celebrate';
 export type StudyMethod = 'pomodoro' | 'flowtime' | 'feynman' | 'active_recall';
 export type ItemLayer = 'flooring' | 'main' | 'surface' | 'wall';
+export type WallId = 'wall_back' | 'wall_left';
 export type RotationDeg = 0 | 90 | 180 | 270;
 export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
 export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
@@ -93,10 +94,13 @@ export interface PlacedItem {
   layer: ItemLayer;
   gridX?: number; // flooring/main only: smallest X cell AFTER rotation
   gridZ?: number; // flooring/main only: smallest Z cell AFTER rotation
-  slotId?: string; // For 'wall' snap points (and legacy surface migration)
+  slotId?: string; // Legacy migration fallback for surface/wall
   surfaceId?: string; // For 'surface' nested sub-grid (e.g. 'main_desk')
   surfaceX?: number; // 0..cols-1 on the surface sub-grid AFTER rotation
   surfaceZ?: number; // 0..rows-1 on the surface sub-grid AFTER rotation
+  wallId?: WallId; // For 'wall' 2D grid ('wall_back' | 'wall_left')
+  wallX?: number; // 0..cols-1 horizontally along the wall
+  wallY?: number; // 0..rows-1 vertically from bottom (0) to top (3)
   rotation: RotationDeg;
 }
 
@@ -177,6 +181,13 @@ export interface RoomStore {
     surfaceId: string,
     surfaceX: number,
     surfaceZ: number,
+    roomId?: RoomThemeId,
+  ): boolean;
+  moveWallItem(
+    instanceId: string,
+    wallId: WallId,
+    wallX: number,
+    wallY: number,
     roomId?: RoomThemeId,
   ): boolean;
   rotateItem(instanceId: string, roomId?: RoomThemeId): boolean;

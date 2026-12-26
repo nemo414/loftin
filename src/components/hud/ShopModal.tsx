@@ -239,7 +239,7 @@ export function ShopModal({
                   item.layer === 'surface'
                     ? `${item.footprint[0]}×${item.footprint[1]} ${item.surfaceRole === 'underlay' ? 'desk mat' : 'desk'}`
                     : item.layer === 'wall'
-                      ? 'wall slot'
+                      ? `${item.footprint[0]}×${item.footprint[1]} wall`
                       : `${item.footprint[0]}×${item.footprint[1]} ${item.layer}`;
 
                 return (

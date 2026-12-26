@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SURFACE_ID,
   canPlaceItem,
+  getDynamicChairTransform,
   getFootprintWorldCenter,
   getOccupiedCells,
   getRotatedFootprint,
   getSurfaceCellWorldCenter,
   getSurfaceGrid,
+  getSurfaceGridsForRoom,
+  getWallCellWorldCenter,
+  getWallGrid,
   gridToWorld,
   migrateLegacySurfaceSlot,
+  migrateLegacyWallSlot,
 } from './gridUtils.ts';
 import type { PlacedItem } from '../types/loftin.ts';
 
@@ -130,7 +135,16 @@ describe('gridUtils', () => {
     const [cx, cy, cz] = getSurfaceCellWorldCenter(desk, 0, 0);
     expect(cx).toBeCloseTo(-0.875, 3);
     expect(cy).toBeCloseTo(0.744, 3);
-    expect(cz).toBeCloseTo(-1.85, 3);
+    expect(cz).toBeCloseTo(-1.8, 3);
+
+    const starterDesk: PlacedItem = {
+      instanceId: 'starter_desk_test',
+      itemId: 'furn_desk_wood',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
 
     // Desk mat (underlay, 3x2) placed at (1, 1) -> X 1..3, Z 1..2
     const mat: PlacedItem = {
@@ -142,7 +156,7 @@ describe('gridUtils', () => {
       surfaceZ: 1,
       rotation: 0,
     };
-    expect(canPlaceItem(mat, [], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mat, [starterDesk], undefined, 'starter_room')).toBe(true);
 
     // Laptop (prop, 2x1) can sit directly ON TOP of desk mat
     const laptop: PlacedItem = {
@@ -154,7 +168,7 @@ describe('gridUtils', () => {
       surfaceZ: 1,
       rotation: 0,
     };
-    expect(canPlaceItem(laptop, [mat], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(laptop, [starterDesk, mat], undefined, 'starter_room')).toBe(true);
 
     // Mug (prop, 1x1) colliding with laptop at (2, 1) is blocked
     const mugCollide: PlacedItem = {
@@ -166,11 +180,11 @@ describe('gridUtils', () => {
       surfaceZ: 1,
       rotation: 0,
     };
-    expect(canPlaceItem(mugCollide, [mat, laptop], undefined, 'starter_room')).toBe(false);
+    expect(canPlaceItem(mugCollide, [starterDesk, mat, laptop], undefined, 'starter_room')).toBe(false);
 
     // Mug adjacent at (3, 1) succeeds (and still sits on top of desk mat)
     const mugClear: PlacedItem = { ...mugCollide, surfaceX: 3 };
-    expect(canPlaceItem(mugClear, [mat, laptop], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mugClear, [starterDesk, mat, laptop], undefined, 'starter_room')).toBe(true);
 
     // Ultrawide Monitor (3x2) fits at (0, 0), rejects overflow at (4, 0) and 90deg overflow at (0, 1)
     const monitorOk: PlacedItem = {
@@ -182,15 +196,15 @@ describe('gridUtils', () => {
       surfaceZ: 0,
       rotation: 0,
     };
-    expect(canPlaceItem(monitorOk, [mat], undefined, 'starter_room')).toBe(true);
-    expect(canPlaceItem({ ...monitorOk, surfaceX: 4 }, [], undefined, 'starter_room')).toBe(false);
+    expect(canPlaceItem(monitorOk, [starterDesk, mat], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem({ ...monitorOk, surfaceX: 4 }, [starterDesk], undefined, 'starter_room')).toBe(false);
     expect(
-      canPlaceItem({ ...monitorOk, surfaceX: 0, surfaceZ: 1, rotation: 90 }, [], undefined, 'starter_room'),
+      canPlaceItem({ ...monitorOk, surfaceX: 0, surfaceZ: 1, rotation: 90 }, [starterDesk], undefined, 'starter_room'),
     ).toBe(false);
 
     // Second desk mat overlapping the first underlay is blocked
     const mat2: PlacedItem = { ...mat, instanceId: 'mat-2', surfaceX: 2, surfaceZ: 1 };
-    expect(canPlaceItem(mat2, [mat], undefined, 'starter_room')).toBe(false);
+    expect(canPlaceItem(mat2, [starterDesk, mat], undefined, 'starter_room')).toBe(false);
 
     // Ergonomic chair is never placed on grid
     const ergoChair: PlacedItem = {
@@ -244,5 +258,116 @@ describe('gridUtils', () => {
     };
     expect(canPlaceItem(nycWalkway, [], undefined, 'nyc_apartment')).toBe(false);
     expect(canPlaceItem(nycWalkway, [], undefined, 'walnut_studio')).toBe(true);
+  });
+
+  it('supports movable starter desk/chair, parent-child desk sub-grid, and dynamic chair transform', () => {
+    const desk: PlacedItem = {
+      instanceId: 'desk-1',
+      itemId: 'furn_desk_wood',
+      layer: 'main',
+      gridX: 4,
+      gridZ: 4,
+      rotation: 90,
+    };
+    expect(canPlaceItem(desk, [], undefined, 'starter_room')).toBe(true);
+
+    // Sub-grid moves and rotates dynamically with the desk
+    const rotatedSurfaces = getSurfaceGridsForRoom('starter_room', [desk]);
+    expect(rotatedSurfaces).toHaveLength(1);
+    expect(rotatedSurfaces[0]?.rotationY).toBeCloseTo(Math.PI / 2, 4);
+
+    // Storing desk removes its surface sub-grid and rejects surface placement
+    expect(getSurfaceGridsForRoom('starter_room', [])).toEqual([]);
+    const notebookNoDesk: PlacedItem = {
+      instanceId: 'nb-1',
+      itemId: 'prop_notebook',
+      layer: 'surface',
+      surfaceId: DEFAULT_SURFACE_ID,
+      surfaceX: 0,
+      surfaceZ: 0,
+      rotation: 0,
+    };
+    expect(canPlaceItem(notebookNoDesk, [], undefined, 'starter_room')).toBe(false);
+    expect(canPlaceItem(notebookNoDesk, [desk], undefined, 'starter_room')).toBe(true);
+
+    // Dynamic chair transform follows position & rotation
+    const chair0: PlacedItem = {
+      instanceId: 'chair-0',
+      itemId: 'furn_chair_wood',
+      layer: 'main',
+      gridX: 3,
+      gridZ: 2,
+      rotation: 0,
+    };
+    const t0 = getDynamicChairTransform([chair0]);
+    expect(t0).not.toBeNull();
+    expect(t0?.position[0]).toBeCloseTo(-0.25, 3);
+    expect(t0?.position[2]).toBeCloseTo(-0.87, 3);
+    expect(t0?.rotationY).toBeCloseTo(-Math.PI / 2, 4);
+
+    const t90 = getDynamicChairTransform([{ ...chair0, rotation: 90 }]);
+    expect(t90?.rotationY).toBeCloseTo(0, 4);
+  });
+
+  it('supports 8x4 2D wall grid with window blockedCells, multi-cell guitar, and legacy migration', () => {
+    const backWall = getWallGrid('starter_room', 'wall_back');
+    const [wx, wy, wz] = getWallCellWorldCenter(backWall, 0, 0);
+    expect(wx).toBeCloseTo(-1.75, 3);
+    expect(wy).toBeCloseTo(0.7, 3);
+    expect(wz).toBeCloseTo(-1.985, 3);
+
+    // Clock fits on open back wall cell (1, 2) but is blocked by window cutout (2..4, 1..3)
+    const clockOk: PlacedItem = {
+      instanceId: 'clk-1',
+      itemId: 'wall_clock',
+      layer: 'wall',
+      wallId: 'wall_back',
+      wallX: 1,
+      wallY: 2,
+      rotation: 0,
+    };
+    expect(canPlaceItem(clockOk, [], undefined, 'starter_room')).toBe(true);
+    expect(
+      canPlaceItem({ ...clockOk, wallX: 3, wallY: 2 }, [], undefined, 'starter_room'),
+    ).toBe(false);
+
+    // Tall guitar (1x2) fits on left wall at (2, 2), rejects overflow at (2, 3), and rejects collision
+    const guitarOk: PlacedItem = {
+      instanceId: 'gtr-1',
+      itemId: 'wall_guitar',
+      layer: 'wall',
+      wallId: 'wall_left',
+      wallX: 2,
+      wallY: 2,
+      rotation: 0,
+    };
+    expect(canPlaceItem(guitarOk, [], undefined, 'starter_room')).toBe(true);
+    expect(
+      canPlaceItem({ ...guitarOk, wallY: 3 }, [], undefined, 'starter_room'),
+    ).toBe(false);
+    expect(
+      canPlaceItem(
+        { instanceId: 'pst-1', itemId: 'wall_poster_1', layer: 'wall', wallId: 'wall_left', wallX: 2, wallY: 3, rotation: 0 },
+        [guitarOk],
+        undefined,
+        'starter_room',
+      ),
+    ).toBe(false);
+
+    expect(migrateLegacyWallSlot('wall_back_left')).toEqual({
+      wallId: 'wall_back',
+      wallX: 1,
+      wallY: 2,
+    });
+    expect(migrateLegacyWallSlot('wall_back_right')).toEqual({
+      wallId: 'wall_back',
+      wallX: 6,
+      wallY: 2,
+    });
+    expect(migrateLegacyWallSlot('wall_left_center')).toEqual({
+      wallId: 'wall_left',
+      wallX: 3,
+      wallY: 2,
+    });
   });
 });
