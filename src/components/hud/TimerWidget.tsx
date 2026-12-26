@@ -94,6 +94,27 @@ export function TimerWidget({
     };
   }, [active]);
 
+  // Dynamic browser tab title while timer is running; always restores cleanly to "Loftin" when idle.
+  useEffect(() => {
+    if (!active || (active.phase !== 'focus' && active.phase !== 'break')) {
+      document.title = 'Loftin';
+      return;
+    }
+
+    const elapsedMs = Math.max(0, now - active.startedAt);
+    const label =
+      active.phase === 'break'
+        ? formatTimeMs(Math.max(0, active.breakMs - elapsedMs))
+        : active.method === 'flowtime'
+          ? formatElapsedMs(elapsedMs)
+          : formatTimeMs(Math.max(0, active.focusMs - elapsedMs));
+
+    document.title = `${label} · Loftin`;
+    return () => {
+      document.title = 'Loftin';
+    };
+  }, [active, now]);
+
   // Auto-finish timed focus/break or max Flowtime, and auto-open Blurting Pad in last 5m of Active Recall.
   useEffect(() => {
     if (!active) return;

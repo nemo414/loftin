@@ -1,11 +1,21 @@
-import { Award, BarChart3, Clock, Coins, X } from 'lucide-react';
+import { Award, BarChart3, Clock, Coins, Download, Flame, Sparkles, X } from 'lucide-react';
+import {
+  JOURNEY_CHAPTERS,
+  ROOM_LEVEL_NAMES,
+  STUDY_ARCS,
+  computeRoomLevel,
+  getUnlockedChapterIds,
+} from '../../lib/progression.ts';
 import {
   MIN_PROFILE_SESSIONS,
   STUDY_METHOD_LABELS,
   analyzeStudySessions,
+  computeDailyStreak,
+  exportReflectionsMarkdown,
 } from '../../lib/studyAnalytics.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import { useSessionStore } from '../../store/useSessionStore.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 
 interface StudyProfileModalProps {
@@ -20,10 +30,28 @@ export function StudyProfileModal({
   timeOfDay,
 }: StudyProfileModalProps) {
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
+  const ownedCount = useUserStore((s) => s.ownedItemIds.length);
+  const studyArc = useUserStore((s) => s.studyArc) ?? 'exam';
 
   if (!isOpen) return null;
 
   const summary = analyzeStudySessions(sessionLogs);
+  const streak = computeDailyStreak(sessionLogs);
+  const roomLevel = computeRoomLevel(summary.totalMinutes, ownedCount);
+  const unlockedChapters = getUnlockedChapterIds(summary.totalMinutes);
+  const activeArcMeta = STUDY_ARCS.find((a) => a.id === studyArc) ?? STUDY_ARCS[0];
+  const hasReflections = sessionLogs.some((l) => (l.reflectionNote?.trim().length ?? 0) > 0);
+
+  const handleExportReflections = () => {
+    const md = exportReflectionsMarkdown(sessionLogs);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'loftin-reflections.md';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark
     ? 'bg-[#1E222B]/92 border border-white/10 text-[#F3EFE6] shadow-md backdrop-blur-md'
@@ -59,28 +87,37 @@ export function StudyProfileModal({
         </div>
 
         {/* Summary KPIs */}
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          <div className={`rounded-xl p-3 ${cardBgClass}`}>
-            <p className={`text-[11px] ${mutedTextClass}`}>Sessions</p>
-            <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums">
+        <div className="mb-4 grid grid-cols-4 gap-2">
+          <div className={`rounded-xl p-2.5 ${cardBgClass}`}>
+            <p className={`text-[10px] ${mutedTextClass}`}>Sessions</p>
+            <p className="mt-0.5 font-mono text-base font-semibold tabular-nums">
               {summary.totalSessions}
             </p>
           </div>
-          <div className={`rounded-xl p-3 ${cardBgClass}`}>
-            <div className={`flex items-center gap-1 text-[11px] ${mutedTextClass}`}>
+          <div className={`rounded-xl p-2.5 ${cardBgClass}`}>
+            <div className={`flex items-center gap-1 text-[10px] ${mutedTextClass}`}>
               <Clock className="h-3 w-3" aria-hidden="true" />
-              <span>Focus Min</span>
+              <span>Minutes</span>
             </div>
-            <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums">
+            <p className="mt-0.5 font-mono text-base font-semibold tabular-nums">
               {summary.totalMinutes}
             </p>
           </div>
-          <div className={`rounded-xl p-3 ${cardBgClass}`}>
-            <div className={`flex items-center gap-1 text-[11px] ${mutedTextClass}`}>
+          <div className={`rounded-xl p-2.5 ${cardBgClass}`}>
+            <div className={`flex items-center gap-1 text-[10px] ${mutedTextClass}`}>
+              <Flame className="h-3 w-3 text-accent-primary" aria-hidden="true" />
+              <span>Streak</span>
+            </div>
+            <p className="mt-0.5 font-mono text-base font-semibold tabular-nums">
+              {streak}d
+            </p>
+          </div>
+          <div className={`rounded-xl p-2.5 ${cardBgClass}`}>
+            <div className={`flex items-center gap-1 text-[10px] ${mutedTextClass}`}>
               <Coins className="h-3 w-3 text-accent-primary" aria-hidden="true" />
               <span>Earned</span>
             </div>
-            <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums">
+            <p className="mt-0.5 font-mono text-base font-semibold tabular-nums">
               {summary.totalCoins}
             </p>
           </div>
@@ -167,6 +204,55 @@ export function StudyProfileModal({
               </div>
             );
           })}
+        </div>
+
+        {/* Study Arc Journey & Room Evolution */}
+        <div className="mt-4 border-t border-current/10 pt-4">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-semibold">
+                <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+                <span>{activeArcMeta.label}</span>
+              </p>
+              <p className={`text-[10px] ${mutedTextClass}`}>
+                Room Lv.{roomLevel} · {ROOM_LEVEL_NAMES[roomLevel]}
+              </p>
+            </div>
+            {hasReflections && (
+              <button
+                type="button"
+                onClick={handleExportReflections}
+                className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-colors ${cardBgClass} ${hoverItemClass}`}
+              >
+                <Download className="h-3 w-3 text-accent-primary" aria-hidden="true" />
+                <span>Export .md</span>
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {JOURNEY_CHAPTERS.map((chapter) => {
+              const unlocked = unlockedChapters.includes(chapter.id);
+              const hrs = Math.round(chapter.requiredMinutes / 60);
+              return (
+                <div
+                  key={chapter.id}
+                  className={`rounded-xl border p-2.5 text-[11px] ${
+                    unlocked
+                      ? 'border-accent-secondary/40 bg-accent-secondary/12'
+                      : `border-transparent ${cardBgClass} opacity-65`
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="truncate font-semibold">{chapter.title}</span>
+                    <span className="font-mono text-[10px]">{hrs}h</span>
+                  </div>
+                  <p className={`mt-0.5 line-clamp-2 text-[10px] ${mutedTextClass}`}>
+                    {chapter.caption}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
