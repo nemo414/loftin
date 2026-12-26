@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pre-Production Complete (All Tracks 1–6 Merged to `main`, Pushed to GitHub & Deployed to Vercel)
-- **Last Verified Build:** 2026-12-26 — `npx tsc -b` (0 errors), `npx vitest run` (all suites passed), `npm run build` (clean, 0 warnings)
+- **Active Phase:** Pre-Production Complete + Live Supabase Auth/Sync + Room 3 (`Kamar Kos Hujan`) + Tauri v2 Desktop `.exe` PoC
+- **Last Verified Build:** 2026-12-27 — `npx tsc -b` (0 errors), `npx vitest run` (5/5 files, 20/20 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
 
 ---
 
@@ -40,6 +40,15 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Tauri v2 Windows Desktop PoC (`feat/tauri-desktop-poc`)**:
+  - Added `src-tauri/` (`Cargo.toml`, `build.rs`, `src/main.rs`, `tauri.conf.json`, `capabilities/default.json`, `icons/icon.ico` & `icons/icon.png` matching Folded Ribbon "L" Logo #1).
+  - Configured native desktop window (`1200×760`, min `450×620` split-screen safe) loading `../dist`, excluded `src-tauri/target/` from Git and `src-tauri/` from Vercel deploys.
+  - Verified optimized release compile: `src-tauri/target/release/loftin.exe` (**8.22 MB**).
+- *2026-12-27:* Completed **Room 3: Kamar Kos Hujan (Cozy Indo Pack)** (`2ee9ed0`):
+  - Built `src/components/canvas/IndoKosRoom.tsx` inspired by *Warung Life Simulator* (wooden rain window with warm rain glow, spinning desk fan, blue 19L water gallon dispenser, single bed with Indonesian bolster *guling*, wall calendar, wooden desk with live Loftin OS laptop & digital clock).
+  - Wired `'indo_kos_rain'` across `loftin.ts`, `rooms.ts`, `gridUtils.ts`, `useRoomStore.ts`, `cloudSync.ts`, and `Room.tsx`; deployed live to `https://loftin-ten.vercel.app`.
+- *2026-12-27:* Completed **Supabase Auth (Google OAuth + Email/Password), Cloud Save Auto-Sync & Beta Feedback** (`41ea0d5`, `8a4075d`):
+  - Added `src/services/supabaseClient.ts`, `src/services/cloudSync.ts`, and `src/components/hud/FeedbackModal.tsx`; wired live Google OAuth, Email auth, and automatic pull/merge/push cloud sync into `useAuthStore.ts`, `AuthModal.tsx`, `TopBar.tsx`, `ShopModal.tsx`, and `App.tsx`.
 - *2026-12-26:* Completed **Pre-Production Tracks 2, 3, 4, 5 & 6** (all merged to `main` & pushed to `origin/main`):
   - **Track 2 (3D & Edit Room):** Per-room `lights` config in `rooms.ts` + `Scene.tsx` (zero light leak across rooms), `webglcontextlost` recovery banner, Pet-to-Cat-Bed passive behavior, 3D Ghost Preview & 3D Delivery Parcel box in `Room.tsx`, quick unplace in `ShopModal.tsx`.
   - **Track 3 (Audio & Study Retention):** Generative Web Audio `Cozy Lofi Chords` + 3 atmosphere presets in `SoundMixer.tsx`, dynamic live timer tab title (`MM:SS · Loftin` -> `Loftin`), daily streak (`computeDailyStreak`), Study Arc Chapter milestones & Markdown reflection export (`exportReflectionsMarkdown`) in `StudyProfileModal.tsx`.
