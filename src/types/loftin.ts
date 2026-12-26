@@ -12,6 +12,13 @@ export type CharacterId = 'anime_girl' | 'nyc_guy';
 export type UserRole = 'admin' | 'user';
 export type WeatherType = 'rain' | 'snow' | 'petals';
 export type CosmeticCategory = 'weather' | 'pet' | 'render_style';
+export type StudyArcId = 'exam' | 'builder' | 'reader' | 'custom';
+export type RoomLevel = 1 | 2 | 3 | 4 | 5;
+
+export interface PendingDelivery {
+  itemId: string;
+  orderedAt: number;
+}
 
 export interface AuthUser {
   id: string;
@@ -123,6 +130,10 @@ export interface UserStore {
   activeRoomId: RoomThemeId;
   activeCharacterId: CharacterId;
   characterStyle: CharacterStyle;
+  studyArc: StudyArcId;
+  unlockedChapters: string[];
+  pendingDeliveries: PendingDelivery[];
+  hasCompletedOnboarding: boolean;
   addCoins(amount: number): void;
   buyItem(itemId: string): boolean; // false if owned or too poor
   setAtmosphereLock(time: TimeOfDay | null): void;
@@ -135,18 +146,22 @@ export interface UserStore {
   setActiveRoomId(roomId: RoomThemeId): void;
   setActiveCharacterId(characterId: CharacterId): void;
   setCharacterStyle(patch: Partial<CharacterStyle>): void;
+  setStudyArc(arc: StudyArcId): void;
+  unlockChapter(chapterId: string): void;
+  unboxDelivery(itemId: string): void;
+  completeOnboarding(): void;
 }
 
 export interface RoomStore {
   cameraMode: CameraMode; // not persisted
   isEditMode: boolean; // not persisted
-  placedItems: PlacedItem[];
+  placedItemsByRoom: Record<RoomThemeId, PlacedItem[]>;
   setCameraMode(mode: CameraMode): void;
   setEditMode(on: boolean): void;
-  placeItem(item: PlacedItem): boolean;
-  moveItem(instanceId: string, gridX: number, gridZ: number): boolean;
-  rotateItem(instanceId: string): boolean;
-  removeItem(instanceId: string): void;
+  placeItem(item: PlacedItem, roomId?: RoomThemeId): boolean;
+  moveItem(instanceId: string, gridX: number, gridZ: number, roomId?: RoomThemeId): boolean;
+  rotateItem(instanceId: string, roomId?: RoomThemeId): boolean;
+  removeItem(instanceId: string, roomId?: RoomThemeId): void;
 }
 
 export interface SessionStore {

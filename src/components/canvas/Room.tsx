@@ -125,16 +125,20 @@ export function Room({
   const lastMonitorMinuteRef = useRef<string>('');
 
   const isEditMode = useRoomStore((s) => s.isEditMode);
-  const placedItems = useRoomStore((s) => s.placedItems);
+  const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
   const activeSession = useSessionStore((s) => s.active);
   const tasks = useSessionStore((s) => s.tasks);
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
-  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
+  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
   const equippedChairId = useUserStore((s) => s.equippedChairId);
   const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.walnut_studio;
   const activeRoomUrl = roomTheme.modelUrl;
   const slotTransforms = useMemo(() => getSlotTransformsForRoom(activeRoomId), [activeRoomId]);
+  const placedItems = useMemo(
+    () => placedItemsByRoom[activeRoomId] ?? [],
+    [activeRoomId, placedItemsByRoom],
+  );
   const isErgoChairEquipped = equippedChairId === ERGONOMIC_CHAIR_ID;
 
   const sessionsToday = useMemo(() => {
@@ -412,7 +416,7 @@ export function Room({
         pendingRotation,
       );
       return {
-        valid: canPlaceItem(candidate, placedItems),
+        valid: canPlaceItem(candidate, placedItems, undefined, activeRoomId),
         keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
       };
     }
@@ -435,13 +439,14 @@ export function Room({
         selectedItem.rotation,
       );
       return {
-        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId),
+        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, activeRoomId),
         keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
       };
     }
 
     return null;
   }, [
+    activeRoomId,
     hoveredCell,
     isEditMode,
     isMovingSelected,
@@ -543,8 +548,8 @@ export function Room({
             const [wx, wz] = gridToWorld(cell.gridX, cell.gridZ);
             const key = `${cell.gridX},${cell.gridZ}`;
             const isPreview = previewState?.keys.has(key) ?? false;
-            const noBlock = isNoBlockZone(cell);
-            const reserved = isReservedMainCell(cell);
+            const noBlock = isNoBlockZone(cell, activeRoomId);
+            const reserved = isReservedMainCell(cell, activeRoomId);
 
             let color = '#FFFFFF';
             let opacity = 0.08;
