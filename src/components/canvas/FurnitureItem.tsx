@@ -1,8 +1,16 @@
 import { useEffect, useRef } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { getCatalogItem } from '../../data/catalog.ts';
+import { STARTER_WINDOW_ID, getCatalogItem } from '../../data/catalog.ts';
+import type { TimeOfDay } from '../../types/loftin.ts';
 import { GlbModel } from './GlbModel.tsx';
+
+const WINDOW_GLASS_TINT: Record<TimeOfDay, { color: string; opacity: number }> = {
+  morning: { color: '#FFEED4', opacity: 0.14 },
+  noon: { color: '#E8F4FF', opacity: 0.11 },
+  afternoon: { color: '#FFD2A6', opacity: 0.16 },
+  night: { color: '#4B6391', opacity: 0.2 },
+};
 
 interface FurnitureItemProps {
   itemId: string;
@@ -13,6 +21,7 @@ interface FurnitureItemProps {
   monitorTexture?: THREE.CanvasTexture | null;
   clockTexture?: THREE.CanvasTexture | null;
   useErgoChairVisual?: boolean;
+  timeOfDay?: TimeOfDay;
   onSelect?: () => void;
 }
 
@@ -150,11 +159,13 @@ function ProceduralMesh({
   monitorTexture,
   clockTexture,
   useErgoChairVisual = false,
+  timeOfDay = 'morning',
 }: {
   itemId: string;
   monitorTexture?: THREE.CanvasTexture | null;
   clockTexture?: THREE.CanvasTexture | null;
   useErgoChairVisual?: boolean;
+  timeOfDay?: TimeOfDay;
 }) {
   switch (itemId) {
     case 'furn_desk_wood':
@@ -379,6 +390,52 @@ function ProceduralMesh({
           </mesh>
         </group>
       );
+
+    case STARTER_WINDOW_ID: {
+      const tint = WINDOW_GLASS_TINT[timeOfDay];
+      return (
+        <group name="mesh-wall-window-wood">
+          {/* Top rail flush through 0.16m wall slab (local z = -0.015..-0.175) */}
+          <mesh position={[0, 0.7, -0.095]} castShadow>
+            <boxGeometry args={[1.48, 0.06, 0.18]} />
+            <meshStandardMaterial color="#C8A986" roughness={0.65} />
+          </mesh>
+          {/* Protruding bottom windowsill */}
+          <mesh position={[0, -0.7, -0.075]} castShadow receiveShadow>
+            <boxGeometry args={[1.54, 0.06, 0.22]} />
+            <meshStandardMaterial color="#C8A986" roughness={0.65} />
+          </mesh>
+          {/* Left jamb */}
+          <mesh position={[-0.71, 0, -0.095]} castShadow>
+            <boxGeometry args={[0.06, 1.4, 0.18]} />
+            <meshStandardMaterial color="#C8A986" roughness={0.65} />
+          </mesh>
+          {/* Right jamb */}
+          <mesh position={[0.71, 0, -0.095]} castShadow>
+            <boxGeometry args={[0.06, 1.4, 0.18]} />
+            <meshStandardMaterial color="#C8A986" roughness={0.65} />
+          </mesh>
+          {/* Center mullion */}
+          <mesh position={[0, 0, -0.095]} castShadow>
+            <boxGeometry args={[0.04, 1.36, 0.08]} />
+            <meshStandardMaterial color="#D4B796" roughness={0.65} />
+          </mesh>
+          {/* Translucent live-sky glass pane synced to time of day */}
+          <mesh position={[0, 0, -0.095]}>
+            <planeGeometry args={[1.38, 1.34]} />
+            <meshStandardMaterial
+              color={tint.color}
+              transparent
+              opacity={tint.opacity}
+              roughness={0.1}
+              metalness={0.05}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
+      );
+    }
 
     case 'wall_clock':
       return <WallClockMesh />;
@@ -657,6 +714,7 @@ export function FurnitureItem({
   monitorTexture = null,
   clockTexture = null,
   useErgoChairVisual = false,
+  timeOfDay = 'morning',
   onSelect,
 }: FurnitureItemProps) {
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -672,8 +730,11 @@ export function FurnitureItem({
       monitorTexture={monitorTexture}
       clockTexture={clockTexture}
       useErgoChairVisual={useErgoChairVisual}
+      timeOfDay={timeOfDay}
     />
   );
+
+  const isWallLayer = catalogItem?.layer === 'wall';
 
   return (
     <group
@@ -687,7 +748,10 @@ export function FurnitureItem({
         procedural
       )}
       {isSelected && (
-        <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh
+          position={isWallLayer ? [0, 0, 0.04] : [0, 0.015, 0]}
+          rotation={isWallLayer ? [0, 0, 0] : [-Math.PI / 2, 0, 0]}
+        >
           <ringGeometry args={[0.26, 0.32, 24]} />
           <meshBasicMaterial color="#D96B43" side={THREE.DoubleSide} />
         </mesh>
