@@ -54,7 +54,7 @@ export function App() {
   const currentUser = useAuthStore((s) => s.currentUser);
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
-  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const active = useSessionStore((s) => s.active);
   const isLockingIn = useSessionStore(selectIsLockingIn);
 
@@ -64,6 +64,7 @@ export function App() {
   const setEditMode = useRoomStore((s) => s.setEditMode);
   const placeItem = useRoomStore((s) => s.placeItem);
   const moveItem = useRoomStore((s) => s.moveItem);
+  const moveSurfaceItem = useRoomStore((s) => s.moveSurfaceItem);
   const rotateItem = useRoomStore((s) => s.rotateItem);
   const removeItem = useRoomStore((s) => s.removeItem);
 
@@ -182,7 +183,7 @@ export function App() {
     const unsubRoom = useRoomStore.subscribe((state) => {
       if (isCloudHydrating()) return;
       if (roomTimer !== null) window.clearTimeout(roomTimer);
-      const roomId = useUserStore.getState().activeRoomId ?? 'walnut_studio';
+      const roomId = useUserStore.getState().activeRoomId ?? 'starter_room';
       const items = state.placedItemsByRoom[roomId] ?? [];
       roomTimer = window.setTimeout(() => {
         void pushRoomLayoutToCloud(userId, roomId, items);
@@ -381,14 +382,55 @@ export function App() {
     ],
   );
 
+  const handlePlaceOnSurface = useCallback(
+    (surfaceId: string, surfaceX: number, surfaceZ: number) => {
+      if (pendingItemId) {
+        const catalogItem = getCatalogItem(pendingItemId);
+        if (!catalogItem || catalogItem.layer !== 'surface') return;
+        const ok = placeItem({
+          instanceId: createInstanceId(catalogItem.id),
+          itemId: catalogItem.id,
+          layer: 'surface',
+          surfaceId,
+          surfaceX,
+          surfaceZ,
+          rotation: pendingRotation,
+        });
+        if (ok) {
+          setPendingItemId(null);
+          setPendingRotation(0);
+          showToast(`Placed ${catalogItem.name}`);
+        }
+        return;
+      }
+
+      if (isMovingSelected && selectedInstanceId) {
+        const target = placedItems.find((item) => item.instanceId === selectedInstanceId);
+        if (!target || target.layer !== 'surface') return;
+        const ok = moveSurfaceItem(selectedInstanceId, surfaceId, surfaceX, surfaceZ);
+        if (ok) {
+          setIsMovingSelected(false);
+          showToast('Item moved');
+        }
+      }
+    },
+    [
+      isMovingSelected,
+      moveSurfaceItem,
+      pendingItemId,
+      pendingRotation,
+      placeItem,
+      placedItems,
+      selectedInstanceId,
+      showToast,
+    ],
+  );
+
   const handlePlaceOnSlot = useCallback(
     (slotId: string) => {
       if (!pendingItemId) return;
       const catalogItem = getCatalogItem(pendingItemId);
-      if (
-        !catalogItem ||
-        (catalogItem.layer !== 'surface' && catalogItem.layer !== 'wall')
-      ) {
+      if (!catalogItem || catalogItem.layer !== 'wall') {
         return;
       }
       const ok = placeItem({
@@ -434,8 +476,10 @@ export function App() {
   const selectedCatalog = selectedPlaced
     ? getCatalogItem(selectedPlaced.itemId)
     : undefined;
-  const canRotateSelected =
-    selectedPlaced?.layer === 'main' || selectedPlaced?.layer === 'flooring';
+  const canTransformSelected =
+    selectedPlaced?.layer === 'main' ||
+    selectedPlaced?.layer === 'flooring' ||
+    selectedPlaced?.layer === 'surface';
 
   const petMood: PetMood = isCelebrating
     ? 'celebrate'
@@ -454,6 +498,7 @@ export function App() {
         selectedInstanceId={selectedInstanceId}
         isMovingSelected={isMovingSelected}
         onPlaceOnCell={handlePlaceOnCell}
+        onPlaceOnSurface={handlePlaceOnSurface}
         onPlaceOnSlot={handlePlaceOnSlot}
         onSelectInstance={(id) => {
           setPendingItemId(null);
@@ -517,13 +562,16 @@ export function App() {
             >
               <span className="font-medium">
                 Click a{' '}
-                {pendingCatalog.layer === 'surface' || pendingCatalog.layer === 'wall'
-                  ? 'green slot'
-                  : 'grid cell'}{' '}
+                {pendingCatalog.layer === 'surface'
+                  ? 'desk grid cell'
+                  : pendingCatalog.layer === 'wall'
+                    ? 'green wall slot'
+                    : 'floor grid cell'}{' '}
                 to place <strong>{pendingCatalog.name}</strong>
               </span>
               {(pendingCatalog.layer === 'flooring' ||
-                pendingCatalog.layer === 'main') && (
+                pendingCatalog.layer === 'main' ||
+                pendingCatalog.layer === 'surface') && (
                 <button
                   type="button"
                   onClick={handleRotateAction}
@@ -548,7 +596,7 @@ export function App() {
               className={`pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-full px-3.5 py-2 text-xs ${glassClass}`}
             >
               <span className="font-semibold">{selectedCatalog.name}</span>
-              {canRotateSelected && (
+              {canTransformSelected && (
                 <>
                   <button
                     type="button"
