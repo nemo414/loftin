@@ -6,6 +6,59 @@ interface ItemThumbnailProps {
 
 function renderArtwork(itemId: string, accentColor: string) {
   switch (itemId) {
+    case 'prop_notebook':
+      return (
+        <g>
+          <rect x="17" y="13" width="32" height="40" rx="3.5" fill="#000" opacity="0.12" transform="translate(1.5 2)" />
+          <rect x="16" y="12" width="32" height="40" rx="3" fill="#FAF6F0" />
+          <rect x="16" y="12" width="6.5" height="40" rx="2.5" fill="#D96B43" />
+          <line x1="27" y1="22" x2="43" y2="22" stroke="#D8CEC0" strokeWidth="2" strokeLinecap="round" />
+          <line x1="27" y1="28" x2="43" y2="28" stroke="#D8CEC0" strokeWidth="2" strokeLinecap="round" />
+          <line x1="27" y1="34" x2="39" y2="34" stroke="#D8CEC0" strokeWidth="2" strokeLinecap="round" />
+          {/* Wooden pencil */}
+          <g transform="rotate(-14 48 34)">
+            <rect x="46" y="18" width="4.5" height="28" rx="1.5" fill="#E6B85C" />
+            <rect x="46" y="16" width="4.5" height="4" rx="1" fill="#D98A82" />
+            <polygon points="46,46 50.5,46 48.25,51" fill="#F0DFC2" />
+          </g>
+        </g>
+      );
+
+    case 'prop_clock_led':
+      return (
+        <g>
+          <ellipse cx="32" cy="49" rx="20" ry="4" fill="#000" opacity="0.14" />
+          <rect x="11" y="21" width="42" height="24" rx="4.5" fill="#2B2927" />
+          <rect x="14.5" y="24.5" width="35" height="17" rx="2.5" fill="#17191E" />
+          <text
+            x="32"
+            y="37"
+            textAnchor="middle"
+            fontFamily="monospace"
+            fontSize="11.5"
+            fontWeight="700"
+            fill="#FFE2A8"
+          >
+            10:24
+          </text>
+        </g>
+      );
+
+    case 'prop_laptop':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="22" ry="4" fill="#000" opacity="0.14" />
+          {/* Screen lid */}
+          <rect x="14" y="15" width="36" height="24" rx="3" fill="#BFC3CB" />
+          <rect x="16.5" y="17.5" width="31" height="19" rx="1.8" fill="#2E3554" />
+          <path d="M16.5 31l10-6 8 5 7-4 6 5v5.5h-31z" fill="#7D5FA8" opacity="0.85" />
+          <circle cx="32" cy="24" r="4" fill="none" stroke="#FFD699" strokeWidth="1.8" />
+          {/* Base deck */}
+          <polygon points="8,46 14,39 50,39 56,46" fill="#D5D7DC" />
+          <polygon points="14,43 17,40.5 47,40.5 50,43" fill="#2C2F36" opacity="0.85" />
+        </g>
+      );
+
     case 'prop_mug':
       return (
         <g>

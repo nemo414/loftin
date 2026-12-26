@@ -3,12 +3,16 @@ import * as THREE from 'three';
 import { ERGONOMIC_CHAIR_ID, getCatalogItem } from '../../data/catalog.ts';
 import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
+  DEFAULT_SURFACE_ID,
   GRID_SIZE,
   canPlaceItem,
   getAllowedSlotsForItem,
   getFootprintWorldCenter,
   getOccupiedCells,
   getSlotTransformsForRoom,
+  getSurfaceCellWorldCenter,
+  getSurfaceGrid,
+  getSurfaceGridsForRoom,
   gridToWorld,
   isNoBlockZone,
   isReservedMainCell,
@@ -95,6 +99,7 @@ interface RoomProps {
   selectedInstanceId: string | null;
   isMovingSelected: boolean;
   onPlaceOnCell: (gridX: number, gridZ: number) => void;
+  onPlaceOnSurface: (surfaceId: string, surfaceX: number, surfaceZ: number) => void;
   onPlaceOnSlot: (slotId: string) => void;
   onSelectInstance: (instanceId: string | null) => void;
 }
@@ -106,11 +111,18 @@ export function Room({
   selectedInstanceId,
   isMovingSelected,
   onPlaceOnCell,
+  onPlaceOnSurface,
   onPlaceOnSlot,
   onSelectInstance,
 }: RoomProps) {
   const [hoveredCell, setHoveredCell] = useState<{ gridX: number; gridZ: number } | null>(null);
+  const [hoveredSurfaceCell, setHoveredSurfaceCell] = useState<{
+    surfaceId: string;
+    surfaceX: number;
+    surfaceZ: number;
+  } | null>(null);
   const [liveMonitorTexture, setLiveMonitorTexture] = useState<THREE.CanvasTexture | null>(null);
+  const [liveClockTexture, setLiveClockTexture] = useState<THREE.CanvasTexture | null>(null);
   const windowGlassMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const lampMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
@@ -126,6 +138,14 @@ export function Room({
     ctx: CanvasRenderingContext2D;
     tex: THREE.CanvasTexture;
   } | null>(null);
+  const proceduralClockRef = useRef<{
+    ctx: CanvasRenderingContext2D;
+    tex: THREE.CanvasTexture;
+  } | null>(null);
+  const proceduralMonitorRef = useRef<{
+    ctx: CanvasRenderingContext2D;
+    tex: THREE.CanvasTexture;
+  } | null>(null);
   const lastMonitorMinuteRef = useRef<string>('');
 
   const isEditMode = useRoomStore((s) => s.isEditMode);
@@ -134,12 +154,13 @@ export function Room({
   const tasks = useSessionStore((s) => s.tasks);
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
-  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
+  const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const equippedChairId = useUserStore((s) => s.equippedChairId);
   const pendingDeliveries = useUserStore((s) => s.pendingDeliveries) ?? [];
-  const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.walnut_studio;
+  const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.starter_room;
   const activeRoomUrl = roomTheme.modelUrl;
   const slotTransforms = useMemo(() => getSlotTransformsForRoom(activeRoomId), [activeRoomId]);
+  const surfaceGrids = useMemo(() => getSurfaceGridsForRoom(activeRoomId), [activeRoomId]);
   const placedItems = useMemo(
     () => placedItemsByRoom[activeRoomId] ?? [],
     [activeRoomId, placedItemsByRoom],
@@ -289,7 +310,6 @@ export function Room({
                   cloned.emissiveMap = tex;
                   cloned.emissive = new THREE.Color('#FFFFFF');
                   liveMonitorRef.current = { ctx, tex };
-                  setLiveMonitorTexture(tex);
                 }
                 screens.push(cloned);
               } else if (isScreen && cloned.emissiveIntensity > 0.05) {
@@ -332,6 +352,55 @@ export function Room({
     }
   }, [isErgoChairEquipped]);
 
+  // Standalone live CanvasTextures (flipY=true) shared by procedural desk props (laptop, monitor, clock)
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+
+    const clockCanvas = document.createElement('canvas');
+    clockCanvas.width = CLOCK_CANVAS_W;
+    clockCanvas.height = CLOCK_CANVAS_H;
+    const clockCtx = clockCanvas.getContext('2d');
+    if (clockCtx) {
+      drawDeskClockCanvas(clockCtx, new Date(), true);
+      const clockTex = new THREE.CanvasTexture(clockCanvas);
+      clockTex.colorSpace = THREE.SRGBColorSpace;
+      clockTex.flipY = true;
+      clockTex.anisotropy = 4;
+      clockTex.needsUpdate = true;
+      proceduralClockRef.current = { ctx: clockCtx, tex: clockTex };
+      setLiveClockTexture(clockTex);
+    }
+
+    const monCanvas = document.createElement('canvas');
+    monCanvas.width = MONITOR_CANVAS_W;
+    monCanvas.height = MONITOR_CANVAS_H;
+    const monCtx = monCanvas.getContext('2d');
+    if (monCtx) {
+      drawMonitorCanvas(monCtx, {
+        now: new Date(),
+        timeOfDay,
+        activeSession,
+        tasks,
+        sessionsToday,
+      });
+      const monTex = new THREE.CanvasTexture(monCanvas);
+      monTex.colorSpace = THREE.SRGBColorSpace;
+      monTex.flipY = true;
+      monTex.anisotropy = 4;
+      monTex.needsUpdate = true;
+      proceduralMonitorRef.current = { ctx: monCtx, tex: monTex };
+      setLiveMonitorTexture(monTex);
+    }
+
+    return () => {
+      proceduralClockRef.current?.tex.dispose();
+      proceduralClockRef.current = null;
+      proceduralMonitorRef.current?.tex.dispose();
+      proceduralMonitorRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     return () => {
       liveClockRef.current?.tex.dispose();
@@ -356,8 +425,12 @@ export function Room({
         drawDeskClockCanvas(liveClockRef.current.ctx, now, showColon);
         liveClockRef.current.tex.needsUpdate = true;
       }
+      if (proceduralClockRef.current) {
+        drawDeskClockCanvas(proceduralClockRef.current.ctx, now, showColon);
+        proceduralClockRef.current.tex.needsUpdate = true;
+      }
 
-      if (liveMonitorRef.current) {
+      if (liveMonitorRef.current || proceduralMonitorRef.current) {
         const minuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}:${now.getMinutes()}`;
         const shouldDrawMonitor =
           forceMonitor ||
@@ -366,14 +439,21 @@ export function Room({
 
         if (shouldDrawMonitor) {
           lastMonitorMinuteRef.current = minuteKey;
-          drawMonitorCanvas(liveMonitorRef.current.ctx, {
+          const payload = {
             now,
             timeOfDay,
             activeSession,
             tasks,
             sessionsToday,
-          });
-          liveMonitorRef.current.tex.needsUpdate = true;
+          };
+          if (liveMonitorRef.current) {
+            drawMonitorCanvas(liveMonitorRef.current.ctx, payload);
+            liveMonitorRef.current.tex.needsUpdate = true;
+          }
+          if (proceduralMonitorRef.current) {
+            drawMonitorCanvas(proceduralMonitorRef.current.ctx, payload);
+            proceduralMonitorRef.current.tex.needsUpdate = true;
+          }
         }
       }
     },
@@ -471,12 +551,72 @@ export function Room({
     selectedItem,
   ]);
 
-  const activeSlotTargets = useMemo(() => {
+  const surfacePreviewState = useMemo(() => {
+    if (!isEditMode || !hoveredSurfaceCell) return null;
+
+    if (pendingCatalog && pendingCatalog.layer === 'surface') {
+      const candidate: PlacedItem = {
+        instanceId: '__surface_preview__',
+        itemId: pendingCatalog.id,
+        layer: 'surface',
+        surfaceId: hoveredSurfaceCell.surfaceId,
+        surfaceX: hoveredSurfaceCell.surfaceX,
+        surfaceZ: hoveredSurfaceCell.surfaceZ,
+        rotation: pendingRotation,
+      };
+      const cells = getOccupiedCells(
+        hoveredSurfaceCell.surfaceX,
+        hoveredSurfaceCell.surfaceZ,
+        pendingCatalog.footprint,
+        pendingRotation,
+      );
+      return {
+        surfaceId: hoveredSurfaceCell.surfaceId,
+        valid: canPlaceItem(candidate, placedItems, undefined, activeRoomId),
+        keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
+      };
+    }
+
     if (
-      !isEditMode ||
-      !pendingCatalog ||
-      (pendingCatalog.layer !== 'surface' && pendingCatalog.layer !== 'wall')
+      isMovingSelected &&
+      selectedItem &&
+      selectedCatalog &&
+      selectedCatalog.layer === 'surface'
     ) {
+      const candidate: PlacedItem = {
+        ...selectedItem,
+        surfaceId: hoveredSurfaceCell.surfaceId,
+        surfaceX: hoveredSurfaceCell.surfaceX,
+        surfaceZ: hoveredSurfaceCell.surfaceZ,
+      };
+      const cells = getOccupiedCells(
+        hoveredSurfaceCell.surfaceX,
+        hoveredSurfaceCell.surfaceZ,
+        selectedCatalog.footprint,
+        selectedItem.rotation,
+      );
+      return {
+        surfaceId: hoveredSurfaceCell.surfaceId,
+        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, activeRoomId),
+        keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
+      };
+    }
+
+    return null;
+  }, [
+    activeRoomId,
+    hoveredSurfaceCell,
+    isEditMode,
+    isMovingSelected,
+    pendingCatalog,
+    pendingRotation,
+    placedItems,
+    selectedCatalog,
+    selectedItem,
+  ]);
+
+  const activeSlotTargets = useMemo(() => {
+    if (!isEditMode || !pendingCatalog || pendingCatalog.layer !== 'wall') {
       return [];
     }
     const allowed = getAllowedSlotsForItem(pendingCatalog.id);
@@ -490,13 +630,22 @@ export function Room({
     const set = new Set<string>();
     for (const item of placedItems) {
       if (item.slotId) set.add(item.slotId);
+      if (item.itemId === 'prop_monitor_uw' || item.itemId === 'prop_laptop') {
+        set.add('desk_back_center');
+      }
+      if (item.itemId === 'prop_lamp') {
+        set.add('desk_back_left');
+      }
+      if (item.itemId === 'prop_deskmat') {
+        set.add('desk_mat');
+      }
     }
     return set;
   }, [placedItems]);
 
   const hasUltrawideMonitor = occupiedSlotIds.has('desk_back_center');
 
-  // Hide built-in GLB monitors when player places an upgraded Ultrawide Monitor
+  // Hide built-in GLB monitors when player places an upgraded Ultrawide Monitor or Study Laptop
   useEffect(() => {
     for (const node of defaultMonitorNodesRef.current) {
       node.visible = !hasUltrawideMonitor;
@@ -507,11 +656,7 @@ export function Room({
     <group name="room-diorama">
       {/* Room 3D Environment: Starter Room, Kamar Kos Hujan, or Blender GLB */}
       {activeRoomId === 'starter_room' ? (
-        <StarterRoom
-          key="starter_room"
-          onPrepare={handlePrepareStudio}
-          occupiedSlots={occupiedSlotIds}
-        />
+        <StarterRoom key="starter_room" onPrepare={handlePrepareStudio} />
       ) : activeRoomId === 'indo_kos_rain' ? (
         <IndoKosRoom
           key="indo_kos_rain"
@@ -611,13 +756,70 @@ export function Room({
         );
       })()}
 
+      {/* 3D Ghost Preview on Desk Sub-Grid when hovering a 6x3 cell */}
+      {isEditMode && hoveredSurfaceCell && surfacePreviewState && (() => {
+        const ghostItem =
+          pendingCatalog && pendingCatalog.layer === 'surface'
+            ? {
+                itemId: pendingCatalog.id,
+                footprint: pendingCatalog.footprint,
+                rotation: pendingRotation,
+                surfaceRole: pendingCatalog.surfaceRole,
+              }
+            : isMovingSelected &&
+                selectedItem &&
+                selectedCatalog &&
+                selectedCatalog.layer === 'surface'
+              ? {
+                  itemId: selectedCatalog.id,
+                  footprint: selectedCatalog.footprint,
+                  rotation: selectedItem.rotation,
+                  surfaceRole: selectedCatalog.surfaceRole,
+                }
+              : null;
+        if (!ghostItem) return null;
+        const surface = getSurfaceGrid(activeRoomId, hoveredSurfaceCell.surfaceId);
+        const [sx, sy, sz] = getSurfaceCellWorldCenter(
+          surface,
+          hoveredSurfaceCell.surfaceX,
+          hoveredSurfaceCell.surfaceZ,
+          ghostItem.footprint,
+          ghostItem.rotation,
+        );
+        const yOffset = ghostItem.surfaceRole === 'underlay' ? 0.004 : 0.012;
+        return (
+          <group name="edit-surface-ghost-preview" position={[sx, sy + yOffset, sz]}>
+            <FurnitureItem
+              itemId={ghostItem.itemId}
+              position={[0, 0, 0]}
+              rotationY={surface.rotationY + (ghostItem.rotation * Math.PI) / 180}
+              monitorTexture={
+                ghostItem.itemId === 'prop_monitor_uw' || ghostItem.itemId === 'prop_laptop'
+                  ? liveMonitorTexture
+                  : null
+              }
+              clockTexture={ghostItem.itemId === 'prop_clock_led' ? liveClockTexture : null}
+            />
+            <mesh position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.1, 0.14, 20]} />
+              <meshBasicMaterial
+                color={surfacePreviewState.valid ? '#7A9A7E' : '#C84B31'}
+                transparent
+                opacity={0.9}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          </group>
+        );
+      })()}
+
       {/* Placed Furniture & Props from Shop */}
       <group name="placed-items">
         {placedItems.map((placed) => {
           const catalogItem = getCatalogItem(placed.itemId);
           if (!catalogItem) return null;
 
-          if (placed.layer === 'surface' || placed.layer === 'wall') {
+          if (placed.layer === 'wall') {
             const slot = placed.slotId ? slotTransforms[placed.slotId] : undefined;
             if (!slot) return null;
             return (
@@ -628,7 +830,39 @@ export function Room({
                 rotationY={slot.rotationY}
                 isEditMode={isEditMode}
                 isSelected={selectedInstanceId === placed.instanceId}
-                monitorTexture={placed.itemId === 'prop_monitor_uw' ? liveMonitorTexture : null}
+                onSelect={() => onSelectInstance(placed.instanceId)}
+              />
+            );
+          }
+
+          if (placed.layer === 'surface') {
+            if (placed.surfaceX === undefined || placed.surfaceZ === undefined) return null;
+            const surface = getSurfaceGrid(
+              activeRoomId,
+              placed.surfaceId ?? DEFAULT_SURFACE_ID,
+            );
+            const [sx, sy, sz] = getSurfaceCellWorldCenter(
+              surface,
+              placed.surfaceX,
+              placed.surfaceZ,
+              catalogItem.footprint,
+              placed.rotation,
+            );
+            const yOffset = catalogItem.surfaceRole === 'underlay' ? 0.001 : 0.008;
+            return (
+              <FurnitureItem
+                key={placed.instanceId}
+                itemId={placed.itemId}
+                position={[sx, sy + yOffset, sz]}
+                rotationY={surface.rotationY + (placed.rotation * Math.PI) / 180}
+                isEditMode={isEditMode}
+                isSelected={selectedInstanceId === placed.instanceId}
+                monitorTexture={
+                  placed.itemId === 'prop_monitor_uw' || placed.itemId === 'prop_laptop'
+                    ? liveMonitorTexture
+                    : null
+                }
+                clockTexture={placed.itemId === 'prop_clock_led' ? liveClockTexture : null}
                 onSelect={() => onSelectInstance(placed.instanceId)}
               />
             );
@@ -712,6 +946,85 @@ export function Room({
                   depthWrite={false}
                 />
               </mesh>
+            );
+          })}
+
+          {/* Nested Desk Sub-Grid Overlay (e.g., 6x3 tiles on top of desk) */}
+          {surfaceGrids.map((surface) => {
+            const cells: { surfaceX: number; surfaceZ: number }[] = [];
+            for (let z = 0; z < surface.rows; z++) {
+              for (let x = 0; x < surface.cols; x++) {
+                cells.push({ surfaceX: x, surfaceZ: z });
+              }
+            }
+            const isSurfaceActive =
+              pendingCatalog?.layer === 'surface' ||
+              (isMovingSelected && selectedCatalog?.layer === 'surface');
+
+            return (
+              <group key={surface.id} name={`surface-subgrid-${surface.id}`}>
+                {cells.map(({ surfaceX, surfaceZ }) => {
+                  const [sx, sy, sz] = getSurfaceCellWorldCenter(
+                    surface,
+                    surfaceX,
+                    surfaceZ,
+                  );
+                  const key = `${surfaceX},${surfaceZ}`;
+                  const isPreview =
+                    surfacePreviewState?.surfaceId === surface.id &&
+                    surfacePreviewState.keys.has(key);
+
+                  let color = '#FFFFFF';
+                  let opacity = isSurfaceActive ? 0.24 : 0.08;
+                  if (isPreview) {
+                    color = surfacePreviewState?.valid ? '#7A9A7E' : '#C84B31';
+                    opacity = 0.65;
+                  }
+
+                  const tileSize = surface.cellSize - 0.022;
+                  return (
+                    <mesh
+                      key={`${surface.id}-${key}`}
+                      position={[sx, sy + 0.011, sz]}
+                      rotation={[-Math.PI / 2, 0, surface.rotationY]}
+                      onPointerOver={(e) => {
+                        e.stopPropagation();
+                        setHoveredSurfaceCell({
+                          surfaceId: surface.id,
+                          surfaceX,
+                          surfaceZ,
+                        });
+                      }}
+                      onPointerOut={() => {
+                        setHoveredSurfaceCell((prev) =>
+                          prev &&
+                          prev.surfaceId === surface.id &&
+                          prev.surfaceX === surfaceX &&
+                          prev.surfaceZ === surfaceZ
+                            ? null
+                            : prev,
+                        );
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (isSurfaceActive) {
+                          onPlaceOnSurface(surface.id, surfaceX, surfaceZ);
+                        } else {
+                          onSelectInstance(null);
+                        }
+                      }}
+                    >
+                      <planeGeometry args={[tileSize, tileSize]} />
+                      <meshBasicMaterial
+                        color={color}
+                        transparent
+                        opacity={opacity}
+                        depthWrite={false}
+                      />
+                    </mesh>
+                  );
+                })}
+              </group>
             );
           })}
 

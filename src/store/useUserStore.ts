@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  DEFAULT_OWNED_ITEM_IDS,
   ERGONOMIC_CHAIR_ID,
   PIXEL_MODE_ITEM_ID,
   getCatalogItem,
@@ -36,7 +37,7 @@ export const useUserStore = create<UserStore>()(
   persist(
     (set, get) => ({
       coins: 50,
-      ownedItemIds: [],
+      ownedItemIds: [...DEFAULT_OWNED_ITEM_IDS],
       equippedChairId: null,
       atmosphereLock: null,
       focusCamera: 'lockin',
@@ -218,9 +219,16 @@ export const useUserStore = create<UserStore>()(
         const safeRoomId = isRoomUnlockedForUser(persistedRoom, isAdmin)
           ? persistedRoom
           : DEFAULT_ROOM_ID;
+        const mergedOwned = Array.from(
+          new Set([
+            ...DEFAULT_OWNED_ITEM_IDS,
+            ...(Array.isArray(parsed.ownedItemIds) ? parsed.ownedItemIds : []),
+          ]),
+        );
         return {
           ...current,
           ...parsed,
+          ownedItemIds: mergedOwned,
           activeRoomId: safeRoomId,
         };
       },

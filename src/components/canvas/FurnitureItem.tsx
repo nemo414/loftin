@@ -10,6 +10,7 @@ interface FurnitureItemProps {
   isSelected?: boolean;
   isEditMode?: boolean;
   monitorTexture?: THREE.CanvasTexture | null;
+  clockTexture?: THREE.CanvasTexture | null;
   onSelect?: () => void;
 }
 
@@ -81,11 +82,93 @@ export function ErgonomicChairMesh() {
 function ProceduralMesh({
   itemId,
   monitorTexture,
+  clockTexture,
 }: {
   itemId: string;
   monitorTexture?: THREE.CanvasTexture | null;
+  clockTexture?: THREE.CanvasTexture | null;
 }) {
   switch (itemId) {
+    case 'prop_notebook':
+      return (
+        <group>
+          <mesh position={[0, 0.009, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.17, 0.018, 0.21]} />
+            <meshStandardMaterial color="#FAF6F0" roughness={0.9} metalness={0.02} />
+          </mesh>
+          <mesh position={[-0.078, 0.01, 0]}>
+            <boxGeometry args={[0.018, 0.02, 0.212]} />
+            <meshStandardMaterial color="#D96B43" roughness={0.78} metalness={0.02} />
+          </mesh>
+          {/* Minimal wooden pencil resting beside notebook */}
+          <mesh position={[0.098, 0.006, 0.01]} rotation={[Math.PI / 2, 0, 0.14]} castShadow>
+            <cylinderGeometry args={[0.005, 0.005, 0.16, 8]} />
+            <meshStandardMaterial color="#E6B85C" roughness={0.65} />
+          </mesh>
+        </group>
+      );
+
+    case 'prop_clock_led':
+      return (
+        <group>
+          <mesh position={[0, 0.036, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.15, 0.072, 0.046]} />
+            <meshStandardMaterial color="#2B2927" roughness={0.55} metalness={0.08} />
+          </mesh>
+          <mesh position={[0, 0.036, 0.024]}>
+            <planeGeometry args={[0.132, 0.054]} />
+            <meshStandardMaterial
+              color={clockTexture ? '#FFFFFF' : '#1E222B'}
+              map={clockTexture ?? undefined}
+              emissive={clockTexture ? '#FFFFFF' : '#FFCA7A'}
+              emissiveMap={clockTexture ?? undefined}
+              emissiveIntensity={clockTexture ? 0.92 : 0.3}
+              roughness={0.22}
+              metalness={0.02}
+            />
+          </mesh>
+        </group>
+      );
+
+    case 'prop_laptop':
+      return (
+        <group>
+          {/* Brushed aluminum base */}
+          <mesh position={[0, 0.008, 0.02]} castShadow receiveShadow>
+            <boxGeometry args={[0.38, 0.016, 0.22]} />
+            <meshStandardMaterial color="#D5D7DC" roughness={0.35} metalness={0.45} />
+          </mesh>
+          {/* Dark keyboard deck */}
+          <mesh position={[0, 0.017, 0.0]}>
+            <boxGeometry args={[0.33, 0.004, 0.115]} />
+            <meshStandardMaterial color="#2C2F36" roughness={0.75} />
+          </mesh>
+          {/* Trackpad */}
+          <mesh position={[0, 0.017, 0.088]}>
+            <boxGeometry args={[0.095, 0.003, 0.052]} />
+            <meshStandardMaterial color="#C2C5CC" roughness={0.4} metalness={0.3} />
+          </mesh>
+          {/* Tilted lid with live Loftin OS display */}
+          <group position={[0, 0.116, -0.092]} rotation={[-0.18, 0, 0]}>
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={[0.38, 0.22, 0.012]} />
+              <meshStandardMaterial color="#D5D7DC" roughness={0.35} metalness={0.45} />
+            </mesh>
+            <mesh position={[0, 0, 0.007]}>
+              <planeGeometry args={[0.35, 0.195]} />
+              <meshStandardMaterial
+                color={monitorTexture ? '#FFFFFF' : '#262C3D'}
+                map={monitorTexture ?? undefined}
+                emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
+                emissiveMap={monitorTexture ?? undefined}
+                emissiveIntensity={monitorTexture ? 0.92 : 0.35}
+                roughness={0.25}
+                metalness={0.02}
+              />
+            </mesh>
+          </group>
+        </group>
+      );
     case 'prop_mug':
       return (
         <group>
@@ -240,7 +323,7 @@ function ProceduralMesh({
     case 'prop_deskmat':
       return (
         <mesh position={[0, 0.003, 0]} receiveShadow>
-          <boxGeometry args={[0.76, 0.006, 0.34]} />
+          <boxGeometry args={[0.72, 0.006, 0.46]} />
           <meshStandardMaterial color="#5C616B" roughness={0.92} metalness={0.02} flatShading={false} />
         </mesh>
       );
@@ -336,23 +419,23 @@ function ProceduralMesh({
       return (
         <group>
           {/* Base plate */}
-          <mesh position={[0, 0.008, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.22, 0.016, 0.12]} />
+          <mesh position={[0, 0.008, -0.11]} castShadow receiveShadow>
+            <boxGeometry args={[0.24, 0.016, 0.13]} />
             <meshStandardMaterial color="#2B2F38" roughness={0.85} metalness={0.05} flatShading={false} />
           </mesh>
           {/* Stand pillar */}
-          <mesh position={[0, 0.11, -0.02]} castShadow>
+          <mesh position={[0, 0.11, -0.135]} castShadow>
             <boxGeometry args={[0.045, 0.2, 0.035]} />
             <meshStandardMaterial color="#2B2F38" roughness={0.85} metalness={0.05} flatShading={false} />
           </mesh>
-          {/* Ultrawide display bezel */}
-          <mesh position={[0, 0.25, 0.005]} castShadow receiveShadow>
-            <boxGeometry args={[0.62, 0.24, 0.026]} />
+          {/* Ultrawide display bezel centered inside 3x2 (0.75m x 0.50m) footprint */}
+          <mesh position={[0, 0.25, -0.1]} castShadow receiveShadow>
+            <boxGeometry args={[0.66, 0.25, 0.026]} />
             <meshStandardMaterial color="#252932" roughness={0.8} metalness={0.08} flatShading={false} />
           </mesh>
           {/* Live Loftin OS screen (or cozy dark fallback) */}
-          <mesh position={[0, 0.25, 0.019]}>
-            <planeGeometry args={[0.58, 0.21]} />
+          <mesh position={[0, 0.25, -0.086]}>
+            <planeGeometry args={[0.62, 0.22]} />
             <meshStandardMaterial
               color={monitorTexture ? '#FFFFFF' : '#262C3D'}
               map={monitorTexture ?? undefined}
@@ -364,12 +447,12 @@ function ProceduralMesh({
             />
           </mesh>
           {/* Compact wireless mechanical keyboard in front of monitor */}
-          <mesh position={[0, 0.01, 0.22]} castShadow receiveShadow>
-            <boxGeometry args={[0.3, 0.016, 0.11]} />
+          <mesh position={[0, 0.01, 0.12]} castShadow receiveShadow>
+            <boxGeometry args={[0.34, 0.016, 0.12]} />
             <meshStandardMaterial color="#2C303A" roughness={0.7} />
           </mesh>
-          <mesh position={[0, 0.019, 0.22]}>
-            <boxGeometry args={[0.27, 0.004, 0.085]} />
+          <mesh position={[0, 0.019, 0.12]}>
+            <boxGeometry args={[0.3, 0.004, 0.095]} />
             <meshStandardMaterial color="#E6E1D8" roughness={0.8} />
           </mesh>
         </group>
@@ -469,6 +552,7 @@ export function FurnitureItem({
   isSelected = false,
   isEditMode = false,
   monitorTexture = null,
+  clockTexture = null,
   onSelect,
 }: FurnitureItemProps) {
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -478,7 +562,13 @@ export function FurnitureItem({
   };
 
   const catalogItem = getCatalogItem(itemId);
-  const procedural = <ProceduralMesh itemId={itemId} monitorTexture={monitorTexture} />;
+  const procedural = (
+    <ProceduralMesh
+      itemId={itemId}
+      monitorTexture={monitorTexture}
+      clockTexture={clockTexture}
+    />
+  );
 
   return (
     <group

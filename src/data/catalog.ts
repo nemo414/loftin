@@ -2,8 +2,21 @@ import type { CatalogItem, CosmeticItem } from '../types/loftin.ts';
 
 export const ERGONOMIC_CHAIR_ID = 'furn_chair_ergo';
 export const PIXEL_MODE_ITEM_ID = 'style_pixel';
+export const STARTER_NOTEBOOK_ID = 'prop_notebook';
+export const LAPTOP_ITEM_ID = 'prop_laptop';
+export const DESK_CLOCK_ITEM_ID = 'prop_clock_led';
+export const DEFAULT_OWNED_ITEM_IDS: readonly string[] = [STARTER_NOTEBOOK_ID];
 
 export const CATALOG: readonly CatalogItem[] = [
+  {
+    id: STARTER_NOTEBOOK_ID,
+    name: 'Study Notebook',
+    layer: 'surface',
+    price: 0,
+    footprint: [1, 1],
+    color: '#FAF6F0',
+    starterDefault: true,
+  },
   {
     id: 'prop_mug',
     name: 'Coffee Mug',
@@ -37,6 +50,14 @@ export const CATALOG: readonly CatalogItem[] = [
     color: '#E5B89B',
   },
   {
+    id: DESK_CLOCK_ITEM_ID,
+    name: 'Digital Desk Clock',
+    layer: 'surface',
+    price: 55,
+    footprint: [1, 1],
+    color: '#2B2927',
+  },
+  {
     id: 'wall_clock',
     name: 'Wall Clock',
     layer: 'wall',
@@ -65,8 +86,9 @@ export const CATALOG: readonly CatalogItem[] = [
     name: 'Felt Desk Mat',
     layer: 'surface',
     price: 120,
-    footprint: [1, 1],
+    footprint: [3, 2],
     color: '#5C616B',
+    surfaceRole: 'underlay',
   },
   {
     id: 'furn_stool',
@@ -75,6 +97,14 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 150,
     footprint: [1, 1],
     color: '#D96B43',
+  },
+  {
+    id: LAPTOP_ITEM_ID,
+    name: 'Study Laptop',
+    layer: 'surface',
+    price: 180,
+    footprint: [2, 1],
+    color: '#D5D7DC',
   },
   {
     id: 'wall_guitar',
@@ -105,7 +135,7 @@ export const CATALOG: readonly CatalogItem[] = [
     name: 'Ultrawide Monitor',
     layer: 'surface',
     price: 350,
-    footprint: [1, 1],
+    footprint: [3, 2],
     color: '#2B2F38',
   },
   {
@@ -130,7 +160,7 @@ export const CATALOG: readonly CatalogItem[] = [
     name: 'Coffee Station',
     layer: 'surface',
     price: 160,
-    footprint: [1, 1],
+    footprint: [2, 1],
     color: '#C8A582',
     modelUrl: '/models/loftin_coffee_station.glb',
   },
