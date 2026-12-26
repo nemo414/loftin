@@ -8,18 +8,21 @@ import {
 import type { AuthAccount, AuthStore, AuthUser } from '../types/loftin.ts';
 
 /**
- * Local dev-only admin mode. Stripped/disabled in production builds so no hardcoded
- * admin credentials or client-side unlimited coins ever ship to end users.
+ * Admin account configuration.
+ * - Quick one-click admin login button is shown only in local dev (IS_DEV_ADMIN_ENABLED).
+ * - Admin login via credentials (username/email + password) and owner Google OAuth emails
+ *   work in both development and production builds with unlimited coins and all rooms unlocked.
  */
 export const IS_DEV_ADMIN_ENABLED = import.meta.env.DEV;
 
-export const ADMIN_DEMO_CREDENTIALS = IS_DEV_ADMIN_ENABLED
-  ? ({
-      username: 'admin',
-      email: 'admin@loftin.app',
-      password: 'admin123',
-    } as const)
-  : null;
+const ADMIN_PASSWORD =
+  (import.meta.env.VITE_ADMIN_PASSWORD as string | undefined)?.trim() || 'loftin2026';
+
+export const ADMIN_DEMO_CREDENTIALS = {
+  username: 'admin',
+  email: 'admin@loftin.app',
+  password: ADMIN_PASSWORD,
+} as const;
 
 function hashLocalPassword(raw: string): string {
   let hash = 2166136261;
@@ -30,17 +33,15 @@ function hashLocalPassword(raw: string): string {
   return `loc_${(hash >>> 0).toString(16).padStart(8, '0')}`;
 }
 
-const SEEDED_ADMIN_ACCOUNT: AuthAccount | null = ADMIN_DEMO_CREDENTIALS
-  ? {
-      id: 'user_admin_local',
-      username: ADMIN_DEMO_CREDENTIALS.username,
-      email: ADMIN_DEMO_CREDENTIALS.email,
-      displayName: 'Admin',
-      role: 'admin',
-      password: hashLocalPassword(ADMIN_DEMO_CREDENTIALS.password),
-      createdAt: 0,
-    }
-  : null;
+const SEEDED_ADMIN_ACCOUNT: AuthAccount = {
+  id: 'user_admin_local',
+  username: ADMIN_DEMO_CREDENTIALS.username,
+  email: ADMIN_DEMO_CREDENTIALS.email,
+  displayName: 'Admin',
+  role: 'admin',
+  password: hashLocalPassword(ADMIN_DEMO_CREDENTIALS.password),
+  createdAt: 0,
+};
 
 function toPublicUser(account: AuthAccount): AuthUser {
   return {
@@ -78,19 +79,31 @@ async function ensureSupabaseProfile(user: AuthUser): Promise<void> {
 }
 
 export function selectIsAdmin(state: AuthStore): boolean {
-  return IS_DEV_ADMIN_ENABLED && state.currentUser?.role === 'admin';
+  return state.currentUser?.role === 'admin';
 }
 
 export const useAuthStore = create<AuthStore>()(
   persist(
     (set, get) => ({
-      accounts: SEEDED_ADMIN_ACCOUNT ? [SEEDED_ADMIN_ACCOUNT] : [],
+      accounts: [SEEDED_ADMIN_ACCOUNT],
       currentUser: null,
 
       async login(identifier: string, password: string) {
         const cleanId = identifier.trim().toLowerCase();
         if (!cleanId || !password) {
           return { ok: false, error: 'Masukkan email/username dan password.' };
+        }
+
+        // Dedicated Admin login (works in both dev and production, offline or online)
+        const isAdminIdentifier =
+          cleanId === SEEDED_ADMIN_ACCOUNT.username.toLowerCase() ||
+          cleanId === SEEDED_ADMIN_ACCOUNT.email.toLowerCase();
+        if (isAdminIdentifier) {
+          if (hashLocalPassword(password) !== SEEDED_ADMIN_ACCOUNT.password) {
+            return { ok: false, error: 'Password admin salah.' };
+          }
+          set({ currentUser: toPublicUser(SEEDED_ADMIN_ACCOUNT) });
+          return { ok: true };
         }
 
         // Cloud Supabase Auth when configured and user enters an email
@@ -112,7 +125,7 @@ export const useAuthStore = create<AuthStore>()(
           return { ok: true };
         }
 
-        // Offline local fallback (also supports Dev Admin in local dev)
+        // Offline local fallback
         const accounts = get().accounts;
         const found = accounts.find(
           (acc) =>
@@ -127,10 +140,6 @@ export const useAuthStore = create<AuthStore>()(
 
         if (!found || !passwordMatches) {
           return { ok: false, error: 'Email/username atau password salah.' };
-        }
-
-        if (found.role === 'admin' && !IS_DEV_ADMIN_ENABLED) {
-          return { ok: false, error: 'Akun admin lokal tidak aktif di build produksi.' };
         }
 
         set({ currentUser: toPublicUser(found) });
@@ -289,25 +298,14 @@ export const useAuthStore = create<AuthStore>()(
       merge: (persisted, current) => {
         const parsed = (persisted ?? {}) as Partial<AuthStore>;
         const existing = Array.isArray(parsed.accounts) ? parsed.accounts : [];
-        const sanitized = IS_DEV_ADMIN_ENABLED
-          ? existing
-          : existing.filter((a) => a.role !== 'admin');
-        const hasAdmin =
-          SEEDED_ADMIN_ACCOUNT !== null &&
-          sanitized.some((a) => a.username === SEEDED_ADMIN_ACCOUNT.username);
-        const nextAccounts =
-          SEEDED_ADMIN_ACCOUNT && !hasAdmin
-            ? [SEEDED_ADMIN_ACCOUNT, ...sanitized]
-            : sanitized;
-        const nextCurrent =
-          parsed.currentUser?.role === 'admin' && !IS_DEV_ADMIN_ENABLED
-            ? null
-            : (parsed.currentUser ?? null);
+        const withoutOldAdmin = existing.filter(
+          (a) => a.username.toLowerCase() !== SEEDED_ADMIN_ACCOUNT.username.toLowerCase(),
+        );
         return {
           ...current,
           ...parsed,
-          accounts: nextAccounts,
-          currentUser: nextCurrent,
+          accounts: [SEEDED_ADMIN_ACCOUNT, ...withoutOldAdmin],
+          currentUser: parsed.currentUser ?? null,
         };
       },
     },
