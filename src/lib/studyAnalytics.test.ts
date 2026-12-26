@@ -82,4 +82,21 @@ describe('studyAnalytics', () => {
     expect(md).toContain('# Loftin Study Reflections');
     expect(md).toContain('Explained closures clearly.');
   });
+
+  it('tracks and ranks all 7 study methods including interleaving, sq3r, and spaced repetition', () => {
+    const logs: StudySessionLog[] = [
+      makeLog({ id: 's1', method: 'sq3r', focusRating: 5, completedFullCycle: true }),
+      makeLog({ id: 's2', method: 'sq3r', focusRating: 5, completedFullCycle: true }),
+      makeLog({ id: 'i1', method: 'interleaving', focusRating: 4, completedFullCycle: true }),
+      makeLog({ id: 'i2', method: 'interleaving', focusRating: 3, completedFullCycle: true }),
+      makeLog({ id: 'r1', method: 'spaced_repetition', focusRating: 4, completedFullCycle: true }),
+    ];
+
+    const summary = analyzeStudySessions(logs);
+    expect(summary.methods).toHaveLength(7);
+    expect(summary.isUnlocked).toBe(true);
+    expect(summary.topMethod).toBe('sq3r');
+    expect(summary.methods.find((m) => m.method === 'spaced_repetition')?.isEligible).toBe(false);
+    expect(summary.methods.find((m) => m.method === 'interleaving')?.label).toBe('Interleaving');
+  });
 });
