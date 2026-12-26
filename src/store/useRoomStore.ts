@@ -12,13 +12,14 @@ import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
 import { useUserStore } from './useUserStore.ts';
 
 const EMPTY_PLACED_BY_ROOM: Record<RoomThemeId, PlacedItem[]> = {
+  starter_room: [],
   walnut_studio: [],
   nyc_apartment: [],
   indo_kos_rain: [],
 };
 
 function resolveRoomId(roomId?: RoomThemeId): RoomThemeId {
-  return roomId ?? useUserStore.getState().activeRoomId ?? 'walnut_studio';
+  return roomId ?? useUserStore.getState().activeRoomId ?? 'starter_room';
 }
 
 export function migratePersistedRoomState(
@@ -31,6 +32,9 @@ export function migratePersistedRoomState(
 
   if (parsed.placedItemsByRoom && typeof parsed.placedItemsByRoom === 'object') {
     return {
+      starter_room: Array.isArray(parsed.placedItemsByRoom.starter_room)
+        ? parsed.placedItemsByRoom.starter_room
+        : [],
       walnut_studio: Array.isArray(parsed.placedItemsByRoom.walnut_studio)
         ? parsed.placedItemsByRoom.walnut_studio
         : [],
@@ -43,10 +47,11 @@ export function migratePersistedRoomState(
     };
   }
 
-  // Seamless v1 -> v2 migration: move legacy flat placedItems into walnut_studio
+  // Seamless v1 -> v2 migration: move legacy flat placedItems into starter_room
   if (Array.isArray(parsed.placedItems)) {
     return {
-      walnut_studio: parsed.placedItems,
+      starter_room: parsed.placedItems,
+      walnut_studio: [],
       nyc_apartment: [],
       indo_kos_rain: [],
     };
@@ -61,6 +66,7 @@ export const useRoomStore = create<RoomStore>()(
       cameraMode: 'isometric',
       isEditMode: false,
       placedItemsByRoom: {
+        starter_room: [],
         walnut_studio: [],
         nyc_apartment: [],
         indo_kos_rain: [],
