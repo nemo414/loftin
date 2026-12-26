@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_THEMES } from '../../data/rooms.ts';
+import { getFootprintWorldCenter } from '../../lib/gridUtils.ts';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import {
@@ -313,14 +314,12 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const sunRef = useRef<THREE.DirectionalLight>(null);
-  const lampRef = useRef<THREE.PointLight>(null);
 
   const bgTargetRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].bgColor));
   const hemiSkyRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].hemiSkyColor));
   const hemiGroundRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].hemiGroundColor));
   const ambientColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].ambientColor));
   const sunColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].sunColor));
-  const lampColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].lampColor));
   const sunPosRef = useRef(new THREE.Vector3(...TIME_OF_DAY_PRESETS[timeOfDay].sunPosition));
 
   useEffect(() => {
@@ -377,16 +376,6 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
       );
       sunRef.current.position.lerp(sunPosRef.current, t);
     }
-
-    if (lampRef.current) {
-      lampColorRef.current.set(preset.lampColor);
-      lampRef.current.color.lerp(lampColorRef.current, t);
-      lampRef.current.intensity = THREE.MathUtils.lerp(
-        lampRef.current.intensity,
-        preset.lampIntensity,
-        t,
-      );
-    }
   });
 
   const initial = TIME_OF_DAY_PRESETS[timeOfDay];
@@ -419,36 +408,6 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
         shadow-camera-far={25}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
-      />
-      {/* Warm desk lamp, LED shelf glow, mushroom lamp & credenza cubby orb aligned to Blender GLB */}
-      <pointLight
-        ref={lampRef}
-        position={[-1.75, 1.04, 0.86]}
-        color={initial.lampColor}
-        intensity={Math.max(1.3, initial.lampIntensity)}
-        distance={5.4}
-        decay={2}
-      />
-      <pointLight
-        position={[-1.72, 1.56, -0.06]}
-        color="#FFBE73"
-        intensity={timeOfDay === 'night' ? 1.9 : 0.95}
-        distance={4.2}
-        decay={2}
-      />
-      <pointLight
-        position={[1.3, 1.0, -1.74]}
-        color="#FF9C52"
-        intensity={timeOfDay === 'night' ? 1.55 : 0.72}
-        distance={3.8}
-        decay={2}
-      />
-      <pointLight
-        position={[-0.24, 0.56, -1.72]}
-        color="#FFB86C"
-        intensity={timeOfDay === 'night' ? 1.15 : 0.55}
-        distance={2.6}
-        decay={2}
       />
     </>
   );
@@ -550,15 +509,31 @@ export function Scene({
   isLiveModalOpen = false,
 }: SceneProps) {
   const cameraMode = useRoomStore((s) => s.cameraMode);
+  const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const batterySaver = useUserStore((s) => s.batterySaver);
   const renderStyle = useUserStore((s) => s.renderStyle);
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
-  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'showcase';
+  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
   const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
-  const roomTheme = ROOM_THEMES[activeRoomId];
+  const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.walnut_studio;
+
+  const [webglLost, setWebglLost] = useState(false);
+
+  // Passive Living-World AI: if the player placed a Bouclé Cat Bed in this room, the pet curls up on it!
+  const effectivePetPosition = useMemo<readonly [number, number, number]>(() => {
+    const roomItems = placedItemsByRoom[activeRoomId] ?? [];
+    const catBed = roomItems.find(
+      (item) => item.itemId === 'furn_cat_bed' && item.gridX !== undefined && item.gridZ !== undefined,
+    );
+    if (catBed && catBed.gridX !== undefined && catBed.gridZ !== undefined) {
+      const [wx, wz] = getFootprintWorldCenter(catBed.gridX, catBed.gridZ, [1, 1], catBed.rotation);
+      return [wx, 0.085, wz];
+    }
+    return roomTheme.petPosition;
+  }, [activeRoomId, placedItemsByRoom, roomTheme.petPosition]);
 
   const targetFps = isOverlayPaused
     ? 0
@@ -575,7 +550,24 @@ export function Scene({
       : [1, 1.5];
 
   return (
-    <div className={`h-full w-full ${isPixelMode ? 'pixel-canvas' : ''}`}>
+    <div className={`relative h-full w-full ${isPixelMode ? 'pixel-canvas' : ''}`}>
+      {webglLost && (
+        <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-[#1E222B]/90 p-6 text-center text-[#F3EFE6]">
+          <div className="max-w-xs space-y-3 rounded-2xl border border-white/10 bg-[#252A36] p-5 shadow-xl">
+            <p className="text-sm font-semibold">3D Graphics Context Paused</p>
+            <p className="text-xs text-[#B8B4AE]">
+              Your GPU reset or went to sleep. Your timer and study data are completely safe.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="h-9 cursor-pointer rounded-full bg-accent-primary px-4 text-xs font-semibold text-white"
+            >
+              Restore 3D Room
+            </button>
+          </div>
+        </div>
+      )}
       <Canvas
         frameloop="demand"
         shadows
@@ -585,6 +577,16 @@ export function Scene({
           antialias: !isPixelMode,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.08,
+        }}
+        onCreated={({ gl }) => {
+          const canvas = gl.domElement;
+          canvas.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            setWebglLost(true);
+          });
+          canvas.addEventListener('webglcontextrestored', () => {
+            setWebglLost(false);
+          });
         }}
       >
         <FrameLoopController targetFps={targetFps} />
@@ -637,25 +639,17 @@ export function Scene({
           frames={1}
           resolution={256}
         />
-        {activeRoomId === 'nyc_apartment' && (
-          <>
-            {/* Signature NYC warm left wall sconce + cool monitor fill */}
-            <pointLight
-              position={[-1.62, 1.72, -0.72]}
-              color="#FFB65C"
-              intensity={timeOfDay === 'night' ? 3.2 : 1.7}
-              distance={6.0}
-              decay={2}
-            />
-            <pointLight
-              position={[-0.17, 1.12, -1.22]}
-              color="#86B4FF"
-              intensity={timeOfDay === 'night' ? 1.4 : 0.65}
-              distance={3.8}
-              decay={2}
-            />
-          </>
-        )}
+        {/* Per-Room Point Lights — zero light leak between Walnut Studio and NYC Apartment */}
+        {roomTheme.lights.map((light) => (
+          <pointLight
+            key={`${activeRoomId}-${light.id}`}
+            position={[light.position[0], light.position[1], light.position[2]]}
+            color={light.color}
+            intensity={timeOfDay === 'night' ? light.nightIntensity : light.dayIntensity}
+            distance={light.distance}
+            decay={2}
+          />
+        ))}
         <Character
           characterId={activeCharacterId}
           state={characterState}
@@ -665,7 +659,7 @@ export function Scene({
         <Pet
           petId={roomPreset === 'showcase' ? (activePetId ?? 'pet_cat') : activePetId}
           mood={petMood}
-          position={roomTheme.petPosition}
+          position={effectivePetPosition}
           rotationY={roomTheme.petRotationY}
           onPetted={onPetted}
         />

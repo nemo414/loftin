@@ -132,6 +132,7 @@ export function Room({
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'walnut_studio';
   const equippedChairId = useUserStore((s) => s.equippedChairId);
+  const pendingDeliveries = useUserStore((s) => s.pendingDeliveries) ?? [];
   const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.walnut_studio;
   const activeRoomUrl = roomTheme.modelUrl;
   const slotTransforms = useMemo(() => getSlotTransformsForRoom(activeRoomId), [activeRoomId]);
@@ -496,6 +497,75 @@ export function Room({
           <ErgonomicChairMesh />
         </group>
       )}
+
+      {/* Tactile 3D Delivery Parcel Box when newly purchased items await unboxing */}
+      {pendingDeliveries.length > 0 && (
+        <group
+          name="delivery-parcel-box"
+          position={[
+            roomTheme.parcelPosition[0],
+            roomTheme.parcelPosition[1],
+            roomTheme.parcelPosition[2],
+          ]}
+          rotation={[0, 0.35, 0]}
+        >
+          <mesh position={[0, 0.13, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.3, 0.26, 0.26]} />
+            <meshStandardMaterial color="#C89F72" roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 0.132, 0]}>
+            <boxGeometry args={[0.31, 0.04, 0.05]} />
+            <meshStandardMaterial color="#D96B43" roughness={0.75} />
+          </mesh>
+          <mesh position={[0, 0.132, 0]}>
+            <boxGeometry args={[0.05, 0.265, 0.27]} />
+            <meshStandardMaterial color="#D96B43" roughness={0.75} />
+          </mesh>
+          <mesh position={[0, 0.272, 0]}>
+            <torusGeometry args={[0.04, 0.012, 8, 16]} />
+            <meshStandardMaterial color="#E5805B" roughness={0.7} />
+          </mesh>
+        </group>
+      )}
+
+      {/* 3D Ghost Preview in Edit Room Mode when hovering grid cells */}
+      {isEditMode && hoveredCell && previewState && (() => {
+        const ghostItem =
+          pendingCatalog &&
+          (pendingCatalog.layer === 'flooring' || pendingCatalog.layer === 'main')
+            ? { itemId: pendingCatalog.id, footprint: pendingCatalog.footprint, rotation: pendingRotation }
+            : isMovingSelected &&
+                selectedItem &&
+                selectedCatalog &&
+                (selectedCatalog.layer === 'flooring' || selectedCatalog.layer === 'main')
+              ? { itemId: selectedCatalog.id, footprint: selectedCatalog.footprint, rotation: selectedItem.rotation }
+              : null;
+        if (!ghostItem) return null;
+        const [gx, gz] = getFootprintWorldCenter(
+          hoveredCell.gridX,
+          hoveredCell.gridZ,
+          ghostItem.footprint,
+          ghostItem.rotation,
+        );
+        return (
+          <group name="edit-ghost-preview" position={[gx, 0.025, gz]}>
+            <FurnitureItem
+              itemId={ghostItem.itemId}
+              position={[0, 0, 0]}
+              rotationY={(ghostItem.rotation * Math.PI) / 180}
+            />
+            <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.28, 0.35, 24]} />
+              <meshBasicMaterial
+                color={previewState.valid ? '#7A9A7E' : '#C84B31'}
+                transparent
+                opacity={0.85}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          </group>
+        );
+      })()}
 
       {/* Placed Furniture & Props from Shop */}
       <group name="placed-items">

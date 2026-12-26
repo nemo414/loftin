@@ -56,6 +56,7 @@ export function ShopModal({
   const setRenderStyle = useUserStore((s) => s.setRenderStyle);
 
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
+  const removeItem = useRoomStore((s) => s.removeItem);
   const placedItems = placedItemsByRoom[activeRoomId] ?? [];
   const isAdmin = useAuthStore(selectIsAdmin);
 
@@ -267,10 +268,21 @@ export function ShopModal({
                         <span>Equipped</span>
                       </span>
                     ) : isPlaced ? (
-                      <span className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-accent-secondary/20 px-3 text-xs font-semibold text-accent-secondary">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = placedItems.find((p) => p.itemId === item.id);
+                          if (target) {
+                            removeItem(target.instanceId, activeRoomId);
+                            onNotify?.(`Stored ${item.name} back in inventory`);
+                          }
+                        }}
+                        title="Click to remove from room"
+                        className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-accent-secondary/20 px-3 text-xs font-semibold text-accent-secondary transition-colors hover:bg-danger/15 hover:text-danger"
+                      >
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Placed</span>
-                      </span>
+                      </button>
                     ) : (
                       <button
                         type="button"

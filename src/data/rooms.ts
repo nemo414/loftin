@@ -6,6 +6,15 @@ export interface RoomCameraOverride {
   fov: number;
 }
 
+export interface RoomPointLightConfig {
+  id: string;
+  position: readonly [number, number, number];
+  color: string;
+  dayIntensity: number;
+  nightIntensity: number;
+  distance: number;
+}
+
 export interface RoomThemeConfig {
   id: RoomThemeId;
   name: string;
@@ -15,7 +24,9 @@ export interface RoomThemeConfig {
   characterRotationY: number;
   petPosition: readonly [number, number, number];
   petRotationY: number;
+  parcelPosition: readonly [number, number, number];
   lockinCamera: RoomCameraOverride;
+  lights: readonly RoomPointLightConfig[];
 }
 
 export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
@@ -28,11 +39,18 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     characterRotationY: 0,
     petPosition: [-0.22, 0.012, 0.58],
     petRotationY: -0.45,
+    parcelPosition: [1.35, 0.01, 1.25],
     lockinCamera: {
       position: [0.64, 1.52, 0.82],
       target: [-1.48, 1.02, -0.28],
       fov: 42,
     },
+    lights: [
+      { id: 'desk_lamp', position: [-1.75, 1.04, 0.86], color: '#FFCA80', dayIntensity: 1.3, nightIntensity: 2.4, distance: 5.4 },
+      { id: 'shelf_led', position: [-1.72, 1.56, -0.06], color: '#FFBE73', dayIntensity: 0.95, nightIntensity: 1.9, distance: 4.2 },
+      { id: 'mushroom_lamp', position: [1.3, 1.0, -1.74], color: '#FF9C52', dayIntensity: 0.72, nightIntensity: 1.55, distance: 3.8 },
+      { id: 'cubby_orb', position: [-0.24, 0.56, -1.72], color: '#FFB86C', dayIntensity: 0.55, nightIntensity: 1.15, distance: 2.6 },
+    ],
   },
   nyc_apartment: {
     id: 'nyc_apartment',
@@ -43,11 +61,17 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     characterRotationY: -Math.PI / 2,
     petPosition: [0.32, 0.012, 0.22],
     petRotationY: -2.2,
+    parcelPosition: [-0.75, 0.01, 1.25],
     lockinCamera: {
       position: [-0.17, 1.46, 1.25],
       target: [-0.17, 1.1, -1.65],
       fov: 46,
     },
+    lights: [
+      { id: 'nyc_sconce', position: [-1.62, 1.72, -0.72], color: '#FFB65C', dayIntensity: 1.65, nightIntensity: 3.1, distance: 6.2 },
+      { id: 'nyc_monitors', position: [-0.17, 1.12, -1.22], color: '#86B4FF', dayIntensity: 0.65, nightIntensity: 1.45, distance: 3.8 },
+      { id: 'nyc_bench_lamp', position: [-1.52, 1.08, -1.05], color: '#FFC982', dayIntensity: 0.6, nightIntensity: 1.35, distance: 3.4 },
+    ],
   },
 };
 
