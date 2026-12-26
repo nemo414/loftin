@@ -41,6 +41,7 @@ import type {
   RotationDeg,
   SessionPhase,
   TimeOfDay,
+  WallId,
 } from './types/loftin.ts';
 
 function createInstanceId(itemId: string): string {
@@ -65,6 +66,7 @@ export function App() {
   const placeItem = useRoomStore((s) => s.placeItem);
   const moveItem = useRoomStore((s) => s.moveItem);
   const moveSurfaceItem = useRoomStore((s) => s.moveSurfaceItem);
+  const moveWallItem = useRoomStore((s) => s.moveWallItem);
   const rotateItem = useRoomStore((s) => s.rotateItem);
   const removeItem = useRoomStore((s) => s.removeItem);
 
@@ -426,26 +428,48 @@ export function App() {
     ],
   );
 
-  const handlePlaceOnSlot = useCallback(
-    (slotId: string) => {
-      if (!pendingItemId) return;
-      const catalogItem = getCatalogItem(pendingItemId);
-      if (!catalogItem || catalogItem.layer !== 'wall') {
+  const handlePlaceOnWall = useCallback(
+    (wallId: WallId, wallX: number, wallY: number) => {
+      if (pendingItemId) {
+        const catalogItem = getCatalogItem(pendingItemId);
+        if (!catalogItem || catalogItem.layer !== 'wall') {
+          return;
+        }
+        const ok = placeItem({
+          instanceId: createInstanceId(catalogItem.id),
+          itemId: catalogItem.id,
+          layer: 'wall',
+          wallId,
+          wallX,
+          wallY,
+          rotation: 0,
+        });
+        if (ok) {
+          setPendingItemId(null);
+          showToast(`Placed ${catalogItem.name}`);
+        }
         return;
       }
-      const ok = placeItem({
-        instanceId: createInstanceId(catalogItem.id),
-        itemId: catalogItem.id,
-        layer: catalogItem.layer,
-        slotId,
-        rotation: 0,
-      });
-      if (ok) {
-        setPendingItemId(null);
-        showToast(`Placed ${catalogItem.name}`);
+
+      if (isMovingSelected && selectedInstanceId) {
+        const target = placedItems.find((item) => item.instanceId === selectedInstanceId);
+        if (!target || target.layer !== 'wall') return;
+        const ok = moveWallItem(selectedInstanceId, wallId, wallX, wallY);
+        if (ok) {
+          setIsMovingSelected(false);
+          showToast('Wall item moved');
+        }
       }
     },
-    [pendingItemId, placeItem, showToast],
+    [
+      isMovingSelected,
+      moveWallItem,
+      pendingItemId,
+      placeItem,
+      placedItems,
+      selectedInstanceId,
+      showToast,
+    ],
   );
 
   const timeOfDay = atmosphereLock ?? clockTimeOfDay;
@@ -476,7 +500,8 @@ export function App() {
   const selectedCatalog = selectedPlaced
     ? getCatalogItem(selectedPlaced.itemId)
     : undefined;
-  const canTransformSelected =
+  const canMoveSelected = Boolean(selectedPlaced);
+  const canRotateSelected =
     selectedPlaced?.layer === 'main' ||
     selectedPlaced?.layer === 'flooring' ||
     selectedPlaced?.layer === 'surface';
@@ -499,7 +524,7 @@ export function App() {
         isMovingSelected={isMovingSelected}
         onPlaceOnCell={handlePlaceOnCell}
         onPlaceOnSurface={handlePlaceOnSurface}
-        onPlaceOnSlot={handlePlaceOnSlot}
+        onPlaceOnWall={handlePlaceOnWall}
         onSelectInstance={(id) => {
           setPendingItemId(null);
           setIsMovingSelected(false);
@@ -565,7 +590,7 @@ export function App() {
                 {pendingCatalog.layer === 'surface'
                   ? 'desk grid cell'
                   : pendingCatalog.layer === 'wall'
-                    ? 'green wall slot'
+                    ? 'wall grid cell'
                     : 'floor grid cell'}{' '}
                 to place <strong>{pendingCatalog.name}</strong>
               </span>
@@ -596,29 +621,29 @@ export function App() {
               className={`pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-full px-3.5 py-2 text-xs ${glassClass}`}
             >
               <span className="font-semibold">{selectedCatalog.name}</span>
-              {canTransformSelected && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setIsMovingSelected((m) => !m)}
-                    className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${
-                      isMovingSelected
-                        ? 'bg-accent-primary text-white'
-                        : hoverItemClass
-                    }`}
-                  >
-                    <Move className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{isMovingSelected ? 'Click Cell...' : 'Move'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRotateAction}
-                    className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium ${hoverItemClass}`}
-                  >
-                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="font-mono">{selectedPlaced.rotation}° (R)</span>
-                  </button>
-                </>
+              {canMoveSelected && (
+                <button
+                  type="button"
+                  onClick={() => setIsMovingSelected((m) => !m)}
+                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${
+                    isMovingSelected
+                      ? 'bg-accent-primary text-white'
+                      : hoverItemClass
+                  }`}
+                >
+                  <Move className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isMovingSelected ? 'Click Cell...' : 'Move'}</span>
+                </button>
+              )}
+              {canRotateSelected && (
+                <button
+                  type="button"
+                  onClick={handleRotateAction}
+                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium ${hoverItemClass}`}
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="font-mono">{selectedPlaced.rotation}° (R)</span>
+                </button>
               )}
               <button
                 type="button"
