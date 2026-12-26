@@ -2,6 +2,8 @@ interface ItemThumbnailProps {
   itemId: string;
   accentColor: string;
   isDark?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  variant?: 'boxed' | 'bare';
 }
 
 function renderArtwork(itemId: string, accentColor: string) {
@@ -521,14 +523,30 @@ function renderArtwork(itemId: string, accentColor: string) {
   }
 }
 
-export function ItemThumbnail({ itemId, accentColor, isDark = false }: ItemThumbnailProps) {
+const THUMBNAIL_SIZE_CLASSES: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'h-8 w-8',
+  md: 'h-12 w-12',
+  lg: 'h-14 w-14',
+};
+
+export function ItemThumbnail({
+  itemId,
+  accentColor,
+  isDark = false,
+  size = 'md',
+  variant = 'boxed',
+}: ItemThumbnailProps) {
+  const sizeClass = THUMBNAIL_SIZE_CLASSES[size];
+  const surfaceClass =
+    variant === 'bare'
+      ? ''
+      : isDark
+        ? 'overflow-hidden rounded-xl border border-white/12 bg-white/8'
+        : 'overflow-hidden rounded-xl border border-black/8 bg-white/65';
+
   return (
     <div
-      className={`flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-xl border shadow-xs ${
-        isDark
-          ? 'border-white/10 bg-[#262B36]'
-          : 'border-black/8 bg-[#F4EFE7]'
-      }`}
+      className={`flex shrink-0 items-center justify-center ${sizeClass} ${surfaceClass}`}
       aria-hidden="true"
     >
       <svg viewBox="0 0 64 64" className="h-full w-full">
