@@ -3,7 +3,10 @@ import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_THEMES } from '../../data/rooms.ts';
-import { getFootprintWorldCenter } from '../../lib/gridUtils.ts';
+import {
+  getDynamicChairTransform,
+  getFootprintWorldCenter,
+} from '../../lib/gridUtils.ts';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import {
@@ -11,7 +14,12 @@ import {
   useSessionStore,
 } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
-import type { CharacterState, RotationDeg, TimeOfDay } from '../../types/loftin.ts';
+import type {
+  CharacterState,
+  RotationDeg,
+  TimeOfDay,
+  WallId,
+} from '../../types/loftin.ts';
 import { CameraRig } from './CameraRig.tsx';
 import { Character } from './Character.tsx';
 import { Pet, type PetMood } from './Pet.tsx';
@@ -487,7 +495,7 @@ interface SceneProps {
   isMovingSelected: boolean;
   onPlaceOnCell: (gridX: number, gridZ: number) => void;
   onPlaceOnSurface: (surfaceId: string, surfaceX: number, surfaceZ: number) => void;
-  onPlaceOnSlot: (slotId: string) => void;
+  onPlaceOnWall: (wallId: WallId, wallX: number, wallY: number) => void;
   onSelectInstance: (instanceId: string | null) => void;
   onPetted?: (petName: string) => void;
   isOverlayPaused?: boolean;
@@ -504,7 +512,7 @@ export function Scene({
   isMovingSelected,
   onPlaceOnCell,
   onPlaceOnSurface,
-  onPlaceOnSlot,
+  onPlaceOnWall,
   onSelectInstance,
   onPetted,
   isOverlayPaused = false,
@@ -536,6 +544,18 @@ export function Scene({
     }
     return roomTheme.petPosition;
   }, [activeRoomId, placedItemsByRoom, roomTheme.petPosition]);
+
+  const effectiveCharacterTransform = useMemo(() => {
+    if (activeRoomId === 'starter_room') {
+      const roomItems = placedItemsByRoom[activeRoomId] ?? [];
+      const dynamicChair = getDynamicChairTransform(roomItems);
+      if (dynamicChair) return dynamicChair;
+    }
+    return {
+      position: roomTheme.characterPosition,
+      rotationY: roomTheme.characterRotationY,
+    };
+  }, [activeRoomId, placedItemsByRoom, roomTheme.characterPosition, roomTheme.characterRotationY]);
 
   const targetFps = isOverlayPaused
     ? 0
@@ -630,7 +650,7 @@ export function Scene({
           isMovingSelected={isMovingSelected}
           onPlaceOnCell={onPlaceOnCell}
           onPlaceOnSurface={onPlaceOnSurface}
-          onPlaceOnSlot={onPlaceOnSlot}
+          onPlaceOnWall={onPlaceOnWall}
           onSelectInstance={onSelectInstance}
         />
         <ContactShadows
@@ -656,8 +676,8 @@ export function Scene({
         <Character
           characterId={activeCharacterId}
           state={characterState}
-          position={roomTheme.characterPosition}
-          rotationY={roomTheme.characterRotationY}
+          position={effectiveCharacterTransform.position}
+          rotationY={effectiveCharacterTransform.rotationY}
         />
         <Pet
           petId={roomPreset === 'showcase' ? (activePetId ?? 'pet_cat') : activePetId}
