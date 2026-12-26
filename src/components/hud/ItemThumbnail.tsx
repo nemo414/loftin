@@ -158,6 +158,31 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
+    case 'wall_window_wood':
+      return (
+        <g>
+          <defs>
+            <linearGradient id="winSkyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#93C4E8" />
+              <stop offset="100%" stopColor="#FFE9C8" />
+            </linearGradient>
+          </defs>
+          <rect x="11" y="13" width="42" height="38" rx="3" fill="#000" opacity="0.12" transform="translate(1.5 2)" />
+          {/* Sky glass panes */}
+          <rect x="13" y="15" width="38" height="34" rx="2" fill="url(#winSkyGrad)" />
+          {/* Soft sun glow & reflection streaks */}
+          <circle cx="24" cy="24" r="5" fill="#FFF8E2" opacity="0.85" />
+          <path d="M16 40l10-12h4l-10 12z" fill="#FFFFFF" opacity="0.28" />
+          <path d="M36 42l8-10h3l-8 10z" fill="#FFFFFF" opacity="0.24" />
+          {/* Outer oak frame */}
+          <rect x="11" y="13" width="42" height="38" rx="2.5" fill="none" stroke="#C8A986" strokeWidth="4" />
+          {/* Center mullion */}
+          <rect x="30.5" y="13" width="3" height="38" fill="#D4B796" />
+          {/* Protruding bottom windowsill */}
+          <rect x="8" y="48" width="48" height="5" rx="1.8" fill="#B6926D" />
+        </g>
+      );
+
     case 'wall_clock':
       return (
         <g>
