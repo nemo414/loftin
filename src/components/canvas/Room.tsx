@@ -1062,7 +1062,19 @@ export function Room({
                   if (pendingItemId || isMovingSelected) {
                     onPlaceOnCell(cell.gridX, cell.gridZ);
                   } else {
-                    onSelectInstance(null);
+                    const rug = placedItems.find((item) => {
+                      if (item.layer !== 'flooring') return false;
+                      if (item.gridX === undefined || item.gridZ === undefined) return false;
+                      const cat = getCatalogItem(item.itemId);
+                      if (!cat) return false;
+                      return getOccupiedCells(
+                        item.gridX,
+                        item.gridZ,
+                        cat.footprint,
+                        item.rotation,
+                      ).some((c) => c.gridX === cell.gridX && c.gridZ === cell.gridZ);
+                    });
+                    onSelectInstance(rug ? rug.instanceId : null);
                   }
                 }}
               >
@@ -1138,7 +1150,20 @@ export function Room({
                         if (isSurfaceActive) {
                           onPlaceOnSurface(surface.id, surfaceX, surfaceZ);
                         } else {
-                          onSelectInstance(null);
+                          const underlay = placedItems.find((item) => {
+                            if (item.layer !== 'surface') return false;
+                            if ((item.surfaceId ?? DEFAULT_SURFACE_ID) !== surface.id) return false;
+                            if (item.surfaceX === undefined || item.surfaceZ === undefined) return false;
+                            const cat = getCatalogItem(item.itemId);
+                            if (!cat || cat.surfaceRole !== 'underlay') return false;
+                            return getOccupiedCells(
+                              item.surfaceX,
+                              item.surfaceZ,
+                              cat.footprint,
+                              item.rotation,
+                            ).some((c) => c.gridX === surfaceX && c.gridZ === surfaceZ);
+                          });
+                          onSelectInstance(underlay ? underlay.instanceId : null);
                         }
                       }}
                     >
