@@ -1,16 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import {
+  computeWallSegmentsWithCutout,
+  type WallOpening,
+} from '../../lib/gridUtils.ts';
 
 interface StarterRoomProps {
+  openings?: readonly WallOpening[];
   onPrepare?: (scene: THREE.Group) => void;
 }
 
 /**
  * Default Starter Room (Loftin Minimal Study Room).
- * Clean empty 8x8 architectural shell (oak floor, sunlit window, plaster walls).
- * The Wooden Desk, Wooden Chair, and Study Notebook are placed as movable grid items.
+ * Clean empty 8x8 architectural shell (oak floor, plaster walls with dynamic window cutouts).
+ * The Wooden Desk, Wooden Chair, Study Notebook, and Wooden Window are movable grid items.
  */
-export function StarterRoom({ onPrepare }: StarterRoomProps) {
+export function StarterRoom({ openings = [], onPrepare }: StarterRoomProps) {
   const rootRef = useRef<THREE.Group>(null);
 
   useEffect(() => {
@@ -18,6 +23,16 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
       onPrepare(rootRef.current);
     }
   }, [onPrepare]);
+
+  const leftSegments = useMemo(() => {
+    const leftOpening = openings.find((o) => o.wallId === 'wall_left') ?? null;
+    return computeWallSegmentsWithCutout(-2.16, 2.0, 0, 2.7, leftOpening);
+  }, [openings]);
+
+  const backSegments = useMemo(() => {
+    const backOpening = openings.find((o) => o.wallId === 'wall_back') ?? null;
+    return computeWallSegmentsWithCutout(-2.0, 2.0, 0, 2.7, backOpening);
+  }, [openings]);
 
   return (
     <group ref={rootRef} name="starter-room-root">
@@ -35,29 +50,29 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
         </mesh>
       ))}
 
-      {/* Left Wall (-X) */}
-      <mesh position={[-2.08, 1.35, -0.08]} receiveShadow>
-        <boxGeometry args={[0.16, 2.7, 4.16]} />
-        <meshStandardMaterial color="#F2EAE0" roughness={0.88} />
-      </mesh>
+      {/* Left Wall (-X) split dynamically around any movable window opening */}
+      {leftSegments.map((seg, idx) => (
+        <mesh
+          key={`left-${idx}`}
+          position={[-2.08, seg.yCenter, seg.uCenter]}
+          receiveShadow
+        >
+          <boxGeometry args={[0.16, seg.height, seg.width]} />
+          <meshStandardMaterial color="#F2EAE0" roughness={0.88} />
+        </mesh>
+      ))}
 
-      {/* Back Wall (-Z) with 4-Segment Window Cutout (x: -1.00..0.50, y: 0.92..2.18) */}
-      <mesh position={[-1.5, 1.35, -2.08]} receiveShadow>
-        <boxGeometry args={[1.0, 2.7, 0.16]} />
-        <meshStandardMaterial color="#EDE4D8" roughness={0.88} />
-      </mesh>
-      <mesh position={[1.25, 1.35, -2.08]} receiveShadow>
-        <boxGeometry args={[1.5, 2.7, 0.16]} />
-        <meshStandardMaterial color="#EDE4D8" roughness={0.88} />
-      </mesh>
-      <mesh position={[-0.25, 0.46, -2.08]} receiveShadow>
-        <boxGeometry args={[1.5, 0.92, 0.16]} />
-        <meshStandardMaterial color="#EDE4D8" roughness={0.88} />
-      </mesh>
-      <mesh position={[-0.25, 2.44, -2.08]} receiveShadow>
-        <boxGeometry args={[1.5, 0.52, 0.16]} />
-        <meshStandardMaterial color="#EDE4D8" roughness={0.88} />
-      </mesh>
+      {/* Back Wall (-Z) split dynamically around any movable window opening */}
+      {backSegments.map((seg, idx) => (
+        <mesh
+          key={`back-${idx}`}
+          position={[seg.uCenter, seg.yCenter, -2.08]}
+          receiveShadow
+        >
+          <boxGeometry args={[seg.width, seg.height, 0.16]} />
+          <meshStandardMaterial color="#EDE4D8" roughness={0.88} />
+        </mesh>
+      ))}
 
       {/* Clean Baseboards */}
       <mesh position={[-1.985, 0.055, 0]} receiveShadow>
@@ -68,42 +83,6 @@ export function StarterRoom({ onPrepare }: StarterRoomProps) {
         <boxGeometry args={[4.0, 0.11, 0.03]} />
         <meshStandardMaterial color="#DFD3C3" roughness={0.8} />
       </mesh>
-
-      {/* Clean Minimal Window Frame & Live Sky Pane */}
-      <group position={[-0.25, 1.55, -2.0]}>
-        <mesh position={[0, 0.63, 0]} castShadow>
-          <boxGeometry args={[1.56, 0.06, 0.14]} />
-          <meshStandardMaterial color="#C8A986" roughness={0.65} />
-        </mesh>
-        <mesh position={[0, -0.63, 0.03]} castShadow receiveShadow>
-          <boxGeometry args={[1.62, 0.06, 0.2]} />
-          <meshStandardMaterial color="#C8A986" roughness={0.65} />
-        </mesh>
-        <mesh position={[-0.75, 0, 0]} castShadow>
-          <boxGeometry args={[0.06, 1.24, 0.14]} />
-          <meshStandardMaterial color="#C8A986" roughness={0.65} />
-        </mesh>
-        <mesh position={[0.75, 0, 0]} castShadow>
-          <boxGeometry args={[0.06, 1.24, 0.14]} />
-          <meshStandardMaterial color="#C8A986" roughness={0.65} />
-        </mesh>
-        {/* Center Mullion */}
-        <mesh position={[0, 0, 0]} castShadow>
-          <boxGeometry args={[0.04, 1.22, 0.08]} />
-          <meshStandardMaterial color="#D4B796" roughness={0.65} />
-        </mesh>
-        {/* Translucent Window Glass synced to time of day */}
-        <mesh name="Win_GlowPane" position={[0, 0, -0.02]}>
-          <planeGeometry args={[1.44, 1.2]} />
-          <meshStandardMaterial
-            color="#FFEED4"
-            transparent
-            opacity={0.14}
-            roughness={0.12}
-            depthWrite={false}
-          />
-        </mesh>
-      </group>
     </group>
   );
 }
