@@ -1,0 +1,17 @@
+{
+  "name": "Loftin",
+  "short_name": "Loftin",
+  "description": "Lightweight, offline-first 3D isometric study companion.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3EFE6",
+  "theme_color": "#1C1B19",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
