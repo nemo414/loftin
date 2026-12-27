@@ -40,6 +40,9 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Headless Blender 5.3 Draco Hero GLB Assets (`feat/blender-hero-glb-assets`)**:
+  - Exported 5 beveled Draco level-6 `.glb` hero models via headless Blender 5.3 (`loftin_pet_shiba.glb` 50,036 B with `Pet_Body`/`Pet_Head`/`Pet_Tail` pivots, `loftin_bed_mod.glb` 26,704 B, `loftin_shelf.glb` 29,056 B, `loftin_chair_ergo.glb` 31,796 B facing `-Z`, and `loftin_monitor_uw.glb` 13,260 B). Total `public/models/*.glb` payload is `4,245,632` bytes (safely under the `5,242,880` byte CI cap).
+  - Wired `modelUrl` in `src/data/catalog.ts`, generalized `AnimatedGlbPet` in `src/components/canvas/Pet.tsx` for both Mochi and Kuro, wired `loftin_chair_ergo.glb` for `useErgoChairVisual` and `loftin_monitor_uw.glb` with live `monitorTexture` overlay at `z = -0.084` in `src/components/canvas/FurnitureItem.tsx`, and updated `public/models/README.md`.
 - *2026-12-27:* Completed **Viral Retention Loop (`feat/retention-share-card-goal-coworking`)**:
   - Added persisted `dailyGoalMinutes` (`15..480`, default `60`) in `DATA_CONTRACT.md`, `src/types/loftin.ts`, `src/store/useUserStore.ts`, and `profiles.settings` JSONB cloud sync in `src/services/cloudSync.ts`, plus `computeTodayFocusMinutes` in `src/lib/studyAnalytics.ts` (`src/lib/studyAnalytics.test.ts`).
   - Added 100% offline HTML5 Canvas share card generator (`src/lib/shareCard.ts`, `src/lib/shareCard.test.ts`) for Session Receipts, Chapter Polaroids, and Study Profile summaries; wired PNG export buttons into `ReflectionModal.tsx` and `StudyProfileModal.tsx`.
