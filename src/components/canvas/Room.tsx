@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   ERGONOMIC_CHAIR_ID,
-  STARTER_WINDOW_ID,
   getCatalogItem,
   isChairItemId,
   isComputerItemId,
+  isWindowItemId,
 } from '../../data/catalog.ts';
 import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
@@ -807,7 +807,7 @@ export function Room({
           hoveredWallCell.wallY,
           ghostItem.footprint,
         );
-        const offsetNudge = ghostItem.itemId === STARTER_WINDOW_ID ? 0.11 : 0.018;
+        const offsetNudge = isWindowItemId(ghostItem.itemId) ? 0.11 : 0.018;
         const gx = wall.id === 'wall_left' ? wx + offsetNudge : wx;
         const gz = wall.id === 'wall_back' ? wz + offsetNudge : wz;
         return (

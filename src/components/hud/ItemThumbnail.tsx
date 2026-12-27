@@ -1314,6 +1314,143 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
+    // Architectural Window Collection (10 Draco GLBs)
+    case 'wall_window_awning':
+      return (
+        <g>
+          <rect x="9" y="16" width="46" height="30" rx="2" fill="#B5D8EE" />
+          <polygon points="10,18 54,18 57,41 7,41" fill="#8CC2E4" opacity="0.72" />
+          <rect x="9" y="16" width="46" height="30" rx="2" fill="none" stroke="#262930" strokeWidth="3.5" />
+          <polygon points="11,19 53,19 56,40 8,40" fill="none" stroke="#363B45" strokeWidth="2.4" />
+          <line x1="11" y1="30" x2="9" y2="39" stroke="#C4CAD4" strokeWidth="1.6" />
+          <line x1="53" y1="30" x2="55" y2="39" stroke="#C4CAD4" strokeWidth="1.6" />
+          <rect x="7" y="45" width="50" height="4.5" rx="1.5" fill="#1F2228" />
+        </g>
+      );
+
+    case 'wall_window_glass_block':
+      return (
+        <g>
+          <rect x="9" y="16" width="46" height="30" rx="2" fill="#D5E5EE" stroke="#262930" strokeWidth="3.2" />
+          {[0, 1, 2, 3].map((c) =>
+            [0, 1, 2].map((r) => (
+              <rect
+                key={`${c}-${r}`}
+                x={12 + c * 10.5}
+                y={19 + r * 8.5}
+                width="8.8"
+                height="6.8"
+                rx="1"
+                fill={(c + r) % 2 === 0 ? '#B7D3E3' : '#CBE0EC'}
+                stroke="#EAE8E2"
+                strokeWidth="0.9"
+              />
+            )),
+          )}
+        </g>
+      );
+
+    case 'wall_window_round':
+      return (
+        <g>
+          <circle cx="32" cy="32" r="21" fill="#A6CFE9" stroke="#8C623D" strokeWidth="5.5" />
+          <line x1="12" y1="32" x2="52" y2="32" stroke="#8C623D" strokeWidth="2.8" />
+          <line x1="32" y1="12" x2="32" y2="52" stroke="#8C623D" strokeWidth="2.8" />
+          <path d="M21 24l8-8" stroke="#FFF" strokeWidth="2" opacity="0.55" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'wall_window_casement':
+      return (
+        <g>
+          <rect x="11" y="11" width="42" height="42" rx="1.5" fill="#B5D8EE" stroke="#24272E" strokeWidth="3.5" />
+          <line x1="11" y1="24" x2="53" y2="24" stroke="#24272E" strokeWidth="3" />
+          <line x1="36" y1="24" x2="36" y2="53" stroke="#24272E" strokeWidth="3" />
+          <polygon points="36,24 56,28 56,49 36,53" fill="#89C0E3" opacity="0.82" stroke="#24272E" strokeWidth="2.2" />
+          <line x1="40" y1="37" x2="40" y2="42" stroke="#C8CDD6" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'wall_window_lunette':
+      return (
+        <g>
+          <path d="M9 44a23 23 0 0 1 46 0z" fill="#A6CFE9" stroke="#ECE5D8" strokeWidth="4" />
+          <path d="M24 44a8 8 0 0 1 16 0z" fill="none" stroke="#ECE5D8" strokeWidth="2" />
+          <line x1="32" y1="36" x2="32" y2="21" stroke="#ECE5D8" strokeWidth="1.8" />
+          <line x1="26" y1="38" x2="16" y2="28" stroke="#ECE5D8" strokeWidth="1.8" />
+          <line x1="38" y1="38" x2="48" y2="28" stroke="#ECE5D8" strokeWidth="1.8" />
+          <rect x="6" y="43" width="52" height="5" rx="1.8" fill="#B5895D" />
+        </g>
+      );
+
+    case 'wall_window_arch':
+      return (
+        <g>
+          <path d="M16 51V29a16 16 0 0 1 32 0v22z" fill="#A6CFE9" stroke="#DCD4C6" strokeWidth="4.5" />
+          <rect x="28" y="8" width="8" height="6" rx="1" fill="#CFC6B7" />
+          <line x1="17" y1="29" x2="47" y2="29" stroke="#2B2E35" strokeWidth="2" />
+          <line x1="32" y1="14" x2="32" y2="50" stroke="#2B2E35" strokeWidth="1.8" />
+          <line x1="32" y1="29" x2="21" y2="18" stroke="#2B2E35" strokeWidth="1.4" />
+          <line x1="32" y1="29" x2="43" y2="18" stroke="#2B2E35" strokeWidth="1.4" />
+          <line x1="18" y1="39" x2="46" y2="39" stroke="#2B2E35" strokeWidth="1.6" />
+          <rect x="12" y="50" width="40" height="4.5" rx="1.5" fill="#C9C0B0" />
+        </g>
+      );
+
+    case 'wall_window_french':
+      return (
+        <g>
+          <rect x="10" y="10" width="44" height="4" rx="1" fill="#CFC6B7" />
+          <rect x="12" y="13" width="40" height="38" fill="#A6CFE9" stroke="#DCD4C6" strokeWidth="4.2" />
+          <line x1="32" y1="14" x2="32" y2="50" stroke="#282C34" strokeWidth="3" />
+          <line x1="22" y1="14" x2="22" y2="50" stroke="#282C34" strokeWidth="1.5" />
+          <line x1="42" y1="14" x2="42" y2="50" stroke="#282C34" strokeWidth="1.5" />
+          <line x1="13" y1="26" x2="51" y2="26" stroke="#282C34" strokeWidth="1.5" />
+          <line x1="13" y1="38" x2="51" y2="38" stroke="#282C34" strokeWidth="1.5" />
+          <line x1="29" y1="31" x2="29" y2="36" stroke="#D8AE58" strokeWidth="2" strokeLinecap="round" />
+          <line x1="35" y1="31" x2="35" y2="36" stroke="#D8AE58" strokeWidth="2" strokeLinecap="round" />
+          <rect x="9" y="50" width="46" height="4.5" rx="1.5" fill="#C9C0B0" />
+        </g>
+      );
+
+    case 'wall_window_garden':
+      return (
+        <g>
+          <polygon points="10,18 16,12 48,12 54,18 54,48 10,48" fill="#B5D8EE" stroke="#6F8772" strokeWidth="3" />
+          <line x1="10" y1="18" x2="54" y2="18" stroke="#6F8772" strokeWidth="2.5" />
+          <line x1="32" y1="12" x2="32" y2="48" stroke="#6F8772" strokeWidth="1.8" />
+          <rect x="11" y="34" width="42" height="3" fill="#B5895D" />
+          <rect x="18" y="28" width="6" height="6" rx="1" fill="#C86A4B" />
+          <circle cx="21" cy="26" r="3.2" fill="#5B825E" />
+          <rect x="39" y="29" width="6" height="5" rx="1" fill="#EDE6D8" />
+          <circle cx="42" cy="27" r="2.8" fill="#5B825E" />
+          <rect x="7" y="47" width="50" height="5" rx="1.6" fill="#A67E55" />
+        </g>
+      );
+
+    case 'wall_window_picture':
+      return (
+        <g>
+          <rect x="5" y="14" width="54" height="36" rx="1.5" fill="#A6CFE9" stroke="#22252C" strokeWidth="3.5" />
+          <line x1="18" y1="15" x2="18" y2="49" stroke="#22252C" strokeWidth="2.8" />
+          <line x1="46" y1="15" x2="46" y2="49" stroke="#22252C" strokeWidth="2.8" />
+          <line x1="6" y1="32" x2="18" y2="32" stroke="#22252C" strokeWidth="2.2" />
+          <line x1="46" y1="32" x2="58" y2="32" stroke="#22252C" strokeWidth="2.2" />
+          <path d="M24 38l10-12h4l-10 12z" fill="#FFF" opacity="0.32" />
+        </g>
+      );
+
+    case 'wall_window_bay':
+      return (
+        <g>
+          <polygon points="7,15 18,12 46,12 57,15 57,46 46,49 18,49 7,46" fill="#A6CFE9" stroke="#E5DDD0" strokeWidth="3.5" />
+          <polygon points="7,15 18,11 46,11 57,15 57,18 7,18" fill="#2B2E36" />
+          <line x1="18" y1="16" x2="18" y2="47" stroke="#E5DDD0" strokeWidth="2.8" />
+          <line x1="46" y1="16" x2="46" y2="47" stroke="#E5DDD0" strokeWidth="2.8" />
+          <polygon points="5,46 59,46 55,52 9,52" fill="#B5895D" />
+        </g>
+      );
+
     default:
       return (
         <g>

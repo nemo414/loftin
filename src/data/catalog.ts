@@ -50,6 +50,20 @@ export const COMPUTER_ITEM_IDS: readonly string[] = [
   'prop_monitor_dual_arm',
 ];
 
+export const WINDOW_ITEM_IDS: readonly string[] = [
+  STARTER_WINDOW_ID,
+  'wall_window_awning',
+  'wall_window_glass_block',
+  'wall_window_round',
+  'wall_window_casement',
+  'wall_window_lunette',
+  'wall_window_arch',
+  'wall_window_french',
+  'wall_window_garden',
+  'wall_window_picture',
+  'wall_window_bay',
+];
+
 export function isDeskItemId(itemId: string): boolean {
   return DESK_ITEM_IDS.includes(itemId);
 }
@@ -60,6 +74,10 @@ export function isChairItemId(itemId: string): boolean {
 
 export function isComputerItemId(itemId: string): boolean {
   return COMPUTER_ITEM_IDS.includes(itemId);
+}
+
+export function isWindowItemId(itemId: string): boolean {
+  return WINDOW_ITEM_IDS.includes(itemId);
 }
 
 export const CATALOG: readonly CatalogItem[] = [
@@ -852,6 +870,97 @@ export const CATALOG: readonly CatalogItem[] = [
     footprint: [4, 2],
     color: '#3A3F4B',
     modelUrl: '/models/loftin_monitor_hex.glb',
+  },
+  // Architectural Window Collection (10 Draco GLBs with live sky wall cutouts)
+  {
+    id: 'wall_window_awning',
+    name: 'Modern Black Awning Window',
+    layer: 'wall',
+    price: 160,
+    footprint: [3, 2],
+    color: '#262930',
+    modelUrl: '/models/loftin_window_awning.glb',
+  },
+  {
+    id: 'wall_window_glass_block',
+    name: 'Retro Glass Block Window',
+    layer: 'wall',
+    price: 175,
+    footprint: [3, 2],
+    color: '#C9DCE6',
+    modelUrl: '/models/loftin_window_glass_block.glb',
+  },
+  {
+    id: 'wall_window_round',
+    name: 'Circular Porthole Window',
+    layer: 'wall',
+    price: 195,
+    footprint: [2, 2],
+    color: '#9C734C',
+    modelUrl: '/models/loftin_window_round.glb',
+  },
+  {
+    id: 'wall_window_casement',
+    name: 'Slim Black Casement Window',
+    layer: 'wall',
+    price: 210,
+    footprint: [3, 3],
+    color: '#24272E',
+    modelUrl: '/models/loftin_window_casement.glb',
+  },
+  {
+    id: 'wall_window_lunette',
+    name: 'Half-Moon Lunette Window',
+    layer: 'wall',
+    price: 225,
+    footprint: [3, 2],
+    color: '#ECE5D8',
+    modelUrl: '/models/loftin_window_lunette.glb',
+  },
+  {
+    id: 'wall_window_arch',
+    name: 'Classic Arched Radius Window',
+    layer: 'wall',
+    price: 240,
+    footprint: [2, 3],
+    color: '#DCD4C6',
+    modelUrl: '/models/loftin_window_arch.glb',
+  },
+  {
+    id: 'wall_window_french',
+    name: 'Classic French Double Window',
+    layer: 'wall',
+    price: 290,
+    footprint: [3, 3],
+    color: '#D8D0C2',
+    modelUrl: '/models/loftin_window_french.glb',
+  },
+  {
+    id: 'wall_window_garden',
+    name: 'Sunlit Garden Window',
+    layer: 'wall',
+    price: 310,
+    footprint: [3, 3],
+    color: '#7A9A7E',
+    modelUrl: '/models/loftin_window_garden.glb',
+  },
+  {
+    id: 'wall_window_picture',
+    name: 'Panoramic Picture Window',
+    layer: 'wall',
+    price: 340,
+    footprint: [4, 3],
+    color: '#22252C',
+    modelUrl: '/models/loftin_window_picture.glb',
+  },
+  {
+    id: 'wall_window_bay',
+    name: 'Cozy Reading Bay Window',
+    layer: 'wall',
+    price: 360,
+    footprint: [4, 3],
+    color: '#E5DDD0',
+    modelUrl: '/models/loftin_window_bay.glb',
   },
 ] as const;
 

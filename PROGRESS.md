@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Beta-Ready Release (36 Draco GLB Assets, Pinterest Cozy Studio Pack, Retention Loop, Launch Polish, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 86/86 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,476,204` B (72 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 87/87 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,638,212` B (82 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Architectural Window Collection (`feat/architectural-window-collection`)**:
+  - Exported 10 beveled Draco level-6 `.glb` movable windows via headless Blender 5.3 spanning the `0.16m` Starter Room wall slab (`Blender Y = [+0.015, +0.175]`): `loftin_window_awning.glb` (`13,636` B), `loftin_window_casement.glb` (`14,584` B), `loftin_window_bay.glb` (`16,400` B), `loftin_window_arch.glb` (`19,940` B), `loftin_window_round.glb` (`8,392` B), `loftin_window_lunette.glb` (`16,108` B), `loftin_window_french.glb` (`15,832` B), `loftin_window_garden.glb` (`23,364` B), `loftin_window_glass_block.glb` (`20,744` B), and `loftin_window_picture.glb` (`13,008` B). Arch, Round, and Lunette include flush `#EDE4D8` plaster spandrels so zero corner gaps appear against rectangular wall cutouts. Total payload is `4,638,212` B across `82` models (`<= 8 MB` CI budget).
+  - Centralized `WINDOW_ITEM_IDS` and `isWindowItemId` in `src/data/catalog.ts`, upgraded `getWallOpeningsForRoom` and added `computeWallSegmentsWithCutouts` in `src/lib/gridUtils.ts`, switched `src/components/canvas/StarterRoom.tsx` to cut multiple custom-sized live-sky holes per wall, and generalized movable window gating in `ShopModal.tsx`, `App.tsx`, `Room.tsx`, and `useRoomStore.ts`.
+  - Added `GlbWindowModel` with live `timeOfDay` glass tinting (clear and frosted glass blocks) plus procedural fallbacks in `src/components/canvas/FurnitureItem.tsx`, 10 custom 64x64 SVG thumbnails in `src/components/hud/ItemThumbnail.tsx`, multi-window area/overlap tests in `src/lib/gridUtils.test.ts`, and updated `public/models/README.md`.
 - *2026-12-27:* Completed **Monitor Setup Collection (`feat/monitor-setup-collection`)**:
   - Exported 7 beveled Draco level-6 `.glb` monitor rigs via headless Blender 5.3 with bottom resting at `Z = 0.0m`: `loftin_monitor_single.glb` (`15,060` B), `loftin_monitor_dual.glb` (`23,704` B), `loftin_monitor_dev.glb` (`32,124` B), `loftin_monitor_hex.glb` (`41,992` B, 3x2 curved 6-monitor command wall), `loftin_monitor_stacked_laptop.glb` (`15,228` B), `loftin_monitor_tie.glb` (`49,072` B, vertical+horizontal+vertical rig), and `loftin_monitor_dual_arm.glb` (`37,208` B, articulated dual gas-spring arm with brushed silver pivot discs and angled lower touch display). Total payload is `4,476,204` B across `72` models (`<= 8 MB` CI budget).
   - Centralized `COMPUTER_ITEM_IDS` and `isComputerItemId` in `src/data/catalog.ts`, replaced duplicated monitor lists in `src/lib/deskInteraction.ts` and `src/components/canvas/Room.tsx`, and added data-driven `LIVE_MONITOR_SCREEN_OVERLAYS` plus procedural fallbacks in `src/components/canvas/FurnitureItem.tsx`.

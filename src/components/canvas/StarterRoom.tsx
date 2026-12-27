@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import {
   CELL_SIZE,
-  computeWallSegmentsWithCutout,
+  computeWallSegmentsWithCutouts,
   type WallOpening,
 } from '../../lib/gridUtils.ts';
 import type { RoomGridBounds } from '../../types/loftin.ts';
@@ -44,13 +44,13 @@ export function StarterRoom({
   );
 
   const leftSegments = useMemo(() => {
-    const leftOpening = openings.find((o) => o.wallId === 'wall_left') ?? null;
-    return computeWallSegmentsWithCutout(-2.16, maxZ, 0, 2.7, leftOpening);
+    const leftOpenings = openings.filter((o) => o.wallId === 'wall_left');
+    return computeWallSegmentsWithCutouts(-2.16, maxZ, 0, 2.7, leftOpenings);
   }, [maxZ, openings]);
 
   const backSegments = useMemo(() => {
-    const backOpening = openings.find((o) => o.wallId === 'wall_back') ?? null;
-    return computeWallSegmentsWithCutout(-2.0, maxX, 0, 2.7, backOpening);
+    const backOpenings = openings.filter((o) => o.wallId === 'wall_back');
+    return computeWallSegmentsWithCutouts(-2.0, maxX, 0, 2.7, backOpenings);
   }, [maxX, openings]);
 
   return (

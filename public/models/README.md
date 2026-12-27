@@ -18,9 +18,9 @@ Loftin supports lazy-loaded **Draco-compressed `.glb`** models with automatic fa
 Only `.glb` files for items currently placed in `placedItems` are fetched at runtime. If a file is missing, Loftin automatically renders the procedural placeholder without blocking.
 
 ## Current Draco `.glb` Models
-Total payload: `4,476,204` bytes (`72` models, `<= 8 MB` total CI budget, per-file caps enforced).
+Total payload: `4,638,212` bytes (`82` models, `<= 8 MB` total CI budget, per-file caps enforced).
 
-Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs, alongside 6 architectural desks (compact, curved executive, left/right L-shaped, rounded corner, and curved U-shaped command cockpit) and 7 monitor setups (single, dual, dev horizontal+vertical, 6-monitor command wall, stacked laptop+external, TIE-fighter triple, and articulated dual gas-spring arm).
+Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs, alongside 6 architectural desks (compact, curved executive, left/right L-shaped, rounded corner, and curved U-shaped command cockpit), 7 monitor setups (single, dual, dev horizontal+vertical, 6-monitor command wall, stacked laptop+external, TIE-fighter triple, and articulated dual gas-spring arm), and 10 movable architectural windows (awning, casement, bay, arch, round, lunette, french, garden greenhouse, glass block, and panoramic picture).
 
 | File | Bytes | Role |
 | :--- | ---: | :--- |
@@ -56,10 +56,13 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_dresser_nyc.glb` | 24,536 | NYC 4-Drawer Dresser (extracted) |
 | `loftin_desk_corner.glb` | 23,924 | Corner Rounded Desk |
 | `loftin_monitor_dual.glb` | 23,704 | Dual Studio Monitors (live screen overlays) |
+| `loftin_window_garden.glb` | 23,364 | Sunlit Garden greenhouse window |
 | `loftin_desk_exec_curve.glb` | 22,956 | Executive Curved Desk |
 | `loftin_wall_bookshelf_nyc.glb` | 22,240 | NYC Wall Book Tower (extracted) |
 | `loftin_sofa_cozy.glb` | 22,204 | Warm Lounge Sofa |
 | `loftin_wall_collage_nyc.glb` | 21,856 | NYC Note Collage (extracted) |
+| `loftin_window_glass_block.glb` | 20,744 | Retro Glass Block window (frosted live tint) |
+| `loftin_window_arch.glb` | 19,940 | Classic Arched Radius window (plaster spandrel) |
 | `loftin_wall_gallery.glb` | 19,916 | Gallery Art Grid |
 | `loftin_cactus.glb` | 19,004 | Mini Cactus |
 | `loftin_pc_tower.glb` | 18,648 | Warm RGB PC Tower |
@@ -69,13 +72,19 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_headphone_stand.glb` | 17,008 | Headphone & Pen Dock |
 | `loftin_chair_nyc.glb` | 16,640 | NYC Task Chair (extracted) |
 | `loftin_stool.glb` | 16,444 | Terracotta Stool |
+| `loftin_window_bay.glb` | 16,400 | Cozy Reading Bay window |
+| `loftin_window_lunette.glb` | 16,108 | Half-Moon Lunette window (plaster spandrel) |
+| `loftin_window_french.glb` | 15,832 | Classic French Double window |
 | `loftin_wall_slats.glb` | 15,564 | Acoustic Wood Slats |
 | `loftin_togo_chair.glb` | 15,484 | Togo Lounge Chair |
 | `loftin_monitor_stacked_laptop.glb` | 15,228 | Laptop + External Monitor (live screen overlays) |
 | `loftin_monitor_single.glb` | 15,060 | Single Studio Monitor (live screen overlay) |
+| `loftin_window_casement.glb` | 14,584 | Slim Black Casement window |
 | `loftin_podcast_mic.glb` | 13,968 | Studio Condenser Mic |
+| `loftin_window_awning.glb` | 13,636 | Modern Black Awning window |
 | `loftin_monitor_uw.glb` | 13,260 | Ultrawide Monitor frame + mechanical keyboard (live screen overlay) |
 | `loftin_desk_walnut.glb` | 13,020 | Walnut Studio Desk (extracted) |
+| `loftin_window_picture.glb` | 13,008 | Panoramic Picture window |
 | `loftin_wall_shelf.glb` | 12,776 | Floating Plant Shelf |
 | `loftin_cat_bed.glb` | 12,732 | Boucle Cat Bed |
 | `loftin_wall_pegboard.glb` | 12,720 | Wooden Pegboard |
@@ -87,6 +96,7 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_mug.glb` | 9,592 | Coffee Mug on Coaster |
 | `loftin_coffee_table.glb` | 9,084 | Modern Coffee Table |
 | `loftin_rug_round.glb` | 8,408 | Round Woven Rug |
+| `loftin_window_round.glb` | 8,392 | Circular Porthole window (plaster spandrel) |
 | `loftin_laptop.glb` | 7,512 | Study Laptop (live screen overlay) |
 | `loftin_wall_ac.glb` | 6,560 | Minimalist Wall AC |
 | `loftin_lamp_mushroom.glb` | 6,496 | Amber Mushroom Lamp (extracted) |
