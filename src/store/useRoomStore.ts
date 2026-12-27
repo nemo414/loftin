@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  MAX_FLOORS_PER_ROOM,
+  getFloorUnlockPrice,
   getMaxRoomSlots,
   isValidRoomGridSize,
   normalizeRoomGridSize,
@@ -29,6 +31,7 @@ import {
 import type {
   CameraMode,
   PlacedItem,
+  RoomFloor,
   RoomGridSize,
   RoomPetConfig,
   RoomSlot,
@@ -131,17 +134,41 @@ function resolveActiveBounds(state: Pick<RoomStore, 'rooms' | 'activeRoomSlotId'
   return getRoomGridBounds(roomId, effectiveSize);
 }
 
+export function getSlotFloors(slot: RoomSlot): RoomFloor[] {
+  if (Array.isArray(slot.floors) && slot.floors.length > 0) {
+    return slot.floors;
+  }
+  return [
+    {
+      level: 1,
+      name: 'Lantai 1',
+      floorFinishId: slot.floorFinishId,
+      wallFinishId: slot.wallFinishId,
+      placedItems: slot.placedItems,
+    },
+  ];
+}
+
 function updateActiveSlotItems(
   state: RoomStore,
   targetRoom: RoomThemeId,
   nextItems: PlacedItem[],
 ): Pick<RoomStore, 'rooms' | 'placedItemsByRoom'> {
   const now = Date.now();
-  const nextRooms = state.rooms.map((slot) =>
-    slot.id === state.activeRoomSlotId
-      ? { ...slot, placedItems: nextItems, updatedAt: now }
-      : slot,
-  );
+  const nextRooms = state.rooms.map((slot) => {
+    if (slot.id !== state.activeRoomSlotId) return slot;
+    const activeLevel = slot.activeFloorLevel ?? 1;
+    const floors = getSlotFloors(slot).map((f) =>
+      f.level === activeLevel ? { ...f, placedItems: nextItems } : f,
+    );
+    return {
+      ...slot,
+      placedItems: nextItems,
+      floors,
+      activeFloorLevel: activeLevel,
+      updatedAt: now,
+    };
+  });
   return {
     rooms: nextRooms,
     placedItemsByRoom: {
@@ -503,16 +530,26 @@ export const useRoomStore = create<RoomStore>()(
         const state = get();
         const nextRooms = state.rooms.map((slot) => {
           if (slot.id !== state.activeRoomSlotId) return slot;
+          const nextFloor =
+            patch.floorFinishId && isFloorFinishId(patch.floorFinishId)
+              ? patch.floorFinishId
+              : slot.floorFinishId;
+          const nextWall =
+            patch.wallFinishId && isWallFinishId(patch.wallFinishId)
+              ? patch.wallFinishId
+              : slot.wallFinishId;
+          const activeLevel = slot.activeFloorLevel ?? 1;
+          const floors = getSlotFloors(slot).map((f) =>
+            f.level === activeLevel
+              ? { ...f, floorFinishId: nextFloor, wallFinishId: nextWall }
+              : f,
+          );
           return {
             ...slot,
-            floorFinishId:
-              patch.floorFinishId && isFloorFinishId(patch.floorFinishId)
-                ? patch.floorFinishId
-                : slot.floorFinishId,
-            wallFinishId:
-              patch.wallFinishId && isWallFinishId(patch.wallFinishId)
-                ? patch.wallFinishId
-                : slot.wallFinishId,
+            floorFinishId: nextFloor,
+            wallFinishId: nextWall,
+            floors,
+            activeFloorLevel: activeLevel,
             updatedAt: Date.now(),
           };
         });
@@ -523,6 +560,87 @@ export const useRoomStore = create<RoomStore>()(
         if (patch.wallFinishId) {
           useUserStore.getState().setActiveWallId(patch.wallFinishId);
         }
+      },
+
+      addFloorToActiveRoom() {
+        const state = get();
+        const activeSlot = selectActiveRoomSlot(state);
+        const currentFloors = getSlotFloors(activeSlot);
+        if (currentFloors.length >= MAX_FLOORS_PER_ROOM) return false;
+
+        const nextLevel = currentFloors.length + 1;
+        const price = getFloorUnlockPrice(nextLevel);
+        const userState = useUserStore.getState();
+        const isAdmin = selectIsAdmin(useAuthStore.getState());
+        if (!isAdmin && userState.coins < price) return false;
+
+        if (!isAdmin && price > 0) {
+          useUserStore.setState({ coins: userState.coins - price });
+        }
+
+        const newFloor: RoomFloor = {
+          level: nextLevel,
+          name: `Lantai ${nextLevel}`,
+          floorFinishId: activeSlot.floorFinishId,
+          wallFinishId: activeSlot.wallFinishId,
+          placedItems: [],
+        };
+        const nextFloors = [...currentFloors, newFloor];
+        const nextRooms = state.rooms.map((slot) =>
+          slot.id === activeSlot.id
+            ? {
+                ...slot,
+                floors: nextFloors,
+                activeFloorLevel: nextLevel,
+                placedItems: newFloor.placedItems,
+                floorFinishId: newFloor.floorFinishId,
+                wallFinishId: newFloor.wallFinishId,
+                updatedAt: Date.now(),
+              }
+            : slot,
+        );
+        set({
+          rooms: nextRooms,
+          placedItemsByRoom: {
+            ...state.placedItemsByRoom,
+            starter_room: newFloor.placedItems,
+          },
+        });
+        return true;
+      },
+
+      switchActiveFloor(level: number) {
+        const state = get();
+        const activeSlot = selectActiveRoomSlot(state);
+        const currentFloors = getSlotFloors(activeSlot);
+        const target = currentFloors.find((f) => f.level === level);
+        if (!target) return false;
+
+        const nextRooms = state.rooms.map((slot) =>
+          slot.id === activeSlot.id
+            ? {
+                ...slot,
+                floors: currentFloors,
+                activeFloorLevel: target.level,
+                placedItems: target.placedItems,
+                floorFinishId: target.floorFinishId,
+                wallFinishId: target.wallFinishId,
+                updatedAt: Date.now(),
+              }
+            : slot,
+        );
+        set({
+          rooms: nextRooms,
+          placedItemsByRoom: {
+            ...state.placedItemsByRoom,
+            starter_room: target.placedItems,
+          },
+        });
+        useUserStore.setState({
+          activeFloorId: target.floorFinishId,
+          activeWallId: target.wallFinishId,
+        });
+        return true;
       },
 
       setActiveRoomPetConfig(patch: Partial<RoomPetConfig>) {

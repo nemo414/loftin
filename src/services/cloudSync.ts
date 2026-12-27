@@ -323,6 +323,7 @@ export async function pushProfileToCloud(userId: string): Promise<boolean> {
         maxUnlockedGridSize: u.maxUnlockedGridSize,
         extraRoomSlots: u.extraRoomSlots,
         ownedPetCoats: u.ownedPetCoats,
+        itemQuantities: u.itemQuantities,
         roomSlots: useRoomStore.getState().rooms,
       },
       updated_at: new Date().toISOString(),
