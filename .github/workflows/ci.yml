@@ -31,9 +31,21 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
-      - name: Enforce 3D asset size budget (<= 5 MB total)
+      - name: Enforce 3D asset size budget (per-file caps and <= 8 MB total)
         shell: bash
         run: |
-          TOTAL_BYTES=$(find public/models -name '*.glb' -exec cat {} + | wc -c)
+          TOTAL_BYTES=0
+          for f in public/models/*.glb; do
+            SIZE=$(wc -c < "$f")
+            NAME=$(basename "$f")
+            TOTAL_BYTES=$((TOTAL_BYTES + SIZE))
+            case "$NAME" in
+              loftin_room_*|loftin_studio*) MAX=2306867 ;; # 2.2 MiB
+              loftin_char*) MAX=1258291 ;;                 # 1.2 MiB
+              *) MAX=256000 ;;                             # 250 KB
+            esac
+            echo "$NAME: ${SIZE} bytes (cap ${MAX})"
+            test "$SIZE" -le "$MAX"
+          done
           echo "Total GLB payload: ${TOTAL_BYTES} bytes"
-          test "$TOTAL_BYTES" -le 5242880
+          test "$TOTAL_BYTES" -le 8388608

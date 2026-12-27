@@ -498,6 +498,210 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
+    case 'floor_rug_round':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="22" fill="#3A383A" />
+          <circle cx="32" cy="34" r="17" fill="#D9CEBE" />
+          <circle cx="32" cy="34" r="10.5" fill="#C97553" />
+          <circle cx="32" cy="34" r="6" fill="#EDE4D6" />
+        </g>
+      );
+
+    case 'furn_sofa_cozy':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="25" ry="4" fill="#000" opacity="0.14" />
+          <rect x="8" y="21" width="48" height="17" rx="5" fill="#6B4D3B" />
+          <rect x="11" y="31" width="20" height="12" rx="4" fill="#8E6852" />
+          <rect x="33" y="31" width="20" height="12" rx="4" fill="#8E6852" />
+          <rect x="6" y="27" width="7" height="18" rx="3" fill="#7C5A46" />
+          <rect x="51" y="27" width="7" height="18" rx="3" fill="#7C5A46" />
+          <rect x="36" y="31" width="11" height="14" rx="2.5" fill="#E6DCCC" />
+          <rect x="15" y="25" width="9" height="8" rx="2.5" transform="rotate(-10 19 29)" fill="#7A9A7E" />
+          <line x1="12" y1="45" x2="12" y2="50" stroke="#2C2E36" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="52" y1="45" x2="52" y2="50" stroke="#2C2E36" strokeWidth="2.8" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'furn_togo_chair':
+      return (
+        <g>
+          <ellipse cx="32" cy="51" rx="22" ry="4.5" fill="#000" opacity="0.14" />
+          <rect x="12" y="16" width="40" height="20" rx="8" fill="#837B75" />
+          <rect x="10" y="28" width="44" height="10" rx="5" fill="#9A928C" />
+          <rect x="9" y="36" width="46" height="13" rx="6" fill="#8E8680" />
+          <ellipse cx="24" cy="30" rx="6.5" ry="4.2" fill="#EFE8DC" />
+          <ellipse cx="39" cy="31" rx="6" ry="3.8" fill="#E5DDD0" />
+        </g>
+      );
+
+    case 'furn_drawer_nightstand':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="18" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="15" y="47" width="34" height="4" rx="1" fill="#C8BEB0" />
+          <rect x="13" y="15" width="38" height="33" rx="4" fill="#ECE6DC" />
+          <rect x="12" y="13" width="40" height="4" rx="1.5" fill="#C8A075" />
+          <rect x="17" y="20" width="30" height="11" rx="2" fill="#F5F0E8" stroke="#D8D0C4" strokeWidth="1" />
+          <rect x="17" y="34" width="30" height="11" rx="2" fill="#F5F0E8" stroke="#D8D0C4" strokeWidth="1" />
+          <circle cx="32" cy="25.5" r="2.2" fill="#2A2827" />
+          <circle cx="32" cy="39.5" r="2.2" fill="#2A2827" />
+        </g>
+      );
+
+    case 'furn_coffee_table':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="24" ry="4" fill="#000" opacity="0.16" />
+          <rect x="14" y="41" width="36" height="7" rx="2" fill="#232220" />
+          <rect x="12" y="39.5" width="40" height="2.8" rx="1" fill="#FFD18A" opacity="0.9" />
+          <rect x="8" y="25" width="48" height="15" rx="4" fill="#3A3836" />
+          <rect x="14" y="21" width="16" height="4" rx="1" fill="#C49A70" />
+          <rect x="35" y="20" width="14" height="5" rx="1.5" fill="#D96B43" />
+          <rect x="37" y="16" width="11" height="4" rx="1.2" fill="#F0E9DC" />
+        </g>
+      );
+
+    case 'furn_vinyl_stand':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="18" ry="3.5" fill="#000" opacity="0.14" />
+          <line x1="18" y1="41" x2="16" y2="52" stroke="#8B613B" strokeWidth="3" strokeLinecap="round" />
+          <line x1="46" y1="41" x2="48" y2="52" stroke="#8B613B" strokeWidth="3" strokeLinecap="round" />
+          <rect x="14" y="24" width="36" height="18" rx="2.5" fill="#B58456" />
+          <rect x="18" y="27" width="4" height="13" rx="0.8" fill="#7A9A7E" />
+          <rect x="23" y="27" width="4" height="13" rx="0.8" fill="#D96B43" />
+          <rect x="28" y="27" width="4" height="13" rx="0.8" fill="#E8DEC8" />
+          <rect x="33" y="27" width="4" height="13" rx="0.8" fill="#526582" />
+          <rect x="16" y="17" width="32" height="7" rx="2" fill="#8B613B" />
+          <ellipse cx="29" cy="17" rx="10" ry="3.5" fill="#1D1E22" />
+          <ellipse cx="29" cy="17" rx="3.4" ry="1.2" fill="#D96B43" />
+          <line x1="43" y1="15" x2="35" y2="17" stroke="#C5CBD4" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'prop_studio_speaker':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="16" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="17" y="11" width="30" height="40" rx="5" fill="#313540" />
+          <circle cx="32" cy="21" r="4.5" fill="#1B1D23" />
+          <circle cx="32" cy="21" r="2.2" fill="#C4CAD4" />
+          <circle cx="32" cy="37" r="9.5" fill="#1B1D23" stroke="#E69B52" strokeWidth="2.4" />
+          <circle cx="32" cy="37" r="3" fill="#3A3E4A" />
+        </g>
+      );
+
+    case 'prop_podcast_mic':
+      return (
+        <g>
+          <ellipse cx="32" cy="51" rx="14" ry="4" fill="#000" opacity="0.14" />
+          <ellipse cx="32" cy="49" rx="11" ry="3.2" fill="#2B2E36" />
+          <rect x="30" y="37" width="4" height="12" fill="#BFC5CF" />
+          <path d="M22 25v7a10 10 0 0 0 20 0v-7" fill="none" stroke="#2B2E36" strokeWidth="2.8" />
+          <rect x="26" y="11" width="12" height="24" rx="6" fill="#BFC5CF" />
+          <rect x="26" y="21" width="12" height="14" rx="5" fill="#2B2E36" />
+          <rect x="26" y="27" width="12" height="2.4" rx="1" fill="#E69B52" />
+        </g>
+      );
+
+    case 'prop_pc_tower':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="16" ry="3.5" fill="#000" opacity="0.16" />
+          <rect x="17" y="10" width="30" height="41" rx="4" fill="#252830" />
+          <rect x="20" y="14" width="14" height="33" rx="2" fill="#15171D" />
+          <circle cx="41" cy="20" r="4.2" fill="none" stroke="#D96B43" strokeWidth="2" />
+          <circle cx="41" cy="31" r="4.2" fill="none" stroke="#D96B43" strokeWidth="2" />
+          <circle cx="41" cy="42" r="4.2" fill="none" stroke="#D96B43" strokeWidth="2" />
+        </g>
+      );
+
+    case 'prop_headphone_stand':
+      return (
+        <g>
+          <ellipse cx="32" cy="51" rx="18" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="12" y="45" width="40" height="5" rx="2" fill="#C69D72" />
+          <rect x="23" y="16" width="4" height="30" fill="#B0845A" />
+          <path d="M16 32v-8a9 9 0 0 1 18 0v8" fill="none" stroke="#EDE6D8" strokeWidth="3.5" />
+          <rect x="13" y="29" width="6" height="10" rx="2.5" fill="#6A5648" />
+          <rect x="31" y="29" width="6" height="10" rx="2.5" fill="#6A5648" />
+          <rect x="40" y="33" width="10" height="12" rx="2" fill="#E5D9C8" />
+          <line x1="43" y1="22" x2="43" y2="33" stroke="#D96B43" strokeWidth="2.4" strokeLinecap="round" />
+          <line x1="47" y1="24" x2="47" y2="33" stroke="#7A9A7E" strokeWidth="2.4" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'wall_pegboard':
+      return (
+        <g>
+          <rect x="11" y="12" width="42" height="40" rx="4" fill="#C89A6C" />
+          <rect x="15" y="19" width="17" height="4" rx="1" fill="#A67A4D" />
+          <circle cx="20" cy="16" r="3.5" fill="#68916B" />
+          <rect x="25" y="14" width="5" height="5" rx="1" fill="#F2ECE2" />
+          <path d="M37 36v-6a6 6 0 0 1 12 0v6" fill="none" stroke="#2C303A" strokeWidth="2.8" />
+          <rect x="38" y="18" width="10" height="6" rx="2.5" fill="#F2ECE2" />
+          <rect x="16" y="35" width="14" height="10" rx="2" fill="#F2ECE2" />
+        </g>
+      );
+
+    case 'wall_slat_panel':
+      return (
+        <g>
+          <rect x="10" y="10" width="44" height="44" rx="3" fill="#232428" />
+          <line x1="10" y1="12" x2="10" y2="52" stroke="#FFD18A" strokeWidth="2.2" />
+          <line x1="54" y1="12" x2="54" y2="52" stroke="#FFD18A" strokeWidth="2.2" />
+          {[14, 21, 28, 35, 42, 48].map((x) => (
+            <rect key={x} x={x} y="12" width="4" height="40" rx="1" fill="#A9784E" />
+          ))}
+        </g>
+      );
+
+    case 'wall_ac_unit':
+      return (
+        <g>
+          <rect x="8" y="21" width="48" height="20" rx="6" fill="#F2EFEA" />
+          <rect x="12" y="35" width="40" height="4" rx="1.5" fill="#2C3038" />
+          <line x1="14" y1="38" x2="50" y2="38" stroke="#E0DAD0" strokeWidth="2" />
+          <circle cx="48" cy="27" r="2" fill="#68B87B" />
+        </g>
+      );
+
+    case 'wall_floating_shelf':
+      return (
+        <g>
+          <rect x="9" y="37" width="46" height="5" rx="1.8" fill="#C69D72" />
+          <rect x="14" y="21" width="4.5" height="16" rx="1" fill="#D96B43" />
+          <rect x="19.5" y="23" width="4" height="14" rx="1" fill="#526582" />
+          <rect x="24.5" y="24" width="4" height="13" rx="1" fill="#E8DFCF" />
+          <path d="M40 28h10l-1.5 9h-7z" fill="#F0E9DE" />
+          <circle cx="45" cy="23" r="5.5" fill="#5F8B63" />
+          <circle cx="50" cy="31" r="2.8" fill="#5F8B63" />
+        </g>
+      );
+
+    case 'wall_gallery_art':
+      return (
+        <g>
+          <rect x="11" y="11" width="20" height="19" rx="2" fill="#B5875A" />
+          <rect x="13" y="13" width="16" height="15" rx="1" fill="#D96B43" />
+          <circle cx="21" cy="20.5" r="4.5" fill="#E5C199" />
+
+          <rect x="34" y="13" width="19" height="17" rx="2" fill="#B5875A" />
+          <rect x="36" y="15" width="15" height="13" rx="1" fill="#7A9A7E" />
+          <circle cx="43.5" cy="21.5" r="4" fill="#F5EFE4" />
+
+          <rect x="12" y="33" width="18" height="20" rx="2" fill="#B5875A" />
+          <rect x="14" y="35" width="14" height="16" rx="1" fill="#3C495E" />
+          <circle cx="21" cy="43" r="4" fill="#E5C199" />
+
+          <rect x="33" y="33" width="20" height="18" rx="2" fill="#B5875A" />
+          <rect x="35" y="35" width="16" height="14" rx="1" fill="#E5C199" />
+          <circle cx="43" cy="42" r="4.5" fill="#D96B43" />
+        </g>
+      );
+
     case 'style_pixel':
       return (
         <g shapeRendering="crispEdges">
