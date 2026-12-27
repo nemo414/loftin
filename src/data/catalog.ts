@@ -6,6 +6,8 @@ export const STARTER_DESK_ID = 'furn_desk_wood';
 export const STARTER_CHAIR_ID = 'furn_chair_wood';
 export const STARTER_NOTEBOOK_ID = 'prop_notebook';
 export const STARTER_WINDOW_ID = 'wall_window_wood';
+export const DEFAULT_FLOOR_ID = 'floor_oak_default';
+export const DEFAULT_WALL_ID = 'wall_plaster_default';
 export const LAPTOP_ITEM_ID = 'prop_laptop';
 export const DESK_CLOCK_ITEM_ID = 'prop_clock_led';
 export const DEFAULT_OWNED_ITEM_IDS: readonly string[] = [
@@ -13,6 +15,8 @@ export const DEFAULT_OWNED_ITEM_IDS: readonly string[] = [
   STARTER_CHAIR_ID,
   STARTER_NOTEBOOK_ID,
   STARTER_WINDOW_ID,
+  DEFAULT_FLOOR_ID,
+  DEFAULT_WALL_ID,
 ];
 
 export const DESK_ITEM_IDS: readonly string[] = [
@@ -1102,7 +1106,233 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
     price: 160,
     color: '#7A9A7E',
   },
+  // Floor Finishes (Wood, Parquet & Marble)
+  {
+    id: DEFAULT_FLOOR_ID,
+    name: 'Warm Oak Planks',
+    category: 'floor_finish',
+    description: 'Classic warm honey oak plank flooring',
+    price: 0,
+    color: '#D4B28C',
+  },
+  {
+    id: 'floor_herringbone_walnut',
+    name: 'Walnut Herringbone',
+    category: 'floor_finish',
+    description: 'Rich warm walnut chevron herringbone parquet',
+    price: 95,
+    color: '#7A4C2C',
+  },
+  {
+    id: 'floor_herringbone_ash',
+    name: 'Charcoal Herringbone',
+    category: 'floor_finish',
+    description: 'Smoked ash grey modern herringbone wood',
+    price: 110,
+    color: '#5B5956',
+  },
+  {
+    id: 'floor_planks_espresso',
+    name: 'Espresso Hardwood',
+    category: 'floor_finish',
+    description: 'Deep roasted dark espresso timber planks',
+    price: 105,
+    color: '#422C1D',
+  },
+  {
+    id: 'floor_versailles_oak',
+    name: 'Royal Oak Versailles',
+    category: 'floor_finish',
+    description: 'Framed diagonal lattice oak parquet panels',
+    price: 145,
+    color: '#8D5F39',
+  },
+  {
+    id: 'floor_versailles_dark',
+    name: 'Dark Walnut Versailles',
+    category: 'floor_finish',
+    description: 'Manor-style dark walnut woven parquet panels',
+    price: 155,
+    color: '#3B2518',
+  },
+  {
+    id: 'floor_basketweave_oak',
+    name: 'Basketweave Parquet',
+    category: 'floor_finish',
+    description: 'Alternating horizontal and vertical oak tile blocks',
+    price: 125,
+    color: '#9C683D',
+  },
+  {
+    id: 'floor_checker_wood',
+    name: 'Checkerboard Parquet',
+    category: 'floor_finish',
+    description: 'Contrasting blonde maple and walnut wood squares',
+    price: 130,
+    color: '#C7A97C',
+  },
+  {
+    id: 'floor_star_inlay',
+    name: 'Heritage Star Inlay',
+    category: 'floor_finish',
+    description: 'Artisanal diamond marquetry with dark star motifs',
+    price: 165,
+    color: '#94744B',
+  },
+  {
+    id: 'floor_rustic_barn',
+    name: 'Weathered Barnwood',
+    category: 'floor_finish',
+    description: 'Aged vertical timber planks with rustic grain',
+    price: 90,
+    color: '#8C7A6B',
+  },
+  {
+    id: 'floor_marble_calacatta',
+    name: 'Calacatta Gold Marble',
+    category: 'floor_finish',
+    description: 'Polished ivory marble with warm gold veining',
+    price: 190,
+    color: '#EFEAE0',
+  },
+  {
+    id: 'floor_marble_nero',
+    name: 'Nero Marquina Marble',
+    category: 'floor_finish',
+    description: 'Glossy obsidian black marble with crisp white veins',
+    price: 200,
+    color: '#1A1C1E',
+  },
+  {
+    id: 'floor_marble_emerald',
+    name: 'Emerald Verde Marble',
+    category: 'floor_finish',
+    description: 'Deep forest green marble with mineral veining',
+    price: 210,
+    color: '#25423A',
+  },
+  {
+    id: 'floor_travertine_beige',
+    name: 'Sand Travertine Stone',
+    category: 'floor_finish',
+    description: 'Warm layered sandy limestone architectural tiles',
+    price: 160,
+    color: '#C6B7A4',
+  },
+  // Wall Finishes (Architectural & Marble)
+  {
+    id: DEFAULT_WALL_ID,
+    name: 'Warm Cream Plaster',
+    category: 'wall_finish',
+    description: 'Clean warm matte studio plaster walls',
+    price: 0,
+    color: '#EDE4D8',
+  },
+  {
+    id: 'wall_brick_red',
+    name: 'Classic Red Brick',
+    category: 'wall_finish',
+    description: 'Exposed terracotta masonry brick with mortar',
+    price: 95,
+    color: '#9E4B37',
+  },
+  {
+    id: 'wall_stone_stacked',
+    name: 'Stacked Cobble Stone',
+    category: 'wall_finish',
+    description: 'Textured rustic grey-warm stacked masonry stones',
+    price: 120,
+    color: '#7E7B74',
+  },
+  {
+    id: 'wall_concrete_raw',
+    name: 'Architectural Concrete',
+    category: 'wall_finish',
+    description: 'Poured industrial concrete slabs with form ties',
+    price: 105,
+    color: '#A5A7A9',
+  },
+  {
+    id: 'wall_timber_horizontal',
+    name: 'Warm Cedar Timber',
+    category: 'wall_finish',
+    description: 'Cozy horizontal cedar wood plank paneling',
+    price: 115,
+    color: '#B87B43',
+  },
+  {
+    id: 'wall_cladding_slat',
+    name: 'Acoustic Wood Slats',
+    category: 'wall_finish',
+    description: 'Modern vertical oak slats over dark acoustic felt',
+    price: 145,
+    color: '#A97848',
+  },
+  {
+    id: 'wall_green_botanical',
+    name: 'Living Green Wall',
+    category: 'wall_finish',
+    description: 'Lush biophilic moss and fern vertical garden',
+    price: 175,
+    color: '#3D623C',
+  },
+  {
+    id: 'wall_glass_curtain',
+    name: 'Steel Curtain Glass',
+    category: 'wall_finish',
+    description: 'Industrial dark steel mullion architectural glass',
+    price: 185,
+    color: '#466A7A',
+  },
+  {
+    id: 'wall_marble_carrara',
+    name: 'Carrara White Marble',
+    category: 'wall_finish',
+    description: 'Crisp white architectural marble with soft grey veins',
+    price: 180,
+    color: '#ECECEB',
+  },
+  {
+    id: 'wall_marble_nero',
+    name: 'Nero Black Marble',
+    category: 'wall_finish',
+    description: 'Sleek black marble wall with fine white and gold veins',
+    price: 195,
+    color: '#191B1E',
+  },
+  {
+    id: 'wall_marble_emerald',
+    name: 'Emerald Marble Wall',
+    category: 'wall_finish',
+    description: 'Luxury deep green veined marble accent wall',
+    price: 205,
+    color: '#24453B',
+  },
+  {
+    id: 'wall_marble_rose',
+    name: 'Rose Onyx Marble',
+    category: 'wall_finish',
+    description: 'Warm blush rose-veined onyx stone paneling',
+    price: 190,
+    color: '#DFB7A5',
+  },
 ] as const;
+
+export const FLOOR_FINISH_IDS: readonly string[] = COSMETIC_CATALOG.filter(
+  (item) => item.category === 'floor_finish',
+).map((item) => item.id);
+
+export const WALL_FINISH_IDS: readonly string[] = COSMETIC_CATALOG.filter(
+  (item) => item.category === 'wall_finish',
+).map((item) => item.id);
+
+export function isFloorFinishId(itemId: string): boolean {
+  return FLOOR_FINISH_IDS.includes(itemId);
+}
+
+export function isWallFinishId(itemId: string): boolean {
+  return WALL_FINISH_IDS.includes(itemId);
+}
 
 export const COSMETIC_BY_ID: Record<string, CosmeticItem> = Object.fromEntries(
   COSMETIC_CATALOG.map((item) => [item.id, item]),

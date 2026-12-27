@@ -21,7 +21,12 @@ export type RoomThemeId = 'starter_room' | 'walnut_studio' | 'nyc_apartment' | '
 export type CharacterId = 'anime_girl' | 'nyc_guy';
 export type UserRole = 'admin' | 'user';
 export type WeatherType = 'rain' | 'snow' | 'petals';
-export type CosmeticCategory = 'weather' | 'pet' | 'render_style';
+export type CosmeticCategory =
+  | 'weather'
+  | 'pet'
+  | 'render_style'
+  | 'floor_finish'
+  | 'wall_finish';
 export type StudyArcId = 'exam' | 'builder' | 'reader' | 'custom';
 export type RoomLevel = 1 | 2 | 3 | 4 | 5;
 export type StarterRoomTier = 0 | 1 | 2;
@@ -203,6 +208,8 @@ export interface UserStore {
   renderStyle: RenderStyle;
   activeWeather: WeatherType | null;
   activePetId: string | null;
+  activeFloorId: string;
+  activeWallId: string;
   roomPreset: RoomPreset;
   activeRoomId: RoomThemeId;
   activeCharacterId: CharacterId;
@@ -221,6 +228,8 @@ export interface UserStore {
   setRenderStyle(style: RenderStyle): void;
   setActiveWeather(weather: WeatherType | null): void;
   setActivePetId(petId: string | null): void;
+  setActiveFloorId(floorId: string): void;
+  setActiveWallId(wallId: string): void;
   setRoomPreset(preset: RoomPreset): void;
   setActiveRoomId(roomId: RoomThemeId): void;
   unlockRoom(roomId: RoomThemeId, roomLevel: RoomLevel): boolean;
