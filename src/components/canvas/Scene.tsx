@@ -555,11 +555,9 @@ export function Scene({
   }, [effectiveRoomId, placedItemsByRoom, roomTheme.petPosition]);
 
   const effectiveCharacterTransform = useMemo(() => {
-    if (effectiveRoomId === 'starter_room') {
-      const roomItems = placedItemsByRoom[effectiveRoomId] ?? [];
-      const dynamicChair = getDynamicChairTransform(roomItems);
-      if (dynamicChair) return dynamicChair;
-    }
+    const roomItems = placedItemsByRoom[effectiveRoomId] ?? [];
+    const dynamicChair = getDynamicChairTransform(roomItems);
+    if (dynamicChair) return dynamicChair;
     return {
       position: roomTheme.characterPosition,
       rotationY: roomTheme.characterRotationY,
