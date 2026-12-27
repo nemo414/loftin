@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Loftin Polish Master Blueprint Complete (Fase 0-4: Single Modular Engine, 134 3D WebP Thumbnails, My Rooms + 50x50 Engine + Monetization, Dual-Tone UI + <600px Split-Screen, Rigged 7-Clip Ren + Mochi + PBR Surfaces)
-- **Last Verified Build:** 2026-12-27 | `npm run typecheck` (0 errors), `npx vitest run` (22/22 files, 98/98 tests passed), `npm run check:thumbs` (134/134 WebP valid <= 20 KB), `npm run build` (clean), Playwright E2E (7/7 tests passed on 1280x800, 390x844, 540x900), GLB total under 8 MiB CI budget.
+- **Active Phase:** Post-Blueprint Feature Drop (Multi-Floor Rooms up to 5 Floors, Interior Partition Walls, Repeatable Shop Purchases)
+- **Last Verified Build:** 2026-12-27 | `npm run typecheck` (0 errors), `npx vitest run` (22/22 files, 100/100 tests passed), `npm run check:thumbs` (137/137 WebP valid <= 20 KB), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
 

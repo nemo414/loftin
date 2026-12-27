@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Layers,
   ListTodo,
   PencilRuler,
   RotateCcw,
@@ -51,12 +52,16 @@ import {
 } from './services/cloudSync.ts';
 import { sendStudyNotification } from './services/notifications.ts';
 import { useAuthStore } from './store/useAuthStore.ts';
-import { useRoomStore } from './store/useRoomStore.ts';
+import {
+  getSlotFloors,
+  selectActiveRoomSlot,
+  useRoomStore,
+} from './store/useRoomStore.ts';
 import {
   selectIsLockingIn,
   useSessionStore,
 } from './store/useSessionStore.ts';
-import { useUserStore } from './store/useUserStore.ts';
+import { getOwnedItemQuantity, useUserStore } from './store/useUserStore.ts';
 import type {
   CharacterState,
   PlacedItem,
@@ -77,11 +82,16 @@ export function App() {
   const currentUser = useAuthStore((s) => s.currentUser);
   const atmosphereLock = useUserStore((s) => s.atmosphereLock);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
+  const itemQuantities = useUserStore((s) => s.itemQuantities);
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const active = useSessionStore((s) => s.active);
   const isLockingIn = useSessionStore(selectIsLockingIn);
 
   const isEditMode = useRoomStore((s) => s.isEditMode);
+  const activeRoomSlot = useRoomStore(selectActiveRoomSlot);
+  const activeFloors = getSlotFloors(activeRoomSlot);
+  const activeFloorLevel = activeRoomSlot.activeFloorLevel ?? 1;
+  const switchActiveFloor = useRoomStore((s) => s.switchActiveFloor);
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
   const placedItems = placedItemsByRoom[activeRoomId] ?? [];
   const setEditMode = useRoomStore((s) => s.setEditMode);
@@ -580,13 +590,14 @@ export function App() {
       ? 'Sit_Focus'
       : 'Sit_Break';
 
-  const unplacedOwnedItems = CATALOG.filter(
-    (item) =>
-      item.id !== ERGONOMIC_CHAIR_ID &&
-      (!isWindowItemId(item.id) || activeRoomId === 'starter_room') &&
-      ownedItemIds.includes(item.id) &&
-      !placedItems.some((placed) => placed.itemId === item.id),
-  );
+  const unplacedOwnedItems = CATALOG.filter((item) => {
+    if (item.id === ERGONOMIC_CHAIR_ID) return false;
+    if (isWindowItemId(item.id) && activeRoomId !== 'starter_room') return false;
+    const ownedQty = getOwnedItemQuantity(ownedItemIds, itemQuantities, item.id);
+    if (ownedQty <= 0) return false;
+    const placedCount = placedItems.filter((placed) => placed.itemId === item.id).length;
+    return ownedQty - placedCount > 0;
+  });
   const DOCK_PAGE_SIZE = 5;
   const totalDockPages = Math.max(1, Math.ceil(unplacedOwnedItems.length / DOCK_PAGE_SIZE));
   const safeDockPage = Math.min(dockPage, totalDockPages - 1);
@@ -857,25 +868,42 @@ export function App() {
                     </button>
                   )}
 
-                  {visibleDockItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleStartPlaceItem(item.id)}
-                      aria-label={`Place ${item.name}`}
-                      className="group relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#DFD8CA] bg-[#EFEAE0] transition-all duration-150 hover:-translate-y-1 hover:border-[#B86B4B]"
-                    >
-                      <ItemThumbnail
-                        itemId={item.id}
-                        accentColor={item.color}
-                        size="md"
-                        variant="bare"
-                      />
-                      <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2B2723] px-2.5 py-1 text-[10px] font-semibold text-[#F7F4EE] opacity-0 shadow-lg transition-opacity group-hover:opacity-100 min-[600px]:inline">
-                        {item.name} · {item.footprint[0]}×{item.footprint[1]}
-                      </span>
-                    </button>
-                  ))}
+                  {visibleDockItems.map((item) => {
+                    const ownedQty = getOwnedItemQuantity(
+                      ownedItemIds,
+                      itemQuantities,
+                      item.id,
+                    );
+                    const placedCount = placedItems.filter(
+                      (placed) => placed.itemId === item.id,
+                    ).length;
+                    const availableCount = Math.max(1, ownedQty - placedCount);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleStartPlaceItem(item.id)}
+                        aria-label={`Place ${item.name}`}
+                        className="group relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#DFD8CA] bg-[#EFEAE0] transition-all duration-150 hover:-translate-y-1 hover:border-[#B86B4B]"
+                      >
+                        <ItemThumbnail
+                          itemId={item.id}
+                          accentColor={item.color}
+                          size="md"
+                          variant="bare"
+                        />
+                        {availableCount > 1 && (
+                          <span className="pointer-events-none absolute -top-1.5 -right-1.5 rounded-full bg-[#2B2723] px-1.5 py-0.5 text-[9px] font-bold text-[#F7F4EE] shadow-sm">
+                            x{availableCount}
+                          </span>
+                        )}
+                        <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2B2723] px-2.5 py-1 text-[10px] font-semibold text-[#F7F4EE] opacity-0 shadow-lg transition-opacity group-hover:opacity-100 min-[600px]:inline">
+                          {item.name} · {item.footprint[0]}×{item.footprint[1]}
+                          {availableCount > 1 ? ` (x${availableCount})` : ''}
+                        </span>
+                      </button>
+                    );
+                  })}
 
                   {totalDockPages > 1 && (
                     <button
@@ -1016,6 +1044,49 @@ export function App() {
             </>
           )}
         </nav>
+      )}
+
+      {/* Floating Multi-Floor Switcher Pill (shown when active room has 2+ floors) */}
+      {activeFloors.length > 1 && (
+        <aside
+          aria-label="Floor switcher"
+          className={`pointer-events-auto fixed left-3 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-2xl p-1.5 shadow-lg ${glassClass}`}
+        >
+          <span
+            className={`flex h-6 w-6 items-center justify-center ${mutedTextClass}`}
+            title="Switch floor"
+          >
+            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          {[...activeFloors]
+            .sort((a, b) => b.level - a.level)
+            .map((floor) => {
+              const isCurrent = floor.level === activeFloorLevel;
+              return (
+                <button
+                  key={floor.level}
+                  type="button"
+                  onClick={() => {
+                    if (isCurrent) return;
+                    if (switchActiveFloor(floor.level)) {
+                      setSelectedInstanceId(null);
+                      setIsMovingSelected(false);
+                      showToast(`Switched to ${floor.name}`);
+                    }
+                  }}
+                  aria-pressed={isCurrent}
+                  title={floor.name}
+                  className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-xl text-[11px] font-bold transition-colors ${
+                    isCurrent
+                      ? 'bg-[#4E6E5D] text-[#F7F4EE] shadow-sm'
+                      : `${mutedTextClass} ${hoverItemClass}`
+                  }`}
+                >
+                  L{floor.level}
+                </button>
+              );
+            })}
+        </aside>
       )}
 
       {/* Subtle Toast Notification */}

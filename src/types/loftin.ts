@@ -44,6 +44,14 @@ export interface RoomPetConfig {
   coatId: PetCoatId;
 }
 
+export interface RoomFloor {
+  level: number;
+  name: string;
+  floorFinishId: string;
+  wallFinishId: string;
+  placedItems: PlacedItem[];
+}
+
 export interface RoomSlot {
   id: string;
   name: string;
@@ -52,6 +60,8 @@ export interface RoomSlot {
   wallFinishId: string;
   timeAtmosphereOverride?: TimeOfDay | null;
   placedItems: PlacedItem[];
+  floors?: RoomFloor[];
+  activeFloorLevel?: number;
   petConfig: RoomPetConfig;
   updatedAt: number;
 }
@@ -263,6 +273,7 @@ export interface ActiveSession {
 export interface UserStore {
   coins: number; // starts at 50
   ownedItemIds: string[];
+  itemQuantities: Record<string, number>;
   equippedChairId: string | null;
   atmosphereLock: TimeOfDay | null; // null = follow device clock
   focusCamera: CameraMode; // default 'lockin'
@@ -334,6 +345,8 @@ export interface RoomStore {
   setActiveRoomFinishes(patch: { floorFinishId?: string; wallFinishId?: string }): void;
   setActiveRoomPetConfig(patch: Partial<RoomPetConfig>): void;
   setActiveRoomAtmosphere(override: TimeOfDay | null): void;
+  addFloorToActiveRoom(): boolean;
+  switchActiveFloor(level: number): boolean;
   placeItem(item: PlacedItem, roomId?: RoomThemeId): boolean;
   moveItem(instanceId: string, gridX: number, gridZ: number, roomId?: RoomThemeId): boolean;
   moveSurfaceItem(

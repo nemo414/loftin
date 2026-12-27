@@ -1044,6 +1044,31 @@ export const CATALOG: readonly CatalogItem[] = [
     color: '#6B4226',
     modelUrl: '/models/loftin_chair_boss.glb',
   },
+  // Modular Interior Partition Walls (rotatable 0/90/180/270 to divide any room)
+  {
+    id: 'furn_partition_wall',
+    name: 'Interior Partition Wall',
+    layer: 'main',
+    price: 120,
+    footprint: [2, 1],
+    color: '#EDE4D8',
+  },
+  {
+    id: 'furn_partition_half',
+    name: 'Half Divider Wall',
+    layer: 'main',
+    price: 90,
+    footprint: [2, 1],
+    color: '#E5DACB',
+  },
+  {
+    id: 'furn_partition_glass',
+    name: 'Glass & Oak Partition',
+    layer: 'main',
+    price: 180,
+    footprint: [2, 1],
+    color: '#C69D72',
+  },
 ] as const;
 
 export const CATALOG_BY_ID: Record<string, CatalogItem> = Object.fromEntries(

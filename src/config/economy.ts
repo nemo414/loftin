@@ -29,6 +29,19 @@ export const MAX_FREE_ROOM_SLOTS = 2;
 export const MAX_NON_PRO_ROOM_SLOTS = 6;
 export const MAX_PRO_ROOM_SLOTS = 10;
 
+export const MAX_FLOORS_PER_ROOM = 5;
+export const FLOOR_LEVEL_PRICES: Record<number, number> = {
+  1: 0,
+  2: 800,
+  3: 1600,
+  4: 2800,
+  5: 4500,
+};
+
+export function getFloorUnlockPrice(nextLevel: number): number {
+  return FLOOR_LEVEL_PRICES[nextLevel] ?? 4500;
+}
+
 export function isValidRoomGridSize(size: number): size is RoomGridSize {
   return VALID_ROOM_GRID_SIZES.includes(size as RoomGridSize);
 }

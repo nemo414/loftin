@@ -68,11 +68,32 @@ export function normalizeCharacterStyle(raw?: Partial<CharacterStyle> | null): C
 
 const DEFAULT_PET_ID: string | null = null;
 
+function buildDefaultQuantities(ownedIds: readonly string[]): Record<string, number> {
+  const map: Record<string, number> = {};
+  for (const id of ownedIds) {
+    map[id] = Math.max(1, map[id] ?? 0);
+  }
+  return map;
+}
+
+export function getOwnedItemQuantity(
+  ownedItemIds: readonly string[],
+  itemQuantities: Record<string, number> | undefined,
+  itemId: string,
+): number {
+  const q = itemQuantities?.[itemId];
+  if (typeof q === 'number' && Number.isFinite(q) && q > 0) {
+    return Math.floor(q);
+  }
+  return ownedItemIds.includes(itemId) ? 1 : 0;
+}
+
 export const useUserStore = create<UserStore>()(
   persist(
     (set, get) => ({
       coins: 50,
       ownedItemIds: [...DEFAULT_OWNED_ITEM_IDS],
+      itemQuantities: buildDefaultQuantities(DEFAULT_OWNED_ITEM_IDS),
       equippedChairId: null,
       atmosphereLock: null,
       focusCamera: 'lockin',
@@ -108,19 +129,31 @@ export const useUserStore = create<UserStore>()(
 
       buyItem(itemId: string) {
         const state = get();
-        if (state.ownedItemIds.includes(itemId)) return false;
-
         const catalogItem = getCatalogItem(itemId);
         const cosmeticItem = getCosmeticItem(itemId);
         const price = catalogItem?.price ?? cosmeticItem?.price;
-        const isDevAdmin = selectIsAdmin(useAuthStore.getState());
-        if (price === undefined || (!isDevAdmin && state.coins < price)) return false;
+        if (price === undefined) return false;
 
-        const nextOwned = [...state.ownedItemIds, itemId];
+        // Cosmetics and Ergonomic Chair are 1-time unlocks; placeable catalog items can be bought multiple times
+        const isOneTimeOnly = Boolean(cosmeticItem) || itemId === ERGONOMIC_CHAIR_ID;
+        if (isOneTimeOnly && state.ownedItemIds.includes(itemId)) return false;
+
+        const isDevAdmin = selectIsAdmin(useAuthStore.getState());
+        if (!isDevAdmin && state.coins < price) return false;
+
+        const nextOwned = state.ownedItemIds.includes(itemId)
+          ? state.ownedItemIds
+          : [...state.ownedItemIds, itemId];
+        const prevQty = getOwnedItemQuantity(state.ownedItemIds, state.itemQuantities, itemId);
+        const nextQuantities: Record<string, number> = {
+          ...(state.itemQuantities ?? {}),
+          [itemId]: isOneTimeOnly ? 1 : prevQty + 1,
+        };
 
         set({
           coins: isDevAdmin ? state.coins : state.coins - price,
           ownedItemIds: nextOwned,
+          itemQuantities: nextQuantities,
           pendingDeliveries: [],
           equippedChairId:
             itemId === ERGONOMIC_CHAIR_ID ? ERGONOMIC_CHAIR_ID : state.equippedChairId,
@@ -370,6 +403,7 @@ export const useUserStore = create<UserStore>()(
       partialize: (state) => ({
         coins: state.coins,
         ownedItemIds: state.ownedItemIds,
+        itemQuantities: state.itemQuantities,
         equippedChairId: state.equippedChairId,
         atmosphereLock: state.atmosphereLock,
         focusCamera: state.focusCamera,
@@ -451,11 +485,20 @@ export const useUserStore = create<UserStore>()(
               }))
               .slice(0, 8)
           : [];
+        const mergedQuantities: Record<string, number> = buildDefaultQuantities(mergedOwned);
+        if (parsed.itemQuantities && typeof parsed.itemQuantities === 'object') {
+          for (const [id, qty] of Object.entries(parsed.itemQuantities)) {
+            if (typeof qty === 'number' && Number.isFinite(qty) && qty >= 1) {
+              mergedQuantities[id] = Math.max(mergedQuantities[id] ?? 1, Math.floor(qty));
+            }
+          }
+        }
         return {
           ...current,
           ...parsed,
           activeCharacterId: 'vroid_student',
           ownedItemIds: mergedOwned,
+          itemQuantities: mergedQuantities,
           dailyGoalMinutes: safeGoal,
           unlockedRooms: mergedUnlocked,
           starterRoomTier: safeTier,

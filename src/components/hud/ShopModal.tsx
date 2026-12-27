@@ -5,6 +5,7 @@ import {
   Copy,
   Crown,
   Home,
+  Layers,
   Lock,
   PawPrint,
   Pencil,
@@ -13,8 +14,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  MAX_FLOORS_PER_ROOM,
   PET_COAT_VARIANTS,
   ROOM_EXPANSION_TIERS,
+  getFloorUnlockPrice,
   getMaxRoomSlots,
 } from '../../config/economy.ts';
 import {
@@ -29,8 +32,8 @@ import {
 } from '../../data/catalog.ts';
 import { pushItemPurchaseToCloud } from '../../services/cloudSync.ts';
 import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
-import { selectActiveRoomSlot, useRoomStore } from '../../store/useRoomStore.ts';
-import { useUserStore } from '../../store/useUserStore.ts';
+import { getSlotFloors, selectActiveRoomSlot, useRoomStore } from '../../store/useRoomStore.ts';
+import { getOwnedItemQuantity, useUserStore } from '../../store/useUserStore.ts';
 import type { CatalogItem, CosmeticItem, RoomGridSize, TimeOfDay } from '../../types/loftin.ts';
 import { ItemThumbnail } from './ItemThumbnail.tsx';
 
@@ -116,7 +119,13 @@ const PLANT_IDS = new Set([
   'prop_plant_snake',
   'prop_plant_nyc',
 ]);
-const WALL_ARCH_IDS = new Set(['wall_slat_panel', 'wall_ac_unit']);
+const WALL_ARCH_IDS = new Set([
+  'wall_slat_panel',
+  'wall_ac_unit',
+  'furn_partition_wall',
+  'furn_partition_half',
+  'furn_partition_glass',
+]);
 
 function matchesCatalogFilter(item: CatalogItem, parent: ParentCategory, sub: string): boolean {
   const id = item.id;
@@ -181,6 +190,7 @@ export function ShopModal({
 }: ShopModalProps) {
   const coins = useUserStore((s) => s.coins);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
+  const itemQuantities = useUserStore((s) => s.itemQuantities);
   const equippedChairId = useUserStore((s) => s.equippedChairId);
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
@@ -210,6 +220,10 @@ export function ShopModal({
   const setActiveRoomGridSize = useRoomStore((s) => s.setActiveRoomGridSize);
   const setActiveRoomFinishes = useRoomStore((s) => s.setActiveRoomFinishes);
   const setActiveRoomPetConfig = useRoomStore((s) => s.setActiveRoomPetConfig);
+  const addFloorToActiveRoom = useRoomStore((s) => s.addFloorToActiveRoom);
+  const switchActiveFloor = useRoomStore((s) => s.switchActiveFloor);
+  const activeFloors = getSlotFloors(activeSlot);
+  const activeFloorLevel = activeSlot.activeFloorLevel ?? 1;
 
   const currentUser = useAuthStore((s) => s.currentUser);
   const isAdmin = useAuthStore(selectIsAdmin);
@@ -353,18 +367,35 @@ export function ShopModal({
   };
 
   const renderCatalogCard = (item: CatalogItem) => {
-    const isOwned = ownedItemIds.includes(item.id);
+    const ownedQty = getOwnedItemQuantity(ownedItemIds, itemQuantities, item.id);
+    const isOwned = ownedQty > 0;
     const isErgoChair = item.id === ERGONOMIC_CHAIR_ID;
-    const isPlaced = placedItems.some((p) => p.itemId === item.id);
+    const placedCount = placedItems.filter((p) => p.itemId === item.id).length;
+    const availableCount = Math.max(0, ownedQty - placedCount);
+    const isPlaced = placedCount > 0;
     const isEquipped = isErgoChair && equippedChairId === ERGONOMIC_CHAIR_ID;
     const canAfford = isAdmin || coins >= item.price;
     const fpLabel = `${item.footprint[0]}×${item.footprint[1]}`;
 
+    const handleBuy = () => {
+      if (buyItem(item.id)) {
+        if (currentUser && currentUser.role !== 'admin') {
+          void pushItemPurchaseToCloud(currentUser.id, item.id);
+        }
+        onNotify?.(`Purchased ${item.name} (x${ownedQty + 1})`);
+      }
+    };
+
     return (
       <div
         key={item.id}
-        className="flex flex-col items-center justify-between gap-2 rounded-2xl border border-[#DFD8CA] bg-[#EFEAE0] p-2.5 text-center"
+        className="relative flex flex-col items-center justify-between gap-2 rounded-2xl border border-[#DFD8CA] bg-[#EFEAE0] p-2.5 text-center"
       >
+        {ownedQty > 0 && !isErgoChair && (
+          <span className="absolute top-2 left-2 rounded-full bg-[#2B2723]/80 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#F7F4EE] tabular-nums">
+            x{ownedQty}
+          </span>
+        )}
         <ItemThumbnail
           itemId={item.id}
           accentColor={item.color}
@@ -377,7 +408,9 @@ export function ShopModal({
             {item.name}
           </p>
           <p className="mt-0.5 text-[9.5px] text-[#756E65] capitalize">
-            {item.layer === 'surface' ? 'Desk' : item.layer} · {fpLabel}
+            {ownedQty > 0 && !isErgoChair
+              ? `${placedCount}/${ownedQty} placed · ${fpLabel}`
+              : `${item.layer === 'surface' ? 'Desk' : item.layer} · ${fpLabel}`}
           </p>
         </div>
 
@@ -385,14 +418,7 @@ export function ShopModal({
           <button
             type="button"
             disabled={!canAfford}
-            onClick={() => {
-              if (buyItem(item.id)) {
-                if (currentUser && currentUser.role !== 'admin') {
-                  void pushItemPurchaseToCloud(currentUser.id, item.id);
-                }
-                onNotify?.(`Purchased ${item.name}!`);
-              }
-            }}
+            onClick={handleBuy}
             className="flex h-7 w-full cursor-pointer items-center justify-center rounded-xl bg-[#B86B4B] font-mono text-[10.5px] font-semibold text-[#F7F4EE] tabular-nums transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {item.price} c
@@ -402,32 +428,45 @@ export function ShopModal({
             <Check className="h-3 w-3" aria-hidden="true" />
             <span>Equipped</span>
           </span>
-        ) : isPlaced ? (
-          <button
-            type="button"
-            onClick={() => {
-              const target = placedItems.find((p) => p.itemId === item.id);
-              if (target) {
-                removeItem(target.instanceId);
-                onNotify?.(`Stored ${item.name}`);
-              }
-            }}
-            className="flex h-7 w-full cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#4E6E5D] text-[10.5px] font-semibold text-[#F7F4EE] transition-colors hover:bg-[#C84B31]"
-          >
-            <Check className="h-3 w-3" aria-hidden="true" />
-            <span>Placed</span>
-          </button>
         ) : (
-          <button
-            type="button"
-            onClick={() => {
-              onStartPlaceItem(item.id);
-              onClose();
-            }}
-            className="flex h-7 w-full cursor-pointer items-center justify-center rounded-xl border border-[#DFD8CA] bg-[#F7F4EE] text-[10.5px] font-semibold text-[#2B2723] transition-colors hover:bg-white"
-          >
-            Place
-          </button>
+          <div className="flex w-full items-center gap-1">
+            {availableCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onStartPlaceItem(item.id);
+                  onClose();
+                }}
+                className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-xl border border-[#DFD8CA] bg-[#F7F4EE] text-[10.5px] font-semibold text-[#2B2723] transition-colors hover:bg-white"
+              >
+                Place
+              </button>
+            ) : isPlaced ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = placedItems.find((p) => p.itemId === item.id);
+                  if (target) {
+                    removeItem(target.instanceId);
+                    onNotify?.(`Stored ${item.name}`);
+                  }
+                }}
+                className="flex h-7 flex-1 cursor-pointer items-center justify-center gap-0.5 rounded-xl bg-[#4E6E5D] text-[10px] font-semibold text-[#F7F4EE] transition-colors hover:bg-[#C84B31]"
+              >
+                <Check className="h-3 w-3" aria-hidden="true" />
+                <span>Placed</span>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              disabled={!canAfford}
+              onClick={handleBuy}
+              title={`Buy +1 ${item.name} (${item.price} coins)`}
+              className="flex h-7 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#B86B4B] px-2 font-mono text-[10px] font-semibold text-[#F7F4EE] tabular-nums transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              +1
+            </button>
+          </div>
         )}
       </div>
     );
@@ -535,6 +574,68 @@ export function ShopModal({
         <div className="studio-scroll flex-1 overflow-y-auto pr-0.5">
           {parentTab === 'room_finishes' && subFilter === 'my_rooms' ? (
             <div className="space-y-3 pb-2">
+              {/* Multi-Floor / Multi-Story Controls for Active Room */}
+              <div className="space-y-2.5 rounded-2xl border border-[#DFD8CA] bg-[#EFEAE0] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Layers className="h-4 w-4 text-[#4E6E5D]" aria-hidden="true" />
+                    <div>
+                      <p className="text-xs font-bold text-[#2B2723]">
+                        Multi-Lantai ({activeSlot.name})
+                      </p>
+                      <p className="text-[10.5px] text-[#756E65] tabular-nums">
+                        Aktif: Lantai {activeFloorLevel} dari {activeFloors.length} (maks {MAX_FLOORS_PER_ROOM})
+                      </p>
+                    </div>
+                  </div>
+                  {activeFloors.length < MAX_FLOORS_PER_ROOM && (() => {
+                    const nextLv = activeFloors.length + 1;
+                    const price = getFloorUnlockPrice(nextLv);
+                    const canAffordFloor = isAdmin || coins >= price;
+                    return (
+                      <button
+                        type="button"
+                        disabled={!canAffordFloor}
+                        onClick={() => {
+                          if (addFloorToActiveRoom()) {
+                            onNotify?.(`Lantai ${nextLv} ditambahkan!`);
+                          }
+                        }}
+                        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl bg-[#B86B4B] px-2.5 font-mono text-[10.5px] font-semibold text-[#F7F4EE] tabular-nums transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Lantai {nextLv} ({isAdmin ? 'Free' : `${price} c`})</span>
+                      </button>
+                    );
+                  })()}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {activeFloors.map((fl) => {
+                    const isCurrentFloor = fl.level === activeFloorLevel;
+                    return (
+                      <button
+                        key={fl.level}
+                        type="button"
+                        onClick={() => {
+                          if (switchActiveFloor(fl.level)) {
+                            onNotify?.(`Pindah ke ${fl.name}`);
+                          }
+                        }}
+                        aria-pressed={isCurrentFloor}
+                        className={`cursor-pointer rounded-xl px-3 py-1 text-[11px] font-semibold transition-colors ${
+                          isCurrentFloor
+                            ? 'bg-[#4E6E5D] text-[#F7F4EE]'
+                            : 'border border-[#DFD8CA] bg-[#F7F4EE] text-[#2B2723] hover:bg-white'
+                        }`}
+                      >
+                        {fl.name} ({fl.placedItems.length})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="flex items-center justify-between rounded-2xl border border-[#DFD8CA] bg-[#EFEAE0] px-3.5 py-2.5">
                 <div>
                   <p className="text-xs font-bold text-[#2B2723]">Saved Rooms</p>

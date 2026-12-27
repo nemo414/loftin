@@ -1971,6 +1971,83 @@ function ProceduralMesh({
         </group>
       );
 
+    case 'furn_partition_wall':
+      return (
+        <group name="mesh-furn-partition-wall">
+          {/* Full-height interior architectural partition wall (2 tiles wide = 1.0m) */}
+          <mesh position={[0, 1.34, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.0, 2.68, 0.14]} />
+            <meshStandardMaterial color="#EDE4D8" roughness={0.86} />
+          </mesh>
+          {/* Baseboard trim on both sides */}
+          <mesh position={[0, 0.055, 0]} receiveShadow>
+            <boxGeometry args={[1.004, 0.11, 0.165]} />
+            <meshStandardMaterial color="#D5C7B6" roughness={0.78} />
+          </mesh>
+          {/* Subtle top plaster cap */}
+          <mesh position={[0, 2.685, 0]} receiveShadow>
+            <boxGeometry args={[1.004, 0.02, 0.155]} />
+            <meshStandardMaterial color="#DFD5C7" roughness={0.8} />
+          </mesh>
+        </group>
+      );
+
+    case 'furn_partition_half':
+      return (
+        <group name="mesh-furn-partition-half">
+          {/* Half-height room divider wall with warm oak top ledge */}
+          <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.0, 1.2, 0.14]} />
+            <meshStandardMaterial color="#E5DACB" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.055, 0]} receiveShadow>
+            <boxGeometry args={[1.004, 0.11, 0.165]} />
+            <meshStandardMaterial color="#CEBFA9" roughness={0.78} />
+          </mesh>
+          <mesh position={[0, 1.22, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.02, 0.04, 0.18]} />
+            <meshStandardMaterial color="#C69D72" roughness={0.62} />
+          </mesh>
+        </group>
+      );
+
+    case 'furn_partition_glass':
+      return (
+        <group name="mesh-furn-partition-glass">
+          {/* Solid lower wainscot */}
+          <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.0, 0.84, 0.12]} />
+            <meshStandardMaterial color="#E5DACB" roughness={0.84} />
+          </mesh>
+          {/* Warm oak perimeter frame & vertical mullions */}
+          <mesh position={[0, 0.855, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.0, 0.04, 0.14]} />
+            <meshStandardMaterial color="#B98D61" roughness={0.62} />
+          </mesh>
+          <mesh position={[0, 2.65, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.0, 0.06, 0.14]} />
+            <meshStandardMaterial color="#B98D61" roughness={0.62} />
+          </mesh>
+          {([-0.48, 0, 0.48] as const).map((mx, idx) => (
+            <mesh key={idx} position={[mx, 1.75, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.04, 1.76, 0.13]} />
+              <meshStandardMaterial color="#B98D61" roughness={0.62} />
+            </mesh>
+          ))}
+          {/* Frosted architectural glass panes */}
+          <mesh position={[0, 1.75, 0]}>
+            <boxGeometry args={[0.92, 1.72, 0.024]} />
+            <meshStandardMaterial
+              color="#EAF2F8"
+              transparent
+              opacity={0.34}
+              roughness={0.18}
+              metalness={0.08}
+            />
+          </mesh>
+        </group>
+      );
+
     default:
       return (
         <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
