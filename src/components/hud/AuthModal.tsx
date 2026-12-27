@@ -59,13 +59,11 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
   if (!isOpen) return null;
 
   const isDark = isDarkAtmosphere(timeOfDay);
-  const cardClass = isDark
-    ? 'bg-[#1D212B]/96 border border-white/12 text-[#F3EFE6] shadow-2xl'
-    : 'bg-[#FBF9F6]/97 border border-black/8 text-[#2C2A29] shadow-2xl';
+  const cardClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
   const inputClass = isDark
-    ? 'bg-white/6 border border-white/12 text-[#F3EFE6] placeholder:text-[#8E8B86] focus:border-accent-primary'
-    : 'bg-white border border-black/10 text-[#2C2A29] placeholder:text-[#8E8B86] focus:border-accent-primary';
-  const mutedText = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
+    ? 'bg-white/8 border border-white/14 text-[#F3EFE6] placeholder:text-white/40 focus:border-accent-primary'
+    : 'bg-white/75 border border-black/10 text-[#2C2A29] placeholder:text-[#6E6A66] focus:border-accent-primary';
+  const mutedText = isDark ? 'text-white/62' : 'text-[#6A655E]';
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -137,9 +135,9 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/48 p-4"
+      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/38 p-4 backdrop-blur-xs"
     >
-      <div className={`animate-loftin-in relative w-full max-w-sm rounded-3xl p-6 ${cardClass}`}>
+      <div className={`animate-loftin-in studio-scroll relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-[26px] p-6 ${cardClass}`}>
         <button
           type="button"
           onClick={onClose}
@@ -158,7 +156,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
           </h1>
           <p className={`mt-1 text-xs ${mutedText}`}>
             {tab === 'login'
-              ? 'Simpan profil belajarmu — atau lanjut kapan saja sebagai Guest.'
+              ? 'Simpan profil belajarmu, atau lanjut kapan saja sebagai Guest.'
               : 'Gratis, offline-first, mulai dengan 50 koin fokus.'}
           </p>
         </div>
@@ -332,7 +330,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
           </button>
           {!isSupabaseConfigured && (
             <p className={`text-center text-[10px] ${mutedText}`}>
-              Mode offline lokal aktif — sambungkan Supabase env untuk Cloud Sync & Google Login.
+              Mode offline lokal aktif. Sambungkan Supabase env untuk Cloud Sync & Google Login.
             </p>
           )}
         </form>
