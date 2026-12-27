@@ -8,6 +8,7 @@ import {
   getFootprintWorldCenter,
 } from '../../lib/gridUtils.ts';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
+import { captureError, trackStudyEvent } from '../../services/telemetry.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import {
   selectIsLockingIn,
@@ -610,6 +611,8 @@ export function Scene({
           const canvas = gl.domElement;
           canvas.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
+            captureError(new Error('WebGL context lost'), { room: effectiveRoomId });
+            trackStudyEvent('webgl_context_lost', { room: effectiveRoomId });
             setWebglLost(true);
           });
           canvas.addEventListener('webglcontextrestored', () => {
