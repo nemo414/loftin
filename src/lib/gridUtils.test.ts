@@ -132,15 +132,19 @@ describe('gridUtils', () => {
     expect(canPlaceItem(plant, [stool])).toBe(false);
   });
 
-  it('supports free placement on the 6x3 nested desk sub-grid with underlay layering and collision checks', () => {
+  it('supports free placement on the 7x3 nested desk sub-grid with underlay layering and collision checks', () => {
     const desk = getSurfaceGrid('starter_room', DEFAULT_SURFACE_ID);
-    expect(desk.cols).toBe(6);
+    expect(desk.cols).toBe(7);
     expect(desk.rows).toBe(3);
 
     const [cx, cy, cz] = getSurfaceCellWorldCenter(desk, 0, 0);
-    expect(cx).toBeCloseTo(-0.875, 3);
+    expect(cx).toBeCloseTo(-0.88, 3);
     expect(cy).toBeCloseTo(0.744, 3);
-    expect(cz).toBeCloseTo(-1.8, 3);
+    expect(cz).toBeCloseTo(-1.76, 3);
+
+    const [centerX, , centerZ] = getSurfaceCellWorldCenter(desk, 3, 1);
+    expect(centerX).toBeCloseTo(-0.25, 3);
+    expect(centerZ).toBeCloseTo(-1.55, 3);
 
     const starterDesk: PlacedItem = {
       instanceId: 'starter_desk_test',
@@ -151,13 +155,13 @@ describe('gridUtils', () => {
       rotation: 0,
     };
 
-    // Desk mat (underlay, 3x2) placed at (1, 1) -> X 1..3, Z 1..2
+    // Desk mat (underlay, 3x2) centered at (2, 1) -> X 2..4, Z 1..2
     const mat: PlacedItem = {
       instanceId: 'mat-1',
       itemId: 'prop_deskmat',
       layer: 'surface',
       surfaceId: DEFAULT_SURFACE_ID,
-      surfaceX: 1,
+      surfaceX: 2,
       surfaceZ: 1,
       rotation: 0,
     };
@@ -169,46 +173,47 @@ describe('gridUtils', () => {
       itemId: 'prop_laptop',
       layer: 'surface',
       surfaceId: DEFAULT_SURFACE_ID,
-      surfaceX: 1,
+      surfaceX: 2,
       surfaceZ: 1,
       rotation: 0,
     };
     expect(canPlaceItem(laptop, [starterDesk, mat], undefined, 'starter_room')).toBe(true);
 
-    // Mug (prop, 1x1) colliding with laptop at (2, 1) is blocked
+    // Mug (prop, 1x1) colliding with laptop at (3, 1) is blocked
     const mugCollide: PlacedItem = {
       instanceId: 'mug-1',
       itemId: 'prop_mug',
       layer: 'surface',
       surfaceId: DEFAULT_SURFACE_ID,
-      surfaceX: 2,
+      surfaceX: 3,
       surfaceZ: 1,
       rotation: 0,
     };
     expect(canPlaceItem(mugCollide, [starterDesk, mat, laptop], undefined, 'starter_room')).toBe(false);
 
-    // Mug adjacent at (3, 1) succeeds (and still sits on top of desk mat)
-    const mugClear: PlacedItem = { ...mugCollide, surfaceX: 3 };
+    // Mug adjacent at (4, 1) succeeds (and still sits on top of desk mat)
+    const mugClear: PlacedItem = { ...mugCollide, surfaceX: 4 };
     expect(canPlaceItem(mugClear, [starterDesk, mat, laptop], undefined, 'starter_room')).toBe(true);
 
-    // Ultrawide Monitor (3x2) fits at (0, 0), rejects overflow at (4, 0) and 90deg overflow at (0, 1)
+    // Ultrawide Monitor (3x2) fits centered at (2, 0) and right-aligned at (4, 0), rejects overflow at (5, 0) and 90deg overflow at (0, 1)
     const monitorOk: PlacedItem = {
       instanceId: 'mon-1',
       itemId: 'prop_monitor_uw',
       layer: 'surface',
       surfaceId: DEFAULT_SURFACE_ID,
-      surfaceX: 0,
+      surfaceX: 2,
       surfaceZ: 0,
       rotation: 0,
     };
     expect(canPlaceItem(monitorOk, [starterDesk, mat], undefined, 'starter_room')).toBe(true);
-    expect(canPlaceItem({ ...monitorOk, surfaceX: 4 }, [starterDesk], undefined, 'starter_room')).toBe(false);
+    expect(canPlaceItem({ ...monitorOk, surfaceX: 4 }, [starterDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem({ ...monitorOk, surfaceX: 5 }, [starterDesk], undefined, 'starter_room')).toBe(false);
     expect(
       canPlaceItem({ ...monitorOk, surfaceX: 0, surfaceZ: 1, rotation: 90 }, [starterDesk], undefined, 'starter_room'),
     ).toBe(false);
 
     // Second desk mat overlapping the first underlay is blocked
-    const mat2: PlacedItem = { ...mat, instanceId: 'mat-2', surfaceX: 2, surfaceZ: 1 };
+    const mat2: PlacedItem = { ...mat, instanceId: 'mat-2', surfaceX: 3, surfaceZ: 1 };
     expect(canPlaceItem(mat2, [starterDesk, mat], undefined, 'starter_room')).toBe(false);
 
     // Ergonomic chair is never placed on grid
@@ -223,15 +228,15 @@ describe('gridUtils', () => {
     expect(canPlaceItem(ergoChair, [])).toBe(false);
   });
 
-  it('migrates legacy surface slotIds to valid 6x3 sub-grid coordinates', () => {
+  it('migrates legacy surface slotIds to valid 7x3 sub-grid coordinates', () => {
     expect(migrateLegacySurfaceSlot('desk_mat')).toEqual({
       surfaceId: DEFAULT_SURFACE_ID,
-      surfaceX: 1,
+      surfaceX: 2,
       surfaceZ: 1,
     });
     expect(migrateLegacySurfaceSlot('desk_front_right')).toEqual({
       surfaceId: DEFAULT_SURFACE_ID,
-      surfaceX: 5,
+      surfaceX: 6,
       surfaceZ: 2,
     });
     expect(migrateLegacySurfaceSlot(undefined)).toEqual({
