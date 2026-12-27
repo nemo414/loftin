@@ -1,8 +1,10 @@
-import { Component, Suspense, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import { getPetCoatVariant } from '../../config/economy.ts';
 import { playPetPurrChime } from '../../lib/soundEffects.ts';
+import type { PetCoatId } from '../../types/loftin.ts';
 
 export type PetMood = 'sleep' | 'awake' | 'celebrate';
 
@@ -89,6 +91,7 @@ function AnimatedGlbPet({
   url,
   groupName,
   mood,
+  coatId = 'cream_calico',
   position,
   rotationY,
   onPet,
@@ -96,6 +99,7 @@ function AnimatedGlbPet({
   url: string;
   groupName: string;
   mood: PetMood;
+  coatId?: PetCoatId;
   position: readonly [number, number, number];
   rotationY: number;
   onPet: () => void;
@@ -105,10 +109,31 @@ function AnimatedGlbPet({
 
   const rig = useMemo(() => {
     const clone = gltf.scene.clone(true);
+    const coatMats: { mat: THREE.MeshStandardMaterial; isAccent: boolean; baseColor: THREE.Color }[] = [];
+    const clonedMats: THREE.Material[] = [];
+
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const nextMats = mats.map((mat) => {
+          if (mat instanceof THREE.MeshStandardMaterial) {
+            const name = mat.name.toLowerCase();
+            if (!name.includes('eye') && !name.includes('nose') && !name.includes('collar') && !name.includes('bell')) {
+              const c = mat.clone();
+              clonedMats.push(c);
+              coatMats.push({
+                mat: c,
+                isAccent: name.includes('accent') || name.includes('chest') || name.includes('belly') || name.includes('paw') || name.includes('patch'),
+                baseColor: c.color.clone(),
+              });
+              return c;
+            }
+          }
+          return mat;
+        });
+        child.material = Array.isArray(child.material) ? nextMats : nextMats[0];
       }
     });
     const body = clone.getObjectByName('Pet_Body') ?? null;
@@ -119,9 +144,30 @@ function AnimatedGlbPet({
       body,
       head,
       tail,
+      coatMats,
+      clonedMats,
       headBaseY: head ? head.position.y : 0.255,
     };
   }, [gltf.scene]);
+
+  useEffect(() => {
+    return () => {
+      for (const m of rig.clonedMats) m.dispose();
+    };
+  }, [rig]);
+
+  useEffect(() => {
+    const variant = getPetCoatVariant(coatId);
+    const primary = new THREE.Color(variant.primaryColor);
+    const accent = new THREE.Color(variant.accentColor);
+    for (const entry of rig.coatMats) {
+      if (coatId === 'cream_calico') {
+        entry.mat.color.copy(entry.baseColor);
+      } else {
+        entry.mat.color.copy(entry.isAccent ? accent : primary);
+      }
+    }
+  }, [coatId, rig]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -374,6 +420,8 @@ function ProceduralPetFallback({
 
 interface PetProps {
   petId: string | null;
+  petName?: string;
+  coatId?: PetCoatId;
   mood: PetMood;
   position?: readonly [number, number, number];
   rotationY?: number;
@@ -382,6 +430,8 @@ interface PetProps {
 
 export function Pet({
   petId,
+  petName,
+  coatId = 'cream_calico',
   mood,
   position = [-0.22, 0.012, 0.58],
   rotationY = -0.45,
@@ -389,8 +439,8 @@ export function Pet({
 }: PetProps) {
   if (!petId) return null;
 
-  const petName = petId === 'pet_shiba' ? 'Kuro' : 'Mochi';
-  const notify = () => onPetted?.(petName);
+  const resolvedName = petName?.trim() || (petId === 'pet_shiba' ? 'Kuro' : 'Mochi');
+  const notify = () => onPetted?.(resolvedName);
 
   if (petId === 'pet_cat' || petId === 'pet_shiba') {
     const modelUrl = petId === 'pet_shiba' ? PET_SHIBA_GLB_URL : PET_CAT_GLB_URL;
@@ -422,6 +472,7 @@ export function Pet({
             url={modelUrl}
             groupName={groupName}
             mood={mood}
+            coatId={coatId}
             position={position}
             rotationY={rotationY}
             onPet={notify}
