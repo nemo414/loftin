@@ -1092,7 +1092,7 @@ export function Room({
             );
           })}
 
-          {/* Nested Desk Sub-Grid Overlay (e.g., 6x3 tiles on top of desk) */}
+          {/* Nested Desk Sub-Grid Overlay (e.g., 7x3 tiles on top of desk) */}
           {surfaceGrids.map((surface) => {
             const cells: { surfaceX: number; surfaceZ: number }[] = [];
             for (let z = 0; z < surface.rows; z++) {
