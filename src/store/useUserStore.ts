@@ -26,6 +26,7 @@ import type {
   RoomLevel,
   RoomPreset,
   RoomThemeId,
+  SavedOutfit,
   StarterRoomTier,
   StudyArcId,
   TimeOfDay,
@@ -40,7 +41,20 @@ export const DEFAULT_CHARACTER_STYLE: CharacterStyle = {
   hairTint: '#FFFFFF',
   glassesEnabled: true,
   glassesColor: '#AE96E3',
+  blushStyle: 'soft_peach',
+  lipColor: 'default',
+  eyeColor: 'default',
+  frecklesEnabled: false,
+  hatId: 'none',
+  neckId: 'none',
 };
+
+export function normalizeCharacterStyle(raw?: Partial<CharacterStyle> | null): CharacterStyle {
+  return {
+    ...DEFAULT_CHARACTER_STYLE,
+    ...(raw ?? {}),
+  };
+}
 
 const DEFAULT_ROOM_PRESET: RoomPreset = 'starter';
 const DEFAULT_PET_ID: string | null = null;
@@ -67,6 +81,7 @@ export const useUserStore = create<UserStore>()(
       activeRoomId: DEFAULT_ROOM_ID,
       activeCharacterId: 'anime_girl',
       characterStyle: { ...DEFAULT_CHARACTER_STYLE },
+      favoriteOutfits: [],
       studyArc: 'exam',
       unlockedChapters: [],
       pendingDeliveries: [],
@@ -249,7 +264,28 @@ export const useUserStore = create<UserStore>()(
 
       setCharacterStyle(patch: Partial<CharacterStyle>) {
         set((state) => ({
-          characterStyle: { ...state.characterStyle, ...patch },
+          characterStyle: normalizeCharacterStyle({ ...state.characterStyle, ...patch }),
+        }));
+      },
+
+      saveFavoriteOutfit(name: string, characterId: CharacterId, style: CharacterStyle) {
+        const cleanName = name.trim().slice(0, 28) || `Look ${get().favoriteOutfits.length + 1}`;
+        const outfit: SavedOutfit = {
+          id: `outfit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name: cleanName,
+          characterId,
+          style: normalizeCharacterStyle(style),
+          createdAt: Date.now(),
+        };
+        set((state) => ({
+          favoriteOutfits: [outfit, ...state.favoriteOutfits].slice(0, 8),
+        }));
+        return outfit;
+      },
+
+      removeFavoriteOutfit(outfitId: string) {
+        set((state) => ({
+          favoriteOutfits: state.favoriteOutfits.filter((o) => o.id !== outfitId),
         }));
       },
 
@@ -298,6 +334,7 @@ export const useUserStore = create<UserStore>()(
         activeRoomId: state.activeRoomId,
         activeCharacterId: state.activeCharacterId,
         characterStyle: state.characterStyle,
+        favoriteOutfits: state.favoriteOutfits,
         studyArc: state.studyArc,
         unlockedChapters: state.unlockedChapters,
         pendingDeliveries: state.pendingDeliveries,
@@ -345,6 +382,13 @@ export const useUserStore = create<UserStore>()(
           mergedOwned.includes(parsed.activeWallId)
             ? parsed.activeWallId
             : DEFAULT_WALL_ID;
+        const safeStyle = normalizeCharacterStyle(parsed.characterStyle);
+        const safeFavorites = Array.isArray(parsed.favoriteOutfits)
+          ? parsed.favoriteOutfits
+              .filter((o): o is SavedOutfit => Boolean(o && typeof o.id === 'string'))
+              .map((o) => ({ ...o, style: normalizeCharacterStyle(o.style) }))
+              .slice(0, 8)
+          : [];
         return {
           ...current,
           ...parsed,
@@ -355,6 +399,8 @@ export const useUserStore = create<UserStore>()(
           activeRoomId: safeRoomId,
           activeFloorId: safeFloorId,
           activeWallId: safeWallId,
+          characterStyle: safeStyle,
+          favoriteOutfits: safeFavorites,
         };
       },
     },

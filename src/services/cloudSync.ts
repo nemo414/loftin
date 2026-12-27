@@ -311,6 +311,7 @@ export async function pushProfileToCloud(userId: string): Promise<boolean> {
         dailyGoalMinutes: u.dailyGoalMinutes,
         activeFloorId: u.activeFloorId,
         activeWallId: u.activeWallId,
+        favoriteOutfits: u.favoriteOutfits,
       },
       updated_at: new Date().toISOString(),
     },
