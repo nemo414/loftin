@@ -29,6 +29,32 @@ export type CosmeticCategory =
 export type StudyArcId = 'exam' | 'builder' | 'reader' | 'custom';
 export type RoomLevel = 1 | 2 | 3 | 4 | 5;
 export type StarterRoomTier = 0 | 1 | 2;
+export type RoomGridSize = 8 | 10 | 12 | 16 | 20 | 24 | 30 | 40 | 50;
+export type PetCoatId =
+  | 'cream_calico'
+  | 'tuxedo'
+  | 'ginger'
+  | 'grey_tabby'
+  | 'midnight_black'
+  | 'siamese';
+
+export interface RoomPetConfig {
+  enabled: boolean;
+  name: string;
+  coatId: PetCoatId;
+}
+
+export interface RoomSlot {
+  id: string;
+  name: string;
+  gridSize: RoomGridSize;
+  floorFinishId: string;
+  wallFinishId: string;
+  timeAtmosphereOverride?: TimeOfDay | null;
+  placedItems: PlacedItem[];
+  petConfig: RoomPetConfig;
+  updatedAt: number;
+}
 
 export interface PendingDelivery {
   itemId: string;
@@ -237,6 +263,10 @@ export interface UserStore {
   dailyGoalMinutes: number;
   unlockedRooms: RoomThemeId[];
   starterRoomTier: StarterRoomTier;
+  maxUnlockedGridSize: RoomGridSize;
+  extraRoomSlots: number;
+  isPro: boolean;
+  ownedPetCoats: PetCoatId[];
   renderStyle: RenderStyle;
   activeWeather: WeatherType | null;
   activePetId: string | null;
@@ -265,6 +295,10 @@ export interface UserStore {
   setActiveRoomId(roomId: RoomThemeId): void;
   unlockRoom(roomId: RoomThemeId, roomLevel: RoomLevel): boolean;
   expandStarterRoom(roomLevel: RoomLevel): boolean;
+  unlockGridSize(size: RoomGridSize): boolean;
+  buyExtraRoomSlot(): boolean;
+  buyPetCoat(coatId: PetCoatId): boolean;
+  setIsPro(isPro: boolean): void;
   setActiveCharacterId(characterId: CharacterId): void;
   setCharacterStyle(patch: Partial<CharacterStyle>): void;
   saveFavoriteOutfit(name: string, characterId: CharacterId, style: CharacterStyle): SavedOutfit;
@@ -278,9 +312,20 @@ export interface UserStore {
 export interface RoomStore {
   cameraMode: CameraMode; // not persisted
   isEditMode: boolean; // not persisted
+  rooms: RoomSlot[];
+  activeRoomSlotId: string;
   placedItemsByRoom: Record<RoomThemeId, PlacedItem[]>;
   setCameraMode(mode: CameraMode): void;
   setEditMode(on: boolean): void;
+  createRoomSlot(name?: string, gridSize?: RoomGridSize): RoomSlot | null;
+  renameRoomSlot(slotId: string, name: string): boolean;
+  switchRoomSlot(slotId: string): boolean;
+  duplicateRoomSlot(slotId: string): RoomSlot | null;
+  deleteRoomSlot(slotId: string): boolean;
+  setActiveRoomGridSize(size: RoomGridSize): boolean;
+  setActiveRoomFinishes(patch: { floorFinishId?: string; wallFinishId?: string }): void;
+  setActiveRoomPetConfig(patch: Partial<RoomPetConfig>): void;
+  setActiveRoomAtmosphere(override: TimeOfDay | null): void;
   placeItem(item: PlacedItem, roomId?: RoomThemeId): boolean;
   moveItem(instanceId: string, gridX: number, gridZ: number, roomId?: RoomThemeId): boolean;
   moveSurfaceItem(
