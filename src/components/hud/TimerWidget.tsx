@@ -23,6 +23,7 @@ import { sendStudyNotification } from '../../services/notifications.ts';
 import { MAX_FLOWTIME_MS, useSessionStore } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { SpacedReviewTopic, StudyMethod, TimeOfDay } from '../../types/loftin.ts';
+import { BreakRitualBar } from './BreakRitualBar.tsx';
 import { InterleavingOverlay } from './InterleavingOverlay.tsx';
 import { Sq3rStepperOverlay } from './Sq3rStepperOverlay.tsx';
 import { StudyMethodSelector, type PomodoroPreset } from './StudyMethodSelector.tsx';
@@ -48,6 +49,8 @@ interface TimerWidgetProps {
   blurtNote: string;
   onBlurtNoteChange: (note: string) => void;
   onNotify?: (message: string) => void;
+  isCoffeeSteaming?: boolean;
+  onBrewCoffee?: () => void;
 }
 
 export function TimerWidget({
@@ -55,6 +58,8 @@ export function TimerWidget({
   blurtNote,
   onBlurtNoteChange,
   onNotify,
+  isCoffeeSteaming = false,
+  onBrewCoffee,
 }: TimerWidgetProps) {
   const active = useSessionStore((s) => s.active);
   const reviewTopics = useSessionStore((s) => s.reviewTopics);
@@ -614,6 +619,16 @@ export function TimerWidget({
       aria-label="Active study timer"
       className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 sm:bottom-5"
     >
+      {/* Optional Break-Time Rituals (strictly hidden during focus) */}
+      {isBreak && onBrewCoffee && (
+        <BreakRitualBar
+          timeOfDay={timeOfDay}
+          isCoffeeSteaming={isCoffeeSteaming}
+          onBrewCoffee={onBrewCoffee}
+          onNotify={onNotify}
+        />
+      )}
+
       {/* Interleaving Active Topic / Soft Switch Notification */}
       {!isBreak && isInterleaving && active.interleaving && (
         <InterleavingOverlay
