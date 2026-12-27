@@ -319,8 +319,8 @@ function ProceduralMesh({
         </group>
       );
 
-    case 'prop_laptop':
-      return (
+    case 'prop_laptop': {
+      const proceduralLaptop = (
         <group>
           {/* Brushed aluminum base */}
           <mesh position={[0, 0.008, 0.02]} castShadow receiveShadow>
@@ -337,13 +337,21 @@ function ProceduralMesh({
             <boxGeometry args={[0.095, 0.003, 0.052]} />
             <meshStandardMaterial color="#C2C5CC" roughness={0.4} metalness={0.3} />
           </mesh>
-          {/* Tilted lid with live Loftin OS display */}
+          {/* Tilted lid */}
           <group position={[0, 0.116, -0.092]} rotation={[-0.18, 0, 0]}>
             <mesh castShadow receiveShadow>
               <boxGeometry args={[0.38, 0.22, 0.012]} />
               <meshStandardMaterial color="#D5D7DC" roughness={0.35} metalness={0.45} />
             </mesh>
-            <mesh position={[0, 0, 0.007]}>
+          </group>
+        </group>
+      );
+      return (
+        <group>
+          <GlbModel url="/models/loftin_laptop.glb" fallback={proceduralLaptop} />
+          {/* Live Loftin OS screen overlay tilted cleanly in front of GLB lid */}
+          <group position={[0, 0.116, -0.092]} rotation={[-0.18, 0, 0]}>
+            <mesh position={[0, 0, 0.0075]}>
               <planeGeometry args={[0.35, 0.195]} />
               <meshStandardMaterial
                 color={monitorTexture ? '#FFFFFF' : '#262C3D'}
@@ -358,6 +366,7 @@ function ProceduralMesh({
           </group>
         </group>
       );
+    }
     case 'prop_mug':
       return (
         <group>

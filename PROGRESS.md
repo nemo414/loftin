@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Beta-Ready Release (Launch Polish, Retention Loop, Blender Hero GLBs, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (16/16 files, 72/72 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,245,632` B (`<= 5 MB`), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (16/16 files, 72/72 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,394,576` B (21 models, `<= 5 MB`), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,9 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Shop Upgrade Draco GLB Batch 1 (`feat/blender-upgrade-remaining-shop-glbs`)**:
+  - Exported 8 remaining procedural Shop items to beveled Draco level-6 `.glb` via headless Blender 5.3 (`loftin_plant_monstera.glb` 48,548 B, `loftin_wall_guitar.glb` 26,176 B, `loftin_cactus.glb` 19,004 B, `loftin_stool.glb` 16,444 B, `loftin_desk_lamp.glb` 11,940 B, `loftin_books.glb` 9,728 B, `loftin_mug.glb` 9,592 B, `loftin_laptop.glb` 7,512 B). Total across 21 models is `4,394,576` B (4.19 MiB).
+  - Wired `modelUrl` in `src/data/catalog.ts`, updated `prop_laptop` in `src/components/canvas/FurnitureItem.tsx` to pair `loftin_laptop.glb` with the tilted live `monitorTexture` screen overlay, and updated `public/models/README.md`.
 - *2026-12-27:* Completed **Tauri v2 System Tray & Windows NSIS Installer (`feat/tauri-tray-and-installer`)**:
   - Enabled `tray-icon` feature in `src-tauri/Cargo.toml` and registered a native Windows System Tray in `src-tauri/src/main.rs` (`Show Loftin`, `Toggle Mini Companion`, `Hide to Tray`, `Quit Loftin`, left-click window restore, shared `IS_MINI_MODE` flag) plus `hide_to_tray` command.
   - Exported `hideDesktopToTray()` in `src/services/desktopWindow.ts` and added `"tauri:build": "npx --yes @tauri-apps/cli@2 build --bundles nsis"` in `package.json`.
