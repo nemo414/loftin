@@ -8,6 +8,7 @@ import {
   getDynamicChairTransform,
   getFootprintWorldCenter,
   getOccupiedCells,
+  getRoomGridBounds,
   getRotatedFootprint,
   getSurfaceCellWorldCenter,
   getSurfaceGrid,
@@ -445,5 +446,35 @@ describe('gridUtils', () => {
     const segmentsArea = split.reduce((sum, s) => sum + s.width * s.height, 0);
     const openingArea = WINDOW_OPENING_WIDTH * WINDOW_OPENING_HEIGHT;
     expect(segmentsArea + openingArea).toBeCloseTo(4 * 2.7, 5);
+  });
+
+  it('expands starter_room bounds and walls without shifting existing coordinates', () => {
+    expect(getRoomGridBounds('starter_room', 0)).toEqual({ cols: 8, rows: 8 });
+    expect(getRoomGridBounds('starter_room', 1)).toEqual({ cols: 10, rows: 10 });
+    expect(getRoomGridBounds('starter_room', 2)).toEqual({ cols: 12, rows: 12 });
+    expect(getRoomGridBounds('walnut_studio', 2)).toEqual({ cols: 8, rows: 8 });
+
+    const wall8 = getWallGrid('starter_room', 'wall_back', 0);
+    const wall10 = getWallGrid('starter_room', 'wall_back', 1);
+    const wall12 = getWallGrid('starter_room', 'wall_back', 2);
+    expect(wall8.cols).toBe(8);
+    expect(wall10.cols).toBe(10);
+    expect(wall12.cols).toBe(12);
+
+    // Existing wallX=0 and floor (0,0) keep identical world coordinates across tiers
+    expect(getWallCellWorldCenter(wall12, 0, 0)).toEqual(getWallCellWorldCenter(wall8, 0, 0));
+    expect(gridToWorld(0, 0, 12, 12)).toEqual(gridToWorld(0, 0, 8, 8));
+
+    const clockAt9: PlacedItem = {
+      instanceId: 'clk-9',
+      itemId: 'wall_clock',
+      layer: 'wall',
+      wallId: 'wall_back',
+      wallX: 9,
+      wallY: 2,
+      rotation: 0,
+    };
+    expect(canPlaceItem(clockAt9, [], undefined, 'starter_room', { cols: 8, rows: 8 })).toBe(false);
+    expect(canPlaceItem(clockAt9, [], undefined, 'starter_room', { cols: 10, rows: 10 })).toBe(true);
   });
 });
