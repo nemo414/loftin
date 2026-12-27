@@ -54,4 +54,26 @@ describe('syncEngine', () => {
     expect(count).toBe(0);
     expect(getPendingSyncQueue(mem)).toHaveLength(1);
   });
+
+  it('supports spaced repetition review topic upsert and delete sync events', async () => {
+    const up = enqueueSyncEvent(
+      'review_topic_upserted',
+      { userId: 'u1', topic: { id: 'rev-1', title: 'Calculus', stageIndex: 0 } },
+      mem,
+    );
+    const del = enqueueSyncEvent(
+      'review_topic_deleted',
+      { userId: 'u1', topicId: 'rev-0' },
+      mem,
+    );
+
+    const synced = await flushSyncQueue(
+      async (events) => ({ syncedIds: events.map((ev) => ev.id) }),
+      mem,
+    );
+    expect(synced).toBe(2);
+    expect(up.type).toBe('review_topic_upserted');
+    expect(del.type).toBe('review_topic_deleted');
+    expect(getPendingSyncQueue(mem)).toHaveLength(0);
+  });
 });
