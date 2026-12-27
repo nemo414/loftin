@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Beta-Ready Release (Share Cards, Daily Focus Goal, Custom Pomodoro, Quiet Co-Working, Launch Polish, Spotify Embed)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (16/16 files, 72/72 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.24 MB)
+- **Active Phase:** Beta-Ready Release (Launch Polish, Retention Loop, Blender Hero GLBs, Tauri System Tray & NSIS Installer)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (16/16 files, 72/72 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,245,632` B (`<= 5 MB`), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Tauri v2 System Tray & Windows NSIS Installer (`feat/tauri-tray-and-installer`)**:
+  - Enabled `tray-icon` feature in `src-tauri/Cargo.toml` and registered a native Windows System Tray in `src-tauri/src/main.rs` (`Show Loftin`, `Toggle Mini Companion`, `Hide to Tray`, `Quit Loftin`, left-click window restore, shared `IS_MINI_MODE` flag) plus `hide_to_tray` command.
+  - Exported `hideDesktopToTray()` in `src/services/desktopWindow.ts` and added `"tauri:build": "npx --yes @tauri-apps/cli@2 build --bundles nsis"` in `package.json`.
+  - Verified optimized release binary `src-tauri/target/release/loftin.exe` (`8,921,088` B / 8.51 MiB) and NSIS setup installer `src-tauri/target/release/bundle/nsis/Loftin_0.1.0_x64-setup.exe` (`6,324,002` B / 6.03 MiB).
 - *2026-12-27:* Completed **Headless Blender 5.3 Draco Hero GLB Assets (`feat/blender-hero-glb-assets`)**:
   - Exported 5 beveled Draco level-6 `.glb` hero models via headless Blender 5.3 (`loftin_pet_shiba.glb` 50,036 B with `Pet_Body`/`Pet_Head`/`Pet_Tail` pivots, `loftin_bed_mod.glb` 26,704 B, `loftin_shelf.glb` 29,056 B, `loftin_chair_ergo.glb` 31,796 B facing `-Z`, and `loftin_monitor_uw.glb` 13,260 B). Total `public/models/*.glb` payload is `4,245,632` bytes (safely under the `5,242,880` byte CI cap).
   - Wired `modelUrl` in `src/data/catalog.ts`, generalized `AnimatedGlbPet` in `src/components/canvas/Pet.tsx` for both Mochi and Kuro, wired `loftin_chair_ergo.glb` for `useErgoChairVisual` and `loftin_monitor_uw.glb` with live `monitorTexture` overlay at `z = -0.084` in `src/components/canvas/FurnitureItem.tsx`, and updated `public/models/README.md`.
