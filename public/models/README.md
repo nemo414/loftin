@@ -16,3 +16,22 @@ Loftin supports lazy-loaded **Draco-compressed `.glb`** models with automatic fa
 3. Set `modelUrl: '/models/furn_chair_ergo.glb'` on the matching item in `src/data/catalog.ts`.
 
 Only `.glb` files for items currently placed in `placedItems` are fetched at runtime. If a file is missing, Loftin automatically renders the procedural placeholder without blocking.
+
+## Current Draco `.glb` Hero Models
+Total payload: `4,245,632` bytes (`<= 5 MB` CI budget).
+
+| File | Bytes | Role |
+| :--- | ---: | :--- |
+| `loftin_room_nyc.glb` | 1,854,044 | NYC Winter Apartment shell |
+| `loftin_character.glb` | 958,820 | Yuki avatar |
+| `loftin_studio.glb` | 874,156 | Warm Walnut Studio shell |
+| `loftin_pet_cat.glb` | 215,152 | Mochi the Persian Cat (`Pet_Body`, `Pet_Head`, `Pet_Tail`) |
+| `loftin_coffee_station.glb` | 121,824 | Coffee Station desk prop |
+| `loftin_char_nyc.glb` | 51,932 | Peter avatar |
+| `loftin_pet_shiba.glb` | 50,036 | Kuro the Shiba Inu (`Pet_Body`, `Pet_Head`, `Pet_Tail`) |
+| `loftin_chair_ergo.glb` | 31,796 | Ergonomic Study Chair |
+| `loftin_shelf.glb` | 29,056 | White Bookshelf |
+| `loftin_bed_mod.glb` | 26,704 | Minimalist Bed |
+| `loftin_monitor_uw.glb` | 13,260 | Ultrawide Monitor frame + mechanical keyboard (live screen overlay) |
+| `loftin_cat_bed.glb` | 12,732 | Boucle Cat Bed |
+| `loftin_floor_lamp.glb` | 6,120 | Arched Brass Lamp |
