@@ -69,11 +69,44 @@ export interface AuthStore {
   logout(): Promise<void>;
 }
 
+export type BlushStyle = 'none' | 'soft_peach' | 'rosy_pink' | 'sun_kissed' | 'berry';
+export type AvatarHatId =
+  | 'none'
+  | 'bunny_beanie'
+  | 'witch_hat'
+  | 'beret'
+  | 'bucket_hat'
+  | 'cat_ears'
+  | 'headphones'
+  | 'ribbon_bow'
+  | 'crown';
+export type AvatarNeckId =
+  | 'none'
+  | 'necktie'
+  | 'ribbon_scarf_gold'
+  | 'ribbon_scarf_pink'
+  | 'ribbon_scarf_blue'
+  | 'pearl_necklace';
+
 export interface CharacterStyle {
   sweaterTint: string;
   hairTint: string;
   glassesEnabled: boolean;
   glassesColor: string;
+  blushStyle: BlushStyle;
+  lipColor: string; // 'default' or hex
+  eyeColor: string; // 'default' or hex
+  frecklesEnabled: boolean;
+  hatId: AvatarHatId;
+  neckId: AvatarNeckId;
+}
+
+export interface SavedOutfit {
+  id: string;
+  name: string;
+  characterId: CharacterId;
+  style: CharacterStyle;
+  createdAt: number;
 }
 
 export interface CosmeticItem {
@@ -214,6 +247,7 @@ export interface UserStore {
   activeRoomId: RoomThemeId;
   activeCharacterId: CharacterId;
   characterStyle: CharacterStyle;
+  favoriteOutfits: SavedOutfit[];
   studyArc: StudyArcId;
   unlockedChapters: string[];
   pendingDeliveries: PendingDelivery[];
@@ -236,6 +270,8 @@ export interface UserStore {
   expandStarterRoom(roomLevel: RoomLevel): boolean;
   setActiveCharacterId(characterId: CharacterId): void;
   setCharacterStyle(patch: Partial<CharacterStyle>): void;
+  saveFavoriteOutfit(name: string, characterId: CharacterId, style: CharacterStyle): SavedOutfit;
+  removeFavoriteOutfit(outfitId: string): void;
   setStudyArc(arc: StudyArcId): void;
   unlockChapter(chapterId: string): void;
   unboxDelivery(itemId: string): void;

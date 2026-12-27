@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Shirt,
   ShoppingBag,
+  Sparkles,
   Sun,
   Sunrise,
   Sunset,
@@ -72,6 +73,7 @@ interface TopBarProps {
   onOpenFeedback: () => void;
   onOpenCredits: () => void;
   onOpenWardrobe: () => void;
+  onOpenAvatarStudio: () => void;
   onOpenShop: () => void;
   onToggleEditMode: () => void;
 }
@@ -88,6 +90,7 @@ export function TopBar({
   onOpenFeedback,
   onOpenCredits,
   onOpenWardrobe,
+  onOpenAvatarStudio,
   onOpenShop,
   onToggleEditMode,
 }: TopBarProps) {
@@ -400,6 +403,17 @@ export function TopBar({
                       <button
                         type="button"
                         onClick={() => {
+                          onOpenAvatarStudio();
+                          setIsCompactMenuOpen(false);
+                        }}
+                        className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium ${hoverItem}`}
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+                        <span>Avatar Studio</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
                           onOpenWardrobe();
                           setIsCompactMenuOpen(false);
                         }}
@@ -679,6 +693,20 @@ export function TopBar({
           {!isLockingIn && (
             <>
               <span className={`my-0.5 h-px w-5 ${dividerColor}`} aria-hidden="true" />
+
+              <button
+                type="button"
+                onClick={onOpenAvatarStudio}
+                aria-label="Avatar Styling Studio"
+                className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${mutedText} ${hoverItem}`}
+              >
+                <Sparkles className="h-4 w-4 text-accent-primary" aria-hidden="true" />
+                <span
+                  className={`pointer-events-none absolute right-12 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium opacity-0 shadow-md transition-opacity group-hover:opacity-100 ${tooltipSurface}`}
+                >
+                  Avatar Studio
+                </span>
+              </button>
 
               <button
                 type="button"

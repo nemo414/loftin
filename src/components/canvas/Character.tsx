@@ -3,14 +3,24 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CHARACTER_MODELS } from '../../data/rooms.ts';
+import { getBlushSpec } from '../../data/avatarCatalog.ts';
+import {
+  buildHatAttachment,
+  buildNeckAttachment,
+  type ProceduralAttachmentBundle,
+} from '../../lib/avatarAccessories3d.ts';
 import {
   DEFAULT_DESK_CONTACT,
   computeDeskArmBaseRotZ,
   type ArmSupportPoint,
   type DeskContactInfo,
 } from '../../lib/deskInteraction.ts';
-import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../../store/useUserStore.ts';
-import type { CharacterId, CharacterState } from '../../types/loftin.ts';
+import {
+  DEFAULT_CHARACTER_STYLE,
+  normalizeCharacterStyle,
+  useUserStore,
+} from '../../store/useUserStore.ts';
+import type { CharacterId, CharacterState, CharacterStyle } from '../../types/loftin.ts';
 
 const CHAIR_POSITION: readonly [number, number, number] = [-0.78, 0, 0.02];
 
@@ -42,6 +52,7 @@ interface AnimatedGlbCharacterProps {
   position: readonly [number, number, number];
   rotationY: number;
   deskContact: DeskContactInfo;
+  styleOverride?: CharacterStyle;
 }
 
 function sampleArmLowerEnvelope(armNode: THREE.Object3D | null): ArmSupportPoint[] {
@@ -82,16 +93,25 @@ function AnimatedGlbCharacter({
   position,
   rotationY,
   deskContact,
+  styleOverride,
 }: AnimatedGlbCharacterProps) {
   const gltf = useGLTF(modelUrl, '/draco/');
   const rootRef = useRef<THREE.Group>(null);
   const hasInitPoseRef = useRef(false);
-  const characterStyle = useUserStore((s) => s.characterStyle) ?? DEFAULT_CHARACTER_STYLE;
+  const storeStyle = useUserStore((s) => s.characterStyle) ?? DEFAULT_CHARACTER_STYLE;
+  const characterStyle = useMemo(
+    () => normalizeCharacterStyle(styleOverride ?? storeStyle),
+    [storeStyle, styleOverride],
+  );
+  const hatBundleRef = useRef<ProceduralAttachmentBundle | null>(null);
+  const neckBundleRef = useRef<ProceduralAttachmentBundle | null>(null);
 
   const rig = useMemo(() => {
     const clone = gltf.scene.clone(true);
     const sweaterMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
     const hairMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
+    const eyeIrisMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
+    const lipMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
     const glassesMats: THREE.MeshStandardMaterial[] = [];
     const glassesMeshes: THREE.Object3D[] = [];
     const eyeMeshes: THREE.Object3D[] = [];
@@ -110,25 +130,45 @@ function AnimatedGlbCharacter({
           eyeMeshes.push(child);
         }
 
+        const isIrisMesh = child.name.includes('EyeIris');
+        const isMouthMesh = child.name.includes('Mouth') || child.name.includes('Lip');
+
         const mats = Array.isArray(child.material) ? child.material : [child.material];
         const nextMats = mats.map((mat) => {
           if (mat instanceof THREE.MeshStandardMaterial) {
-            if (mat.name === 'Girl_SweaterKnit' || mat.name === 'Girl_SweaterRib') {
+            const mName = mat.name;
+            if (
+              mName === 'Girl_SweaterKnit' ||
+              mName === 'Girl_SweaterRib' ||
+              /sweater|hoodie|shirt|jacket|coat|top/i.test(mName)
+            ) {
               const c = mat.clone();
               clonedMats.push(c);
               sweaterMats.push({ mat: c, baseColor: c.color.clone() });
               return c;
             }
-            if (mat.name === 'Girl_HairChestnut') {
+            if (mName === 'Girl_HairChestnut' || /hair/i.test(mName)) {
               const c = mat.clone();
               clonedMats.push(c);
               hairMats.push({ mat: c, baseColor: c.color.clone() });
               return c;
             }
-            if (mat.name === 'Girl_GlassesLavender') {
+            if (mName === 'Girl_GlassesLavender' || /glass/i.test(mName)) {
               const c = mat.clone();
               clonedMats.push(c);
               glassesMats.push(c);
+              return c;
+            }
+            if (isIrisMesh || /iris/i.test(mName)) {
+              const c = mat.clone();
+              clonedMats.push(c);
+              eyeIrisMats.push({ mat: c, baseColor: c.color.clone() });
+              return c;
+            }
+            if (isMouthMesh || /mouth|lip/i.test(mName)) {
+              const c = mat.clone();
+              clonedMats.push(c);
+              lipMats.push({ mat: c, baseColor: c.color.clone() });
               return c;
             }
           }
@@ -201,6 +241,7 @@ function AnimatedGlbCharacter({
       const mouthMat = new THREE.MeshStandardMaterial({ color: '#A96858', roughness: 0.8 });
       createdGeos.push(mouthGeo);
       clonedMats.push(mouthMat);
+      lipMats.push({ mat: mouthMat, baseColor: mouthMat.color.clone() });
       const mouthWrapper = new THREE.Group();
       mouthWrapper.position.set(-0.13, 0.14, 0);
       mouthWrapper.rotation.set(0, Math.PI / 2, -0.22);
@@ -209,26 +250,55 @@ function AnimatedGlbCharacter({
       mouthWrapper.add(mouthMesh);
       faceGroup.add(mouthWrapper);
 
-      // Soft warm cheek blush
-      const blushGeo = new THREE.CircleGeometry(0.017, 16);
-      const blushMat = new THREE.MeshStandardMaterial({
-        color: '#E38F86',
+      head.add(faceGroup);
+    }
+
+    // Customizable Makeup Layer (Blush + Freckles) attached to Char_Head for all avatars
+    let blushMat: THREE.MeshStandardMaterial | null = null;
+    let frecklesGroup: THREE.Group | null = null;
+    if (head) {
+      const blushGeo = new THREE.CircleGeometry(0.022, 18);
+      blushMat = new THREE.MeshStandardMaterial({
+        color: '#EE9A8A',
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.32,
         roughness: 0.95,
         depthWrite: false,
       });
       createdGeos.push(blushGeo);
       clonedMats.push(blushMat);
-      const blushL = new THREE.Mesh(blushGeo, blushMat);
-      blushL.position.set(-0.122, 0.146, 0.062);
-      blushL.rotation.y = -Math.PI / 2 + 0.52;
-      const blushR = new THREE.Mesh(blushGeo, blushMat);
-      blushR.position.set(-0.122, 0.146, -0.062);
-      blushR.rotation.y = -Math.PI / 2 - 0.52;
-      faceGroup.add(blushL, blushR);
 
-      head.add(faceGroup);
+      const blushL = new THREE.Mesh(blushGeo, blushMat);
+      blushL.name = 'Char_MakeupBlush_L';
+      blushL.position.set(-0.126, 0.145, 0.062);
+      blushL.rotation.y = -Math.PI / 2 + 0.48;
+      const blushR = new THREE.Mesh(blushGeo, blushMat);
+      blushR.name = 'Char_MakeupBlush_R';
+      blushR.position.set(-0.126, 0.145, -0.062);
+      blushR.rotation.y = -Math.PI / 2 - 0.48;
+      head.add(blushL, blushR);
+
+      frecklesGroup = new THREE.Group();
+      frecklesGroup.name = 'Char_MakeupFreckles';
+      const freckleGeo = new THREE.SphereGeometry(0.0028, 6, 6);
+      const freckleMat = new THREE.MeshStandardMaterial({ color: '#9C6248', roughness: 0.9 });
+      createdGeos.push(freckleGeo);
+      clonedMats.push(freckleMat);
+      const dotPositions: [number, number, number][] = [
+        [-0.132, 0.156, 0.045],
+        [-0.129, 0.151, 0.056],
+        [-0.134, 0.153, 0.036],
+        [-0.132, 0.156, -0.045],
+        [-0.129, 0.151, -0.056],
+        [-0.134, 0.153, -0.036],
+      ];
+      for (const [fx, fy, fz] of dotPositions) {
+        const dot = new THREE.Mesh(freckleGeo, freckleMat);
+        dot.position.set(fx, fy, fz);
+        frecklesGroup.add(dot);
+      }
+      frecklesGroup.visible = false;
+      head.add(frecklesGroup);
     }
 
     clone.updateMatrixWorld(true);
@@ -253,6 +323,10 @@ function AnimatedGlbCharacter({
       supportPoints,
       sweaterMats,
       hairMats,
+      eyeIrisMats,
+      lipMats,
+      blushMat,
+      frecklesGroup,
       glassesMats,
       glassesMeshes,
       eyeMeshes,
@@ -272,7 +346,7 @@ function AnimatedGlbCharacter({
     };
   }, [rig]);
 
-  // Apply live Wardrobe colors & glasses toggle (multiply against each material's baseColor)
+  // Apply live Wardrobe & Makeup colors, eye/lip/blush/freckles, and glasses toggle
   useEffect(() => {
     const sweaterTint = new THREE.Color(characterStyle.sweaterTint);
     for (const { mat, baseColor } of rig.sweaterMats) {
@@ -288,13 +362,72 @@ function AnimatedGlbCharacter({
     for (const mesh of rig.glassesMeshes) {
       mesh.visible = characterStyle.glassesEnabled;
     }
-  }, [
-    characterStyle.glassesColor,
-    characterStyle.glassesEnabled,
-    characterStyle.hairTint,
-    characterStyle.sweaterTint,
-    rig,
-  ]);
+    for (const { mat, baseColor } of rig.eyeIrisMats) {
+      if (characterStyle.eyeColor === 'default') {
+        mat.color.copy(baseColor);
+      } else {
+        mat.color.set(characterStyle.eyeColor);
+      }
+    }
+    for (const { mat, baseColor } of rig.lipMats) {
+      if (characterStyle.lipColor === 'default') {
+        mat.color.copy(baseColor);
+      } else {
+        mat.color.set(characterStyle.lipColor);
+      }
+    }
+    if (rig.blushMat) {
+      const blush = getBlushSpec(characterStyle.blushStyle);
+      rig.blushMat.color.set(blush.color);
+      rig.blushMat.opacity = blush.opacity;
+      rig.blushMat.visible = blush.opacity > 0;
+    }
+    if (rig.frecklesGroup) {
+      rig.frecklesGroup.visible = characterStyle.frecklesEnabled;
+    }
+  }, [characterStyle, rig]);
+
+  // Mount / swap 3D headwear on Char_Head cleanly
+  useEffect(() => {
+    const cleanup = () => {
+      if (hatBundleRef.current) {
+        hatBundleRef.current.group.removeFromParent();
+        for (const g of hatBundleRef.current.disposables.geometries) g.dispose();
+        for (const m of hatBundleRef.current.disposables.materials) m.dispose();
+        hatBundleRef.current = null;
+      }
+    };
+    cleanup();
+    if (rig.head && characterStyle.hatId !== 'none') {
+      const bundle = buildHatAttachment(characterStyle.hatId);
+      if (bundle) {
+        rig.head.add(bundle.group);
+        hatBundleRef.current = bundle;
+      }
+    }
+    return cleanup;
+  }, [characterStyle.hatId, rig.head]);
+
+  // Mount / swap 3D neckwear on Char_Torso cleanly
+  useEffect(() => {
+    const cleanup = () => {
+      if (neckBundleRef.current) {
+        neckBundleRef.current.group.removeFromParent();
+        for (const g of neckBundleRef.current.disposables.geometries) g.dispose();
+        for (const m of neckBundleRef.current.disposables.materials) m.dispose();
+        neckBundleRef.current = null;
+      }
+    };
+    cleanup();
+    if (rig.torso && characterStyle.neckId !== 'none') {
+      const bundle = buildNeckAttachment(characterStyle.neckId);
+      if (bundle) {
+        rig.torso.add(bundle.group);
+        neckBundleRef.current = bundle;
+      }
+    }
+    return cleanup;
+  }, [characterStyle.neckId, rig.torso]);
 
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime;
@@ -472,6 +605,7 @@ interface CharacterProps {
   position?: readonly [number, number, number];
   rotationY?: number;
   deskContact?: DeskContactInfo;
+  styleOverride?: CharacterStyle;
 }
 
 export function Character({
@@ -480,6 +614,7 @@ export function Character({
   position = CHAIR_POSITION,
   rotationY = 0,
   deskContact = DEFAULT_DESK_CONTACT,
+  styleOverride,
 }: CharacterProps) {
   const modelUrl = CHARACTER_MODELS[characterId].modelUrl;
   return (
@@ -492,6 +627,7 @@ export function Character({
           position={position}
           rotationY={rotationY}
           deskContact={deskContact}
+          styleOverride={styleOverride}
         />
       </Suspense>
     </CharErrorBoundary>

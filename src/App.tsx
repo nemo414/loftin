@@ -4,6 +4,7 @@ import { CAMERA_RESET_EVENT } from './components/canvas/CameraRig.tsx';
 import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
 import { AuthModal } from './components/hud/AuthModal.tsx';
+import { AvatarStudioModal } from './components/hud/AvatarStudioModal.tsx';
 import { FeedbackModal } from './components/hud/FeedbackModal.tsx';
 import { ItemThumbnail } from './components/hud/ItemThumbnail.tsx';
 import { LegalCreditsModal } from './components/hud/LegalCreditsModal.tsx';
@@ -93,6 +94,7 @@ export function App() {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
   const [isWardrobeOpen, setIsWardrobeOpen] = useState(false);
+  const [isAvatarStudioOpen, setIsAvatarStudioOpen] = useState(false);
   const [previewRoomId, setPreviewRoomId] = useState<RoomThemeId | null>(null);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
@@ -158,6 +160,7 @@ export function App() {
 
     if (currentPhase === 'focus') {
       setIsShopOpen(false);
+      setIsAvatarStudioOpen(false);
       setIsWardrobeOpen(false);
       setPreviewRoomId(null);
       setPendingItemId(null);
@@ -632,7 +635,9 @@ export function App() {
           setIsMovingSelected(true);
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
-        isOverlayPaused={isProfileOpen || isAuthOpen || isFeedbackOpen || isCreditsOpen}
+        isOverlayPaused={
+          isProfileOpen || isAuthOpen || isFeedbackOpen || isCreditsOpen || isAvatarStudioOpen
+        }
         isLiveModalOpen={isWardrobeOpen || isShopOpen}
       />
 
@@ -654,6 +659,7 @@ export function App() {
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenCredits={() => setIsCreditsOpen(true)}
         onOpenWardrobe={() => setIsWardrobeOpen(true)}
+        onOpenAvatarStudio={() => setIsAvatarStudioOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
         onToggleEditMode={handleToggleEditMode}
       />
@@ -1000,10 +1006,17 @@ export function App() {
           setPreviewRoomId(null);
         }}
         onOpenShop={() => setIsShopOpen(true)}
+        onOpenAvatarStudio={() => setIsAvatarStudioOpen(true)}
         onNotify={showToast}
         timeOfDay={timeOfDay}
         previewRoomId={previewRoomId}
         onPreviewRoom={setPreviewRoomId}
+      />
+
+      <AvatarStudioModal
+        isOpen={isAvatarStudioOpen}
+        onClose={() => setIsAvatarStudioOpen(false)}
+        onSaveComplete={showToast}
       />
 
       <ShopModal
@@ -1038,6 +1051,7 @@ export function App() {
         !isEditMode &&
         !isShopOpen &&
         !isWardrobeOpen &&
+        !isAvatarStudioOpen &&
         !isProfileOpen &&
         !isAuthOpen &&
         !isFeedbackOpen &&
