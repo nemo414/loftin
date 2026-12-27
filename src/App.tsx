@@ -1,5 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, RotateCcw, RotateCw, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ListTodo,
+  PencilRuler,
+  RotateCcw,
+  RotateCw,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  Undo2,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { CAMERA_RESET_EVENT } from './components/canvas/CameraRig.tsx';
 import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
@@ -649,18 +662,29 @@ export function App() {
         hasActiveSound={hasActiveSound}
         onToggleTasks={() => {
           setIsSoundOpen(false);
+          setIsShopOpen(false);
           setIsTasksOpen((open) => !open);
         }}
         onToggleSound={() => {
           setIsTasksOpen(false);
+          setIsShopOpen(false);
           setIsSoundOpen((open) => !open);
         }}
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenCredits={() => setIsCreditsOpen(true)}
-        onOpenAvatarStudio={() => setIsAvatarStudioOpen(true)}
-        onOpenShop={() => setIsShopOpen(true)}
+        onOpenAvatarStudio={() => {
+          setIsTasksOpen(false);
+          setIsSoundOpen(false);
+          setIsShopOpen(false);
+          setIsAvatarStudioOpen(true);
+        }}
+        onOpenShop={() => {
+          setIsTasksOpen(false);
+          setIsSoundOpen(false);
+          setIsShopOpen(true);
+        }}
         onOpenCoinStore={() => setIsCoinStoreOpen(true)}
         onToggleEditMode={handleToggleEditMode}
       />
@@ -684,6 +708,11 @@ export function App() {
           blurtNote={blurtNote}
           onBlurtNoteChange={setBlurtNote}
           onNotify={showToast}
+          onOpenMethodSelector={() => {
+            setIsTasksOpen(false);
+            setIsSoundOpen(false);
+            setIsShopOpen(false);
+          }}
           isCoffeeSteaming={isCoffeeSteaming}
           onBrewCoffee={() => {
             setIsCoffeeSteaming(true);
@@ -693,7 +722,7 @@ export function App() {
       ) : (
         <section
           aria-label="Edit room controls"
-          className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 sm:bottom-5"
+          className="pointer-events-none fixed inset-x-0 bottom-2 z-20 flex flex-col items-center gap-2 px-2 min-[600px]:bottom-5 min-[600px]:px-3"
         >
           {/* Placing Mode Bar */}
           {pendingCatalog ? (
@@ -802,7 +831,7 @@ export function App() {
               </button>
             </div>
           ) : (
-            /* Opsi 3: Minimalist macOS-Style Floating Icon Dock */
+            /* Layer B Unified Cozy Edit Dock (horizontal swipe strip on <600px) */
             <div
               onWheel={(e) => {
                 if (totalDockPages <= 1) return;
@@ -812,17 +841,17 @@ export function App() {
                   Math.max(0, Math.min(totalDockPages - 1, Math.min(p, totalDockPages - 1) + dir)),
                 );
               }}
-              className={`pointer-events-auto flex max-w-[calc(100vw-1rem)] items-center gap-2 overflow-visible rounded-full px-3 py-2 text-xs ${glassClass}`}
+              className="catalog-surface pointer-events-auto flex max-w-[calc(100vw-0.75rem)] items-center gap-2 overflow-x-auto rounded-2xl px-3 py-2 text-xs min-[600px]:overflow-visible min-[600px]:rounded-full"
             >
               {unplacedOwnedItems.length > 0 ? (
-                <div className="flex items-center gap-1.5 overflow-visible">
+                <div className="studio-scroll-hidden flex items-center gap-1.5 overflow-x-auto min-[600px]:overflow-visible">
                   {totalDockPages > 1 && (
                     <button
                       type="button"
                       disabled={safeDockPage <= 0}
                       onClick={() => setDockPage((p) => Math.max(0, Math.min(p, totalDockPages - 1) - 1))}
                       aria-label="Previous items"
-                      className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${mutedTextClass} ${hoverItemClass}`}
+                      className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#756E65] transition-colors hover:bg-[#EFEAE0] disabled:cursor-not-allowed disabled:opacity-30 min-[600px]:flex"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -834,26 +863,15 @@ export function App() {
                       type="button"
                       onClick={() => handleStartPlaceItem(item.id)}
                       aria-label={`Place ${item.name}`}
-                      className={`group relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border transition-all duration-150 hover:-translate-y-1.5 hover:scale-110 ${
-                        isDark
-                          ? 'border-white/18 bg-white/[0.11] hover:border-white/55 hover:bg-white/[0.24]'
-                          : 'border-black/10 bg-white/60 hover:border-[#242220]/35 hover:bg-white/95'
-                      }`}
+                      className="group relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#DFD8CA] bg-[#EFEAE0] transition-all duration-150 hover:-translate-y-1 hover:border-[#B86B4B]"
                     >
                       <ItemThumbnail
                         itemId={item.id}
                         accentColor={item.color}
-                        isDark={isDark}
-                        size="sm"
+                        size="md"
                         variant="bare"
                       />
-                      <span
-                        className={`pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold opacity-0 shadow-lg transition-opacity group-hover:opacity-100 ${
-                          isDark
-                            ? 'bg-[#10131A]/95 text-[#FBF9F6]'
-                            : 'bg-[#242220]/94 text-[#FAF8F4]'
-                        }`}
-                      >
+                      <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2B2723] px-2.5 py-1 text-[10px] font-semibold text-[#F7F4EE] opacity-0 shadow-lg transition-opacity group-hover:opacity-100 min-[600px]:inline">
                         {item.name} · {item.footprint[0]}×{item.footprint[1]}
                       </span>
                     </button>
@@ -865,22 +883,19 @@ export function App() {
                       disabled={safeDockPage >= totalDockPages - 1}
                       onClick={() => setDockPage((p) => Math.min(totalDockPages - 1, p + 1))}
                       aria-label="Next items"
-                      className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${mutedTextClass} ${hoverItemClass}`}
+                      className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#756E65] transition-colors hover:bg-[#EFEAE0] disabled:cursor-not-allowed disabled:opacity-30 min-[600px]:flex"
                     >
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   )}
                 </div>
               ) : (
-                <span className={`px-2 text-[11px] ${mutedTextClass}`}>
+                <span className="px-2 text-[11px] text-[#756E65]">
                   Click any room item to move
                 </span>
               )}
 
-              <span
-                className={`mx-0.5 h-6 w-px shrink-0 ${isDark ? 'bg-white/20' : 'bg-black/12'}`}
-                aria-hidden="true"
-              />
+              <span className="mx-0.5 h-6 w-px shrink-0 bg-[#DFD8CA]" aria-hidden="true" />
 
               <div className="flex shrink-0 items-center gap-1.5">
                 {editSnapshotRef.current !== null && (
@@ -889,11 +904,7 @@ export function App() {
                     onClick={handleRevertEditSession}
                     title="Revert changes made in this Edit session"
                     aria-label="Revert edit session"
-                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
-                      isDark
-                        ? 'border-white/16 bg-white/12 text-white/85 hover:bg-white/22'
-                        : 'border-black/10 bg-black/[0.06] text-[#242220]/80 hover:bg-black/12'
-                    }`}
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#DFD8CA] bg-[#EFEAE0] text-[#756E65] transition-colors hover:text-[#2B2723]"
                   >
                     <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -904,11 +915,7 @@ export function App() {
                   onClick={() => setIsConfirmingReset(true)}
                   title="Reset room to default"
                   aria-label="Reset room to default"
-                  className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
-                    isDark
-                      ? 'border-white/16 bg-white/12 text-white/85 hover:bg-danger/30 hover:text-white'
-                      : 'border-black/10 bg-black/[0.06] text-[#242220]/80 hover:bg-danger/15 hover:text-danger'
-                  }`}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#DFD8CA] bg-[#EFEAE0] text-[#756E65] transition-colors hover:text-[#C84B31]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -916,11 +923,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setIsShopOpen(true)}
-                  className={`flex h-9 cursor-pointer items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
-                    isDark
-                      ? 'border-white/18 bg-white/14 text-white hover:bg-white/24'
-                      : 'border-black/10 bg-black/[0.06] text-[#242220] hover:bg-black/12'
-                  }`}
+                  className="flex h-9 cursor-pointer items-center rounded-full border border-[#DFD8CA] bg-[#EFEAE0] px-3.5 text-xs font-semibold text-[#2B2723] transition-colors hover:bg-white"
                 >
                   Shop
                 </button>
@@ -928,9 +931,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={exitEditMode}
-                  className={`flex h-9 cursor-pointer items-center rounded-full px-4 text-xs font-semibold transition-opacity hover:opacity-90 ${
-                    isDark ? 'bg-white text-[#181C24]' : 'bg-[#242220] text-[#FAF8F4]'
-                  }`}
+                  className="flex h-9 cursor-pointer items-center rounded-full bg-[#4E6E5D] px-4 text-xs font-semibold text-[#F7F4EE] transition-opacity hover:opacity-90"
                 >
                   Done
                 </button>
@@ -938,6 +939,83 @@ export function App() {
             </div>
           )}
         </section>
+      )}
+
+      {/* Split-Screen Bottom Action Dock (< 600px, 52px bar; hidden in Edit Mode where Compact Edit Bar takes over) */}
+      {!isEditMode && (
+        <nav
+          aria-label="Mobile quick actions"
+          className={`pointer-events-auto fixed inset-x-0 bottom-0 z-20 flex h-[52px] items-center justify-around border-t px-2 min-[600px]:hidden ${glassClass}`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setIsSoundOpen(false);
+              setIsShopOpen(false);
+              setIsTasksOpen((open) => !open);
+            }}
+            aria-pressed={isTasksOpen}
+            className={`flex h-9 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors ${
+              isTasksOpen ? 'text-[#4E6E5D]' : mutedTextClass
+            }`}
+          >
+            <ListTodo className="h-4 w-4" aria-hidden="true" />
+            <span>Tasks</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsTasksOpen(false);
+              setIsShopOpen(false);
+              setIsSoundOpen((open) => !open);
+            }}
+            aria-pressed={isSoundOpen}
+            className={`relative flex h-9 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors ${
+              isSoundOpen ? 'text-[#4E6E5D]' : mutedTextClass
+            }`}
+          >
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+            <span>Sound</span>
+            {hasActiveSound && (
+              <span className="absolute top-1 right-1/3 h-1.5 w-1.5 rounded-full bg-[#4E6E5D]" />
+            )}
+          </button>
+
+          {!isLockingIn && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsTasksOpen(false);
+                  setIsSoundOpen(false);
+                  setIsShopOpen((open) => !open);
+                }}
+                aria-pressed={isShopOpen}
+                className={`flex h-9 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors ${
+                  isShopOpen ? 'text-[#B86B4B]' : mutedTextClass
+                }`}
+              >
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                <span>Shop</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsTasksOpen(false);
+                  setIsSoundOpen(false);
+                  setIsShopOpen(false);
+                  handleToggleEditMode();
+                }}
+                className={`flex h-9 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors ${mutedTextClass}`}
+              >
+                <PencilRuler className="h-4 w-4" aria-hidden="true" />
+                <span>Edit</span>
+              </button>
+            </>
+          )}
+        </nav>
       )}
 
       {/* Subtle Toast Notification */}
@@ -996,6 +1074,10 @@ export function App() {
         onClose={() => setIsShopOpen(false)}
         timeOfDay={timeOfDay}
         onStartPlaceItem={handleStartPlaceItem}
+        onOpenCoinStore={() => {
+          setIsShopOpen(false);
+          setIsCoinStoreOpen(true);
+        }}
         onNotify={showToast}
       />
 

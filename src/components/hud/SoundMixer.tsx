@@ -414,7 +414,7 @@ export function SoundMixer({
       aria-hidden={!isOpen || undefined}
       className={
         isOpen
-          ? `animate-loftin-in studio-scroll pointer-events-auto fixed right-3 top-14 z-30 max-h-[calc(100vh-4.5rem)] w-76 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[24px] p-4 sm:right-4 sm:top-16 ${glassClass}`
+          ? `animate-loftin-in studio-scroll pointer-events-auto fixed inset-x-0 bottom-0 z-30 max-h-[55vh] w-full overflow-y-auto rounded-t-2xl p-4 min-[600px]:inset-x-auto min-[600px]:top-16 min-[600px]:right-4 min-[600px]:bottom-auto min-[600px]:max-h-[calc(100vh-4.5rem)] min-[600px]:w-76 min-[600px]:rounded-[24px] ${glassClass}`
           : 'pointer-events-none fixed -left-[9999px] top-0 h-[152px] w-76 opacity-0'
       }
     >
