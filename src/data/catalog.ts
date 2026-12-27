@@ -164,6 +164,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 300,
     footprint: [1, 1],
     color: '#3A404D',
+    modelUrl: '/models/loftin_chair_ergo.glb',
   },
   {
     id: 'prop_monitor_uw',
@@ -180,6 +181,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 400,
     footprint: [2, 1],
     color: '#F2EDE4',
+    modelUrl: '/models/loftin_shelf.glb',
   },
   {
     id: 'furn_cat_bed',
@@ -215,6 +217,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 500,
     footprint: [2, 3],
     color: '#DDD5C7',
+    modelUrl: '/models/loftin_bed_mod.glb',
   },
 ] as const;
 
