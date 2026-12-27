@@ -264,6 +264,53 @@ describe('detectCharacterDeskContact', () => {
       expect(contact.activity).toBe('writing');
     }
   });
+
+  it('detects desk contact inside the seating bay of all 6 architectural desks', () => {
+    const cases: readonly {
+      itemId: string;
+      deskGrid: readonly [number, number];
+      chairGrid: readonly [number, number];
+    }[] = [
+      { itemId: 'furn_desk_compact', deskGrid: [2, 0], chairGrid: [2, 2] },
+      { itemId: 'furn_desk_exec_curve', deskGrid: [2, 0], chairGrid: [3, 2] },
+      { itemId: 'furn_desk_l_left', deskGrid: [2, 0], chairGrid: [3, 2] },
+      { itemId: 'furn_desk_l_right', deskGrid: [2, 0], chairGrid: [4, 2] },
+      { itemId: 'furn_desk_corner', deskGrid: [2, 0], chairGrid: [3, 2] },
+      { itemId: 'furn_desk_command', deskGrid: [2, 0], chairGrid: [3, 2] },
+    ];
+
+    for (const tc of cases) {
+      const items: PlacedItem[] = [
+        {
+          instanceId: `desk-${tc.itemId}`,
+          itemId: tc.itemId,
+          layer: 'main',
+          gridX: tc.deskGrid[0],
+          gridZ: tc.deskGrid[1],
+          rotation: 0,
+        },
+        {
+          instanceId: `chair-${tc.itemId}`,
+          itemId: 'furn_chair_wood',
+          layer: 'main',
+          gridX: tc.chairGrid[0],
+          gridZ: tc.chairGrid[1],
+          rotation: 0,
+        },
+      ];
+      const chair = getDynamicChairTransform(items);
+      expect(chair, tc.itemId).not.toBeNull();
+      const contact = detectCharacterDeskContact({
+        characterPosition: chair!.position,
+        characterRotationY: chair!.rotationY,
+        surfaces: getSurfaceGridsForRoom('starter_room', items),
+        roomId: 'starter_room',
+        placedItems: items,
+      });
+      expect(contact.isAtDesk, tc.itemId).toBe(true);
+      expect(contact.deskSurfaceY, tc.itemId).toBeCloseTo(0.744, 3);
+    }
+  });
 });
 
 describe('computeDeskArmBaseRotZ', () => {
