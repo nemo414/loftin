@@ -98,7 +98,7 @@ export const CHARACTER_MODELS: Record<CharacterId, CharacterConfig> = {
     id: 'vroid_student',
     name: 'Ren',
     subtitle: 'Anime 1:1 · Cozy Knit',
-    modelUrl: '/models/loftin_char_vroid.glb',
+    modelUrl: '/models/loftin_char_vroid.glb?v=2',
   },
 };
 
