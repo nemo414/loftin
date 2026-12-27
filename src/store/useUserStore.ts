@@ -7,14 +7,17 @@ import {
   getCatalogItem,
   getCosmeticItem,
 } from '../data/catalog.ts';
-import { DEFAULT_ROOM_ID, isRoomUnlockedForUser } from '../data/rooms.ts';
+import { DEFAULT_ROOM_ID, ROOM_THEMES, isRoomUnlockedForUser } from '../data/rooms.ts';
+import { getNextStarterRoomTier } from '../lib/progression.ts';
 import type {
   CameraMode,
   CharacterId,
   CharacterStyle,
   RenderStyle,
+  RoomLevel,
   RoomPreset,
   RoomThemeId,
+  StarterRoomTier,
   StudyArcId,
   TimeOfDay,
   UserStore,
@@ -43,6 +46,8 @@ export const useUserStore = create<UserStore>()(
       focusCamera: 'lockin',
       batterySaver: false,
       notificationsEnabled: false,
+      unlockedRooms: [DEFAULT_ROOM_ID],
+      starterRoomTier: 0,
       renderStyle: 'flat3d',
       activeWeather: null,
       activePetId: DEFAULT_PET_ID,
@@ -154,8 +159,44 @@ export const useUserStore = create<UserStore>()(
 
       setActiveRoomId(roomId: RoomThemeId) {
         const isAdmin = selectIsAdmin(useAuthStore.getState());
-        if (!isRoomUnlockedForUser(roomId, isAdmin)) return;
+        if (!isRoomUnlockedForUser(roomId, isAdmin, get().unlockedRooms)) return;
         set({ activeRoomId: roomId });
+      },
+
+      unlockRoom(roomId: RoomThemeId, roomLevel: RoomLevel) {
+        const state = get();
+        const isAdmin = selectIsAdmin(useAuthStore.getState());
+        if (isRoomUnlockedForUser(roomId, isAdmin, state.unlockedRooms)) {
+          set({ activeRoomId: roomId });
+          return true;
+        }
+        const meta = ROOM_THEMES[roomId];
+        if (!meta) return false;
+        if (!isAdmin && (roomLevel < meta.requiredLevel || state.coins < meta.unlockPrice)) {
+          return false;
+        }
+        const nextUnlocked = Array.from(new Set([...state.unlockedRooms, DEFAULT_ROOM_ID, roomId]));
+        set({
+          coins: isAdmin ? state.coins : state.coins - meta.unlockPrice,
+          unlockedRooms: nextUnlocked,
+          activeRoomId: roomId,
+        });
+        return true;
+      },
+
+      expandStarterRoom(roomLevel: RoomLevel) {
+        const state = get();
+        const next = getNextStarterRoomTier(state.starterRoomTier);
+        if (!next) return false;
+        const isAdmin = selectIsAdmin(useAuthStore.getState());
+        if (!isAdmin && (roomLevel < next.requiredLevel || state.coins < next.price)) {
+          return false;
+        }
+        set({
+          coins: isAdmin ? state.coins : state.coins - next.price,
+          starterRoomTier: next.tier,
+        });
+        return true;
       },
 
       setActiveCharacterId(characterId: CharacterId) {
@@ -201,6 +242,8 @@ export const useUserStore = create<UserStore>()(
         focusCamera: state.focusCamera,
         batterySaver: state.batterySaver,
         notificationsEnabled: state.notificationsEnabled,
+        unlockedRooms: state.unlockedRooms,
+        starterRoomTier: state.starterRoomTier,
         renderStyle: state.renderStyle,
         activeWeather: state.activeWeather,
         activePetId: state.activePetId,
@@ -217,9 +260,18 @@ export const useUserStore = create<UserStore>()(
         const parsed = (persisted ?? {}) as Partial<UserStore>;
         const isAdmin = selectIsAdmin(useAuthStore.getState());
         const persistedRoom = parsed.activeRoomId ?? DEFAULT_ROOM_ID;
-        const safeRoomId = isRoomUnlockedForUser(persistedRoom, isAdmin)
+        const mergedUnlocked = Array.from(
+          new Set<RoomThemeId>([
+            DEFAULT_ROOM_ID,
+            ...(Array.isArray(parsed.unlockedRooms) ? parsed.unlockedRooms : []),
+          ]),
+        );
+        const safeRoomId = isRoomUnlockedForUser(persistedRoom, isAdmin, mergedUnlocked)
           ? persistedRoom
           : DEFAULT_ROOM_ID;
+        const rawTier = Number(parsed.starterRoomTier ?? 0);
+        const safeTier: StarterRoomTier =
+          rawTier === 2 ? 2 : rawTier === 1 ? 1 : 0;
         const mergedOwned = Array.from(
           new Set([
             ...DEFAULT_OWNED_ITEM_IDS,
@@ -230,6 +282,8 @@ export const useUserStore = create<UserStore>()(
           ...current,
           ...parsed,
           ownedItemIds: mergedOwned,
+          unlockedRooms: mergedUnlocked,
+          starterRoomTier: safeTier,
           activeRoomId: safeRoomId,
         };
       },
