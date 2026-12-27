@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "gen:thumbs": "node scripts/generate-thumbnails.mjs",
+    "check:thumbs": "node scripts/check-thumbnails.mjs",
     "tauri:build": "npx --yes @tauri-apps/cli@2 build --bundles nsis"
   },
   "dependencies": {
