@@ -124,9 +124,19 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         ? candidateRoomId
         : DEFAULT_ROOM_ID;
 
+      const cloudSettings =
+        cloudProfile?.settings && typeof cloudProfile.settings === 'object'
+          ? (cloudProfile.settings as Record<string, unknown>)
+          : null;
+      const rawGoal = Number(cloudSettings?.dailyGoalMinutes ?? localUser.dailyGoalMinutes);
+      const safeGoal = Number.isFinite(rawGoal)
+        ? Math.max(15, Math.min(480, Math.round(rawGoal)))
+        : localUser.dailyGoalMinutes;
+
       useUserStore.setState({
         coins: nextCoins,
         ownedItemIds: mergedOwned,
+        dailyGoalMinutes: safeGoal,
         unlockedRooms: mergedUnlocked,
         starterRoomTier: mergedTier,
         activeRoomId: safeActiveRoomId,
@@ -276,6 +286,7 @@ export async function pushProfileToCloud(userId: string): Promise<boolean> {
       character_style: u.characterStyle,
       room_preset: u.roomPreset,
       study_arc: u.studyArc,
+      settings: { dailyGoalMinutes: u.dailyGoalMinutes },
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'id' },

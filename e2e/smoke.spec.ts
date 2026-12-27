@@ -119,4 +119,37 @@ test.describe('Loftin critical user flows', () => {
     await mixer.getByRole('tab', { name: 'Ambience' }).click();
     await expect(mixer.getByText('Cozy Lofi Chords')).toBeVisible();
   });
+
+  test('7. Custom Pomodoro, Daily Focus Goal, and Privacy & Credits modal work cleanly', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    // Custom Pomodoro inside Study Method Selector
+    await page.getByRole('button', { name: 'Pomodoro' }).first().click();
+    const selector = page.getByRole('dialog', { name: 'Study Method Selector' });
+    await selector.getByRole('button', { name: 'Custom' }).click();
+    await expect(selector.getByLabel('Durasi fokus kustom')).toBeVisible();
+    await expect(selector.getByLabel('Durasi istirahat kustom')).toBeVisible();
+    await selector.getByRole('button', { name: 'Tutup pemilih metode' }).click();
+
+    // Daily Focus Goal inside Study Profile
+    await page.getByRole('button', { name: 'Account and study profile' }).click();
+    await page.getByRole('button', { name: 'Study Profile', exact: true }).click();
+    const profile = page.getByRole('dialog', { name: 'Study Profile analytics' });
+    await expect(profile.getByText('Daily Focus Goal')).toBeVisible();
+    await profile.getByRole('button', { name: '90m' }).click();
+    await expect(profile.getByText('/ 90m')).toBeVisible();
+    await profile.getByRole('button', { name: 'Close study profile' }).click();
+
+    // Privacy & Credits modal
+    await page.getByRole('button', { name: 'Account and study profile' }).click();
+    await page.getByRole('button', { name: 'Privacy & Credits' }).click();
+    const legal = page.getByRole('dialog', { name: 'Privacy Policy and Credits' });
+    await expect(legal).toBeVisible();
+    await legal.getByRole('tab', { name: 'Credits' }).click();
+    await expect(legal.getByText('Poly Haven (CC0 Public Domain)')).toBeVisible();
+    await legal.getByRole('button', { name: 'Close privacy and credits' }).click();
+    await expect(legal).toBeHidden();
+  });
 });

@@ -21,7 +21,7 @@ import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import type { SpacedReviewTopic, StudyMethod, TimeOfDay } from '../../types/loftin.ts';
 import { SpacedReviewPanel } from './SpacedReviewPanel.tsx';
 
-export type PomodoroPreset = '25/5' | '50/10';
+export type PomodoroPreset = '25/5' | '50/10' | 'custom';
 
 const METHOD_ICONS: Record<StudyMethod, typeof Timer> = {
   pomodoro: Timer,
@@ -43,6 +43,10 @@ interface StudyMethodSelectorProps {
   dueReviewCount: number;
   pomodoroPreset: PomodoroPreset;
   onPomodoroPresetChange: (preset: PomodoroPreset) => void;
+  customPomodoroFocusMin: number;
+  customPomodoroBreakMin: number;
+  onCustomPomodoroFocusChange: (minutes: number) => void;
+  onCustomPomodoroBreakChange: (minutes: number) => void;
   interleavingTopics: string[];
   onInterleavingTopicsChange: (topics: string[]) => void;
   interleavingBlockMin: number;
@@ -67,6 +71,10 @@ export function StudyMethodSelector({
   dueReviewCount,
   pomodoroPreset,
   onPomodoroPresetChange,
+  customPomodoroFocusMin,
+  customPomodoroBreakMin,
+  onCustomPomodoroFocusChange,
+  onCustomPomodoroBreakChange,
   interleavingTopics,
   onInterleavingTopicsChange,
   interleavingBlockMin,
@@ -207,27 +215,68 @@ export function StudyMethodSelector({
       {/* Pre-Session Config Strip */}
       <div className={`mt-3.5 rounded-2xl p-3 ${subtleBgClass}`}>
         {selectedMethod === 'pomodoro' && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={`text-xs ${mutedTextClass}`}>
-              {STUDY_METHOD_CATALOG.pomodoro.description}
-            </span>
-            <div className="flex items-center gap-1 rounded-full bg-black/10 p-0.5 dark:bg-white/10">
-              {(['25/5', '50/10'] as const).map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => onPomodoroPresetChange(preset)}
-                  aria-pressed={pomodoroPreset === preset}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
-                    pomodoroPreset === preset
-                      ? 'bg-accent-secondary text-white'
-                      : mutedTextClass
-                  }`}
-                >
-                  {preset}
-                </button>
-              ))}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={`text-xs ${mutedTextClass}`}>
+                {STUDY_METHOD_CATALOG.pomodoro.description}
+              </span>
+              <div className="flex items-center gap-1 rounded-full bg-black/10 p-0.5 dark:bg-white/10">
+                {(['25/5', '50/10', 'custom'] as const).map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => onPomodoroPresetChange(preset)}
+                    aria-pressed={pomodoroPreset === preset}
+                    className={`cursor-pointer rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                      pomodoroPreset === preset
+                        ? 'bg-accent-secondary text-white'
+                        : mutedTextClass
+                    }`}
+                  >
+                    {preset === 'custom' ? 'Custom' : preset}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {pomodoroPreset === 'custom' && (
+              <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                <label className="flex items-center gap-1.5 text-[11px]">
+                  <span className={mutedTextClass}>Fokus (mnt)</span>
+                  <input
+                    type="number"
+                    aria-label="Durasi fokus kustom"
+                    min={15}
+                    max={90}
+                    value={customPomodoroFocusMin}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (Number.isFinite(val)) {
+                        onCustomPomodoroFocusChange(Math.max(15, Math.min(90, Math.round(val))));
+                      }
+                    }}
+                    className={`h-7 w-16 rounded-full border px-2 text-center font-mono text-[11px] outline-none ${inputClass}`}
+                  />
+                </label>
+                <label className="flex items-center gap-1.5 text-[11px]">
+                  <span className={mutedTextClass}>Istirahat (mnt)</span>
+                  <input
+                    type="number"
+                    aria-label="Durasi istirahat kustom"
+                    min={3}
+                    max={30}
+                    value={customPomodoroBreakMin}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (Number.isFinite(val)) {
+                        onCustomPomodoroBreakChange(Math.max(3, Math.min(30, Math.round(val))));
+                      }
+                    }}
+                    className={`h-7 w-16 rounded-full border px-2 text-center font-mono text-[11px] outline-none ${inputClass}`}
+                  />
+                </label>
+              </div>
+            )}
           </div>
         )}
 

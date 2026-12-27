@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, Coins, Sparkles, Star } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Coins, Share2, Sparkles, Star } from 'lucide-react';
 import {
   MIN_REFLECTION_LENGTH,
   calculateSessionCoins,
   isReflectionMethod,
 } from '../../lib/coinCalculator.ts';
+import { buildSessionShareCardData, downloadShareCardPng } from '../../lib/shareCard.ts';
 import { getStageIntervalLabel } from '../../lib/spacedRepetition.ts';
-import { STUDY_METHOD_LABELS } from '../../lib/studyAnalytics.ts';
+import { STUDY_METHOD_LABELS, computeDailyStreak } from '../../lib/studyAnalytics.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import {
   isActiveSessionAborted,
@@ -29,6 +30,7 @@ export function ReflectionModal({
 }: ReflectionModalProps) {
   const active = useSessionStore((s) => s.active);
   const tasks = useSessionStore((s) => s.tasks);
+  const sessionLogs = useSessionStore((s) => s.sessionLogs);
   const reviewTopics = useSessionStore((s) => s.reviewTopics);
   const submitReflection = useSessionStore((s) => s.submitReflection);
   const addReviewTopic = useSessionStore((s) => s.addReviewTopic);
@@ -277,14 +279,59 @@ export function ReflectionModal({
           )}
         </div>
 
-        <button
-          type="button"
-          disabled={requiresFeynmanNote}
-          onClick={handleSubmit}
-          className="h-10 w-full cursor-pointer rounded-full bg-accent-primary text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          Claim +{preview.totalCoins} Coins
-        </button>
+        <div className="flex items-center gap-2">
+          {!wasAborted && durationMinutes >= 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                const nowMs = Date.now();
+                const previewStreak = computeDailyStreak(
+                  [
+                    {
+                      id: 'preview',
+                      method: active.method,
+                      durationMinutes,
+                      completedFullCycle: true,
+                      focusRating: rating,
+                      coinsEarned: preview.totalCoins,
+                      completedAt: nowMs,
+                    },
+                    ...sessionLogs,
+                  ],
+                  nowMs,
+                );
+                downloadShareCardPng(
+                  buildSessionShareCardData({
+                    method: active.method,
+                    durationMinutes,
+                    focusRating: rating,
+                    coinsEarned: preview.totalCoins,
+                    streakDays: previewStreak,
+                    completedAt: nowMs,
+                  }),
+                  `loftin-session-${active.method}.png`,
+                );
+              }}
+              aria-label="Share session card as PNG"
+              className={`flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                isDark
+                  ? 'border-white/15 bg-white/[0.08] text-white hover:bg-white/[0.16]'
+                  : 'border-black/10 bg-white/75 text-[#2C2A29] hover:bg-white'
+              }`}
+            >
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Share Card</span>
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={requiresFeynmanNote}
+            onClick={handleSubmit}
+            className="h-10 flex-1 cursor-pointer rounded-full bg-accent-primary text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            Claim +{preview.totalCoins} Coins
+          </button>
+        </div>
       </div>
     </div>
   );

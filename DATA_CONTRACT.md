@@ -93,7 +93,7 @@ export interface StorageAdapter {
 }
 ```
 Default implementation wraps `window.localStorage` with `try/catch` safety. Zustand `persist` uses this adapter under keys:
-- `loftin-user-v1` (coins, ownedItemIds, equippedChairId, atmosphereLock, focusCamera, batterySaver, renderStyle, notificationsEnabled)
+- `loftin-user-v1` (coins, ownedItemIds, equippedChairId, atmosphereLock, focusCamera, batterySaver, renderStyle, notificationsEnabled, dailyGoalMinutes)
 - `loftin-room-v1` (placedItems)
 - `loftin-session-v1` (active, tasks, sessionLogs, reviewTopics)
 
@@ -165,6 +165,7 @@ export interface UserStore {
   focusCamera: CameraMode;            // default 'lockin'
   batterySaver: boolean;
   notificationsEnabled: boolean;
+  dailyGoalMinutes: number;           // default 60, clamped 15..480
   unlockedRooms: RoomThemeId[];
   starterRoomTier: StarterRoomTier;
   renderStyle: 'flat3d' | 'pixel';    // MVP ships 'flat3d' only
@@ -174,6 +175,7 @@ export interface UserStore {
   setFocusCamera(mode: CameraMode): void;
   toggleBatterySaver(): void;
   setNotificationsEnabled(enabled: boolean): void;
+  setDailyGoalMinutes(minutes: number): void;
   unlockRoom(roomId: RoomThemeId, roomLevel: RoomLevel): boolean;
   expandStarterRoom(roomLevel: RoomLevel): boolean;
 }

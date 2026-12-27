@@ -196,6 +196,7 @@ export interface UserStore {
   focusCamera: CameraMode; // default 'lockin'
   batterySaver: boolean;
   notificationsEnabled: boolean;
+  dailyGoalMinutes: number;
   unlockedRooms: RoomThemeId[];
   starterRoomTier: StarterRoomTier;
   renderStyle: RenderStyle;
@@ -215,6 +216,7 @@ export interface UserStore {
   setFocusCamera(mode: CameraMode): void;
   toggleBatterySaver(): void;
   setNotificationsEnabled(enabled: boolean): void;
+  setDailyGoalMinutes(minutes: number): void;
   setRenderStyle(style: RenderStyle): void;
   setActiveWeather(weather: WeatherType | null): void;
   setActivePetId(petId: string | null): void;

@@ -19,6 +19,7 @@ import {
   getNextInterleavingIndex,
 } from '../../lib/studyMethods.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
+import { subscribeCoworkingFocus } from '../../services/coworkingPresence.ts';
 import { sendStudyNotification } from '../../services/notifications.ts';
 import { MAX_FLOWTIME_MS, useSessionStore } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
@@ -77,6 +78,9 @@ export function TimerWidget({
   const [selectedMethod, setSelectedMethod] = useState<StudyMethod>('pomodoro');
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
   const [pomodoroPreset, setPomodoroPreset] = useState<PomodoroPreset>('25/5');
+  const [customPomodoroFocusMin, setCustomPomodoroFocusMin] = useState(35);
+  const [customPomodoroBreakMin, setCustomPomodoroBreakMin] = useState(7);
+  const [focusingPeers, setFocusingPeers] = useState(0);
   const [interleavingTopics, setInterleavingTopics] = useState<string[]>(['', '']);
   const [interleavingBlockMin, setInterleavingBlockMin] = useState(25);
   const [interleavingError, setInterleavingError] = useState<string | null>(null);
@@ -154,6 +158,12 @@ export function TimerWidget({
       document.title = 'Loftin';
     };
   }, [active, now]);
+
+  // Quiet co-working presence: zero-chat anonymous focusing counter while active focus runs.
+  useEffect(() => {
+    const isFocusing = active?.phase === 'focus';
+    return subscribeCoworkingFocus(isFocusing, setFocusingPeers);
+  }, [active?.phase]);
 
   // Background-accurate Date.now() timer transitions for all 7 study methods.
   useEffect(() => {
@@ -265,8 +275,18 @@ export function TimerWidget({
     setIsBlurtOpen(false);
 
     if (selectedMethod === 'pomodoro') {
-      const focusMin = pomodoroPreset === '25/5' ? 25 : 50;
-      const breakMin = pomodoroPreset === '25/5' ? 5 : 10;
+      const focusMin =
+        pomodoroPreset === '25/5'
+          ? 25
+          : pomodoroPreset === '50/10'
+            ? 50
+            : Math.max(15, Math.min(90, Math.round(customPomodoroFocusMin || 35)));
+      const breakMin =
+        pomodoroPreset === '25/5'
+          ? 5
+          : pomodoroPreset === '50/10'
+            ? 10
+            : Math.max(3, Math.min(30, Math.round(customPomodoroBreakMin || 7)));
       startSession('pomodoro', focusMin * 60_000, breakMin * 60_000);
     } else if (selectedMethod === 'flowtime') {
       startSession('flowtime', 0, 0);
@@ -313,7 +333,9 @@ export function TimerWidget({
       selectedMethod === 'pomodoro'
         ? pomodoroPreset === '25/5'
           ? 25
-          : 50
+          : pomodoroPreset === '50/10'
+            ? 50
+            : customPomodoroFocusMin
         : selectedMethod === 'flowtime'
           ? 0
           : selectedMethod === 'interleaving'
@@ -354,6 +376,10 @@ export function TimerWidget({
             dueReviewCount={dueReviewCount}
             pomodoroPreset={pomodoroPreset}
             onPomodoroPresetChange={setPomodoroPreset}
+            customPomodoroFocusMin={customPomodoroFocusMin}
+            customPomodoroBreakMin={customPomodoroBreakMin}
+            onCustomPomodoroFocusChange={setCustomPomodoroFocusMin}
+            onCustomPomodoroBreakChange={setCustomPomodoroBreakMin}
             interleavingTopics={interleavingTopics}
             onInterleavingTopicsChange={(topics) => {
               setInterleavingTopics(topics);
@@ -479,7 +505,7 @@ export function TimerWidget({
 
               {selectedMethod === 'pomodoro' && (
                 <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-black/5 p-0.5 dark:bg-white/5">
-                  {(['25/5', '50/10'] as const).map((preset) => (
+                  {(['25/5', '50/10', 'custom'] as const).map((preset) => (
                     <button
                       key={preset}
                       type="button"
@@ -491,7 +517,9 @@ export function TimerWidget({
                           : mutedTextClass
                       }`}
                     >
-                      {preset}
+                      {preset === 'custom'
+                        ? `${customPomodoroFocusMin}/${customPomodoroBreakMin}`
+                        : preset}
                     </button>
                   ))}
                 </div>
@@ -538,12 +566,16 @@ export function TimerWidget({
             <button
               type="button"
               onClick={() =>
-                setPomodoroPreset((p) => (p === '25/5' ? '50/10' : '25/5'))
+                setPomodoroPreset((p) =>
+                  p === '25/5' ? '50/10' : p === '50/10' ? 'custom' : '25/5',
+                )
               }
               className={`cursor-pointer rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${mutedTextClass} ${hoverItemClass}`}
               title="Toggle Pomodoro preset"
             >
-              {pomodoroPreset}
+              {pomodoroPreset === 'custom'
+                ? `${customPomodoroFocusMin}/${customPomodoroBreakMin}`
+                : pomodoroPreset}
             </button>
           )}
 
@@ -621,6 +653,16 @@ export function TimerWidget({
       aria-label="Active study timer"
       className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 sm:bottom-5"
     >
+      {/* Quiet Co-Working Presence Counter (shown only when peers are focusing) */}
+      {!isBreak && focusingPeers > 1 && (
+        <div
+          className={`pointer-events-auto flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${glassClass}`}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-accent-secondary" aria-hidden="true" />
+          <span className="font-mono tabular-nums">{focusingPeers} focusing now</span>
+        </div>
+      )}
+
       {/* Optional Break-Time Rituals (strictly hidden during focus) */}
       {isBreak && onBrewCoffee && (
         <BreakRitualBar
