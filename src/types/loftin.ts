@@ -92,6 +92,7 @@ export interface CatalogItem {
   layer: ItemLayer;
   price: number;
   footprint: [number, number]; // [width, depth] in grid units (or surface sub-grid units)
+  occupiedOffsets?: readonly (readonly [number, number])[]; // Optional non-rectangular floor cell mask relative to [0, 0]
   color: string; // Primary procedural color hex
   modelUrl?: string; // Optional future .glb path
   surfaceRole?: 'underlay' | 'prop'; // Desk underlay (mat) allows props on top
