@@ -3,11 +3,14 @@ import { persist } from 'zustand/middleware';
 import {
   STARTER_CHAIR_ID,
   STARTER_DESK_ID,
-  STARTER_NOTEBOOK_ID,
   STARTER_WINDOW_ID,
 } from '../data/catalog.ts';
 import {
-  DEFAULT_SURFACE_ID,
+  DEFAULT_ROOM_ITEMS,
+  DEFAULT_STARTER_ITEMS,
+  getDefaultRoomItemIds,
+} from '../data/rooms.ts';
+import {
   canPlaceItem,
   getRoomGridBounds,
   migrateLegacySurfaceSlot,
@@ -24,47 +27,28 @@ import type {
 import { STORAGE_KEYS, zustandStorage } from '../services/storage.ts';
 import { useUserStore } from './useUserStore.ts';
 
-const STARTER_FURNITURE_VERSION = 3;
+export { DEFAULT_ROOM_ITEMS, DEFAULT_STARTER_ITEMS, getDefaultRoomItemIds };
 
-export const DEFAULT_STARTER_ITEMS: readonly PlacedItem[] = [
-  {
-    instanceId: 'starter_desk_1',
-    itemId: STARTER_DESK_ID,
-    layer: 'main',
-    gridX: 2,
-    gridZ: 0,
-    rotation: 0,
-  },
-  {
-    instanceId: 'starter_chair_1',
-    itemId: STARTER_CHAIR_ID,
-    layer: 'main',
-    gridX: 3,
-    gridZ: 2,
-    rotation: 0,
-  },
-  {
-    instanceId: 'starter_notebook_1',
-    itemId: STARTER_NOTEBOOK_ID,
-    layer: 'surface',
-    surfaceId: DEFAULT_SURFACE_ID,
-    surfaceX: 5,
-    surfaceZ: 2,
-    rotation: 0,
-  },
-  {
-    instanceId: 'starter_window_1',
-    itemId: STARTER_WINDOW_ID,
-    layer: 'wall',
-    wallId: 'wall_back',
-    wallX: 2,
-    wallY: 1,
-    rotation: 0,
-  },
-];
+const STARTER_FURNITURE_VERSION = 4;
 
-function createDefaultStarterList(): PlacedItem[] {
-  return DEFAULT_STARTER_ITEMS.map((item) => ({ ...item }));
+function createDefaultRoomItems(roomId: RoomThemeId): PlacedItem[] {
+  return (DEFAULT_ROOM_ITEMS[roomId] ?? DEFAULT_STARTER_ITEMS).map((item) => ({ ...item }));
+}
+
+function seedMissingDefaultItems(
+  roomId: RoomThemeId,
+  existing: PlacedItem[],
+): PlacedItem[] {
+  const next = [...existing];
+  for (const def of DEFAULT_ROOM_ITEMS[roomId] ?? []) {
+    if (next.some((item) => item.instanceId === def.instanceId || item.itemId === def.itemId)) {
+      continue;
+    }
+    if (canPlaceItem(def, next, undefined, roomId)) {
+      next.push({ ...def });
+    }
+  }
+  return next;
 }
 
 function normalizeRoomItems(items: PlacedItem[]): PlacedItem[] {
@@ -118,14 +102,14 @@ export function migratePersistedRoomState(
     placedItemsByRoom?: Partial<Record<RoomThemeId, PlacedItem[]>>;
     starterFurnitureVersion?: number;
   };
+  const version = parsed.starterFurnitureVersion ?? 1;
 
   if (parsed.placedItemsByRoom && typeof parsed.placedItemsByRoom === 'object') {
     const starterItems = Array.isArray(parsed.placedItemsByRoom.starter_room)
       ? normalizeRoomItems(parsed.placedItemsByRoom.starter_room)
-      : createDefaultStarterList();
+      : createDefaultRoomItems('starter_room');
 
-    // One-time upgrade for saves created before movable starter desk/chair existed
-    if ((parsed.starterFurnitureVersion ?? 1) < 2) {
+    if (version < 2) {
       const defaultDesk = DEFAULT_STARTER_ITEMS[0];
       const defaultChair = DEFAULT_STARTER_ITEMS[1];
       if (
@@ -142,8 +126,7 @@ export function migratePersistedRoomState(
       }
     }
 
-    // One-time upgrade for saves created before movable starter window existed
-    if ((parsed.starterFurnitureVersion ?? 1) < 3) {
+    if (version < 3) {
       const defaultWindow = DEFAULT_STARTER_ITEMS.find(
         (item) => item.itemId === STARTER_WINDOW_ID,
       );
@@ -156,35 +139,45 @@ export function migratePersistedRoomState(
       }
     }
 
+    let walnut = Array.isArray(parsed.placedItemsByRoom.walnut_studio)
+      ? normalizeRoomItems(parsed.placedItemsByRoom.walnut_studio)
+      : createDefaultRoomItems('walnut_studio');
+    let nyc = Array.isArray(parsed.placedItemsByRoom.nyc_apartment)
+      ? normalizeRoomItems(parsed.placedItemsByRoom.nyc_apartment)
+      : createDefaultRoomItems('nyc_apartment');
+    let kos = Array.isArray(parsed.placedItemsByRoom.indo_kos_rain)
+      ? normalizeRoomItems(parsed.placedItemsByRoom.indo_kos_rain)
+      : createDefaultRoomItems('indo_kos_rain');
+
+    // One-time upgrade for saves created before non-starter room furniture was separated.
+    if (version < 4) {
+      walnut = seedMissingDefaultItems('walnut_studio', walnut);
+      nyc = seedMissingDefaultItems('nyc_apartment', nyc);
+      kos = seedMissingDefaultItems('indo_kos_rain', kos);
+    }
+
     return {
       starter_room: starterItems,
-      walnut_studio: Array.isArray(parsed.placedItemsByRoom.walnut_studio)
-        ? normalizeRoomItems(parsed.placedItemsByRoom.walnut_studio)
-        : [],
-      nyc_apartment: Array.isArray(parsed.placedItemsByRoom.nyc_apartment)
-        ? normalizeRoomItems(parsed.placedItemsByRoom.nyc_apartment)
-        : [],
-      indo_kos_rain: Array.isArray(parsed.placedItemsByRoom.indo_kos_rain)
-        ? normalizeRoomItems(parsed.placedItemsByRoom.indo_kos_rain)
-        : [],
+      walnut_studio: walnut,
+      nyc_apartment: nyc,
+      indo_kos_rain: kos,
     };
   }
 
-  // Seamless v1 -> v2 migration: move legacy flat placedItems into starter_room
   if (Array.isArray(parsed.placedItems)) {
     return {
       starter_room: normalizeRoomItems(parsed.placedItems),
-      walnut_studio: [],
-      nyc_apartment: [],
-      indo_kos_rain: [],
+      walnut_studio: createDefaultRoomItems('walnut_studio'),
+      nyc_apartment: createDefaultRoomItems('nyc_apartment'),
+      indo_kos_rain: createDefaultRoomItems('indo_kos_rain'),
     };
   }
 
   return {
-    starter_room: createDefaultStarterList(),
-    walnut_studio: [],
-    nyc_apartment: [],
-    indo_kos_rain: [],
+    starter_room: createDefaultRoomItems('starter_room'),
+    walnut_studio: createDefaultRoomItems('walnut_studio'),
+    nyc_apartment: createDefaultRoomItems('nyc_apartment'),
+    indo_kos_rain: createDefaultRoomItems('indo_kos_rain'),
   };
 }
 
@@ -194,10 +187,10 @@ export const useRoomStore = create<RoomStore>()(
       cameraMode: 'isometric',
       isEditMode: false,
       placedItemsByRoom: {
-        starter_room: createDefaultStarterList(),
-        walnut_studio: [],
-        nyc_apartment: [],
-        indo_kos_rain: [],
+        starter_room: createDefaultRoomItems('starter_room'),
+        walnut_studio: createDefaultRoomItems('walnut_studio'),
+        nyc_apartment: createDefaultRoomItems('nyc_apartment'),
+        indo_kos_rain: createDefaultRoomItems('indo_kos_rain'),
       },
 
       setCameraMode(mode: CameraMode) {
@@ -376,8 +369,7 @@ export const useRoomStore = create<RoomStore>()(
         set((state) => ({
           placedItemsByRoom: {
             ...state.placedItemsByRoom,
-            [targetRoom]:
-              targetRoom === 'starter_room' ? createDefaultStarterList() : [],
+            [targetRoom]: createDefaultRoomItems(targetRoom),
           },
         }));
       },

@@ -718,6 +718,382 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
+    // Walnut Studio separated items (11)
+    case 'furn_desk_walnut':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="25" ry="4" fill="#000" opacity="0.14" />
+          <rect x="10" y="27" width="12" height="22" rx="1.5" fill="#7D5232" />
+          <line x1="12" y1="33" x2="20" y2="33" stroke="#C69D72" strokeWidth="1.5" />
+          <line x1="12" y1="39" x2="20" y2="39" stroke="#C69D72" strokeWidth="1.5" />
+          <rect x="49" y="27" width="4" height="22" rx="1" fill="#68452A" />
+          <polygon points="7,25 14,19 50,19 57,25" fill="#C99463" />
+          <rect x="7" y="25" width="50" height="4.5" rx="1.5" fill="#9E6D43" />
+        </g>
+      );
+
+    case 'furn_chair_walnut':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="14" ry="3.2" fill="#000" opacity="0.15" />
+          <rect x="30" y="38" width="4" height="12" fill="#464A55" />
+          <line x1="20" y1="50" x2="44" y2="50" stroke="#363A44" strokeWidth="3" strokeLinecap="round" />
+          <rect x="19" y="13" width="26" height="20" rx="6" fill="#434854" />
+          <rect x="22" y="16" width="20" height="14" rx="4" fill="#545A68" opacity="0.6" />
+          <rect x="18" y="33" width="28" height="6" rx="2.5" fill="#2F333D" />
+        </g>
+      );
+
+    case 'furn_credenza_walnut':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="26" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="7" y="25" width="50" height="23" rx="2" fill="#8C5E39" />
+          <rect x="6" y="23" width="52" height="4" rx="1" fill="#B88456" />
+          {[10, 22, 34, 46].map((x) => (
+            <rect key={x} x={x} y="29" width="9" height="16" rx="1" fill="#634026" />
+          ))}
+          <rect x="12" y="34" width="3" height="10" fill="#D96B43" />
+          <rect x="24" y="35" width="3" height="9" fill="#7A9A7E" />
+          <rect x="48" y="34" width="3" height="10" fill="#5E738A" />
+        </g>
+      );
+
+    case 'furn_alcove_shelf':
+      return (
+        <g>
+          <rect x="17" y="9" width="30" height="46" rx="2" fill="#9A6B44" />
+          <rect x="20" y="12" width="24" height="40" rx="1" fill="#785031" />
+          <rect x="20" y="22" width="24" height="2.5" fill="#B88456" />
+          <rect x="20" y="32" width="24" height="2.5" fill="#B88456" />
+          <rect x="20" y="42" width="24" height="2.5" fill="#B88456" />
+          <circle cx="27" cy="18" r="3" fill="#D96B43" />
+          <rect x="34" y="25" width="6" height="7" rx="1" fill="#7A9A7E" />
+          <rect x="24" y="35" width="8" height="7" rx="1" fill="#F2EDE4" />
+        </g>
+      );
+
+    case 'floor_rug_cream':
+      return (
+        <g>
+          <polygon points="8,36 20,21 56,21 44,36" fill="#EDE5D8" stroke="#D2C5B2" strokeWidth="1.5" />
+          <polygon points="15,34 24,23.5 49,23.5 40,34" fill="none" stroke="#C9BAA5" strokeWidth="1.2" />
+        </g>
+      );
+
+    case 'furn_plant_terracotta':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="14" ry="3.5" fill="#000" opacity="0.14" />
+          <polygon points="23,36 41,36 38,51 26,51" fill="#C87556" />
+          <ellipse cx="26" cy="24" rx="7" ry="11" transform="rotate(-24 26 24)" fill="#557B58" />
+          <ellipse cx="38" cy="23" rx="7" ry="11" transform="rotate(24 38 23)" fill="#6B946D" />
+          <ellipse cx="32" cy="19" rx="6" ry="10" fill="#4D7050" />
+        </g>
+      );
+
+    case 'prop_monitor_studio':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="22" ry="3.8" fill="#000" opacity="0.14" />
+          <rect x="29" y="38" width="6" height="9" fill="#3A3F4A" />
+          <rect x="22" y="46" width="20" height="3.5" rx="1.5" fill="#2A2E36" />
+          <rect x="10" y="16" width="44" height="23" rx="3" fill="#252932" />
+          <rect x="12.5" y="18.5" width="39" height="18" rx="1.5" fill="#3C4666" />
+          <rect x="16" y="22" width="16" height="10" rx="1.5" fill="#F2C57C" opacity="0.8" />
+          <rect x="35" y="22" width="13" height="4" rx="1" fill="#90A8D6" opacity="0.7" />
+        </g>
+      );
+
+    case 'prop_lamp_walnut':
+      return (
+        <g>
+          <ellipse cx="32" cy="51" rx="13" ry="3.5" fill="#000" opacity="0.14" />
+          <path d="M23 50h18l-3-16H26z" fill="#8C5E39" />
+          <circle cx="32" cy="24" r="11" fill="#FFF0C8" stroke="#F2C57C" strokeWidth="1.5" />
+        </g>
+      );
+
+    case 'prop_lamp_mushroom':
+      return (
+        <g>
+          <ellipse cx="32" cy="51" rx="14" ry="3.5" fill="#000" opacity="0.14" />
+          <path d="M27 32h10l3 18H24z" fill="#D4A373" />
+          <path d="M14 33a18 16 0 0 1 36 0z" fill="#E69F58" />
+          <path d="M18 33a14 10 0 0 1 28 0z" fill="#FFE0A6" opacity="0.55" />
+        </g>
+      );
+
+    case 'prop_plant_snake':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="13" ry="3.2" fill="#000" opacity="0.14" />
+          <polygon points="22,36 42,36 39,50 25,50" fill="#EDE6D8" />
+          <polygon points="25,36 22,16 28,22 29,36" fill="#4E7351" />
+          <polygon points="30,36 32,12 35,36" fill="#68926A" />
+          <polygon points="35,36 40,17 41,36" fill="#557D58" />
+        </g>
+      );
+
+    case 'wall_shelf_walnut':
+      return (
+        <g>
+          <rect x="9" y="20" width="46" height="5" rx="1.5" fill="#B58355" />
+          <rect x="11" y="25" width="42" height="1.8" fill="#FFD28A" />
+          <rect x="9" y="40" width="46" height="5" rx="1.5" fill="#B58355" />
+          <rect x="11" y="45" width="42" height="1.8" fill="#FFD28A" />
+          <rect x="15" y="12" width="5" height="8" fill="#D96B43" />
+          <rect x="21" y="13" width="4" height="7" fill="#7A9A7E" />
+          <circle cx="44" cy="34" r="5" fill="#5E8561" />
+          <path d="M44 39v9" stroke="#4F7352" strokeWidth="2.5" strokeLinecap="round" />
+        </g>
+      );
+
+    // NYC Apartment separated items (12)
+    case 'furn_desk_nyc':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="24" ry="3.8" fill="#000" opacity="0.14" />
+          <rect x="11" y="28" width="4" height="21" fill="#2A2E35" />
+          <rect x="49" y="28" width="4" height="21" fill="#2A2E35" />
+          <rect x="13" y="34" width="38" height="3" fill="#3A3E46" />
+          <polygon points="8,26 16,19 48,19 56,26" fill="#A07E5E" />
+          <rect x="8" y="26" width="48" height="4.5" rx="1" fill="#7D6046" />
+        </g>
+      );
+
+    case 'furn_chair_nyc':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="14" ry="3.2" fill="#000" opacity="0.15" />
+          <rect x="30" y="37" width="4" height="12" fill="#262A33" />
+          <line x1="20" y1="50" x2="44" y2="50" stroke="#262A33" strokeWidth="3" strokeLinecap="round" />
+          <rect x="21" y="15" width="22" height="18" rx="4" fill="#323640" />
+          <rect x="19" y="33" width="26" height="5.5" rx="2" fill="#252932" />
+        </g>
+      );
+
+    case 'furn_bed_nyc':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="24" ry="4" fill="#000" opacity="0.14" />
+          <rect x="10" y="34" width="44" height="14" rx="2" fill="#3D3835" />
+          <rect x="12" y="27" width="40" height="10" rx="2.5" fill="#E8E4DC" />
+          <rect x="12" y="28" width="26" height="11" rx="2.5" fill="#4E5B73" />
+          <rect x="39" y="22" width="12" height="7" rx="2.5" fill="#FAF8F4" />
+        </g>
+      );
+
+    case 'furn_dresser_nyc':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="20" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="14" y="14" width="36" height="36" rx="2" fill="#B89872" />
+          {[18, 26, 34, 42].map((y) => (
+            <g key={y}>
+              <rect x="17" y={y} width="30" height="6" rx="1" fill="#A0805C" />
+              <rect x="28" y={y + 2.2} width="8" height="1.8" rx="0.8" fill="#3A3532" />
+            </g>
+          ))}
+        </g>
+      );
+
+    case 'furn_bench_nyc':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="22" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="14" y="31" width="4" height="17" fill="#4E3B2B" />
+          <rect x="46" y="31" width="4" height="17" fill="#4E3B2B" />
+          <rect x="10" y="26" width="44" height="6" rx="1.5" fill="#7E5D42" />
+        </g>
+      );
+
+    case 'furn_armchair_nyc':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="20" ry="3.8" fill="#000" opacity="0.15" />
+          <rect x="15" y="18" width="34" height="22" rx="6" fill="#5C6470" />
+          <rect x="12" y="29" width="8" height="16" rx="3" fill="#4A515C" />
+          <rect x="44" y="29" width="8" height="16" rx="3" fill="#4A515C" />
+          <rect x="18" y="34" width="28" height="9" rx="3" fill="#6E7785" />
+          <rect x="17" y="45" width="4" height="6" fill="#32353C" />
+          <rect x="43" y="45" width="4" height="6" fill="#32353C" />
+        </g>
+      );
+
+    case 'prop_monitor_triple':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="26" ry="3.6" fill="#000" opacity="0.14" />
+          <rect x="29" y="39" width="6" height="8" fill="#2A2E35" />
+          <rect x="21" y="46" width="22" height="3" rx="1.2" fill="#22252C" />
+          <polygon points="6,20 19,17 19,38 6,35" fill="#2C354D" stroke="#1E2128" strokeWidth="1.5" />
+          <rect x="20" y="16" width="24" height="23" rx="2" fill="#3A4766" stroke="#1E2128" strokeWidth="1.5" />
+          <polygon points="45,17 58,20 58,35 45,38" fill="#2C354D" stroke="#1E2128" strokeWidth="1.5" />
+        </g>
+      );
+
+    case 'prop_laptop_red':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="22" ry="3.8" fill="#000" opacity="0.14" />
+          <rect x="14" y="15" width="36" height="24" rx="3" fill="#B8443A" />
+          <rect x="16.5" y="17.5" width="31" height="19" rx="1.6" fill="#272D3D" />
+          <polygon points="8,46 14,39 50,39 56,46" fill="#9E382F" />
+        </g>
+      );
+
+    case 'prop_plant_nyc':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="13" ry="3.2" fill="#000" opacity="0.14" />
+          <polygon points="23,36 41,36 38,50 26,50" fill="#B5B0A8" />
+          <circle cx="27" cy="27" r="7" fill="#4D7050" />
+          <circle cx="37" cy="26" r="7" fill="#5D845F" />
+          <circle cx="32" cy="21" r="7.5" fill="#68926A" />
+        </g>
+      );
+
+    case 'wall_sconce_nyc':
+      return (
+        <g>
+          <rect x="24" y="18" width="16" height="28" rx="3" fill="#3A3532" />
+          <circle cx="32" cy="32" r="10" fill="#FFE6B0" stroke="#E8B364" strokeWidth="2" />
+        </g>
+      );
+
+    case 'wall_collage_nyc':
+      return (
+        <g>
+          <rect x="10" y="12" width="44" height="40" rx="3" fill="#E8DEC8" opacity="0.5" />
+          <rect x="13" y="15" width="11" height="14" rx="1" fill="#F2C57C" />
+          <rect x="26" y="14" width="12" height="11" rx="1" fill="#FAF6EE" />
+          <rect x="40" y="16" width="11" height="15" rx="1" fill="#D96B43" opacity="0.85" />
+          <rect x="14" y="32" width="13" height="16" rx="1" fill="#FAF6EE" />
+          <rect x="29" y="29" width="11" height="18" rx="1" fill="#7A9A7E" opacity="0.85" />
+          <rect x="42" y="34" width="9" height="13" rx="1" fill="#9BB3CC" />
+        </g>
+      );
+
+    case 'wall_bookshelf_nyc':
+      return (
+        <g>
+          <rect x="18" y="8" width="28" height="48" rx="2" fill="#6C513D" />
+          <rect x="21" y="11" width="22" height="42" fill="#4E3A2B" />
+          {[22, 34, 46].map((y) => (
+            <rect key={y} x="21" y={y} width="22" height="2.2" fill="#8C6B52" />
+          ))}
+          <rect x="23" y="13" width="4" height="9" fill="#D96B43" />
+          <rect x="28" y="14" width="4" height="8" fill="#7A9A7E" />
+          <rect x="24" y="25" width="4" height="9" fill="#E6B85C" />
+          <rect x="30" y="24" width="5" height="10" fill="#5E738A" />
+          <rect x="23" y="37" width="4" height="9" fill="#FAF6EE" />
+          <rect x="28" y="36" width="5" height="10" fill="#D96B43" />
+        </g>
+      );
+
+    // Kamar Kos Hujan separated items (9)
+    case 'furn_desk_kos':
+      return (
+        <g>
+          <ellipse cx="32" cy="50" rx="23" ry="3.8" fill="#000" opacity="0.14" />
+          <rect x="12" y="28" width="4.5" height="21" rx="1" fill="#6D4B32" />
+          <rect x="47.5" y="28" width="4.5" height="21" rx="1" fill="#6D4B32" />
+          <polygon points="8,26 16,19 48,19 56,26" fill="#A0704A" />
+          <rect x="8" y="26" width="48" height="4.8" rx="1.2" fill="#8E6240" />
+        </g>
+      );
+
+    case 'furn_chair_kos':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="14" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="20" y="12" width="24" height="20" rx="2" fill="#7C5336" />
+          <rect x="20" y="35" width="3.5" height="16" fill="#6B472E" />
+          <rect x="40.5" y="35" width="3.5" height="16" fill="#6B472E" />
+          <rect x="18" y="31" width="28" height="5" rx="1.5" fill="#8A5E3E" />
+        </g>
+      );
+
+    case 'furn_bed_kos':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="24" ry="4" fill="#000" opacity="0.14" />
+          <rect x="10" y="34" width="44" height="14" rx="2" fill="#8A6040" />
+          <rect x="12" y="27" width="40" height="10" rx="2.5" fill="#F4EEE3" />
+          <rect x="12" y="29" width="26" height="10" rx="2.5" fill="#7A9A7E" />
+          <rect x="40" y="22" width="11" height="7" rx="2" fill="#EAE0CE" />
+          {/* Guling */}
+          <rect x="18" y="23" width="20" height="6" rx="3" fill="#E6D5BE" />
+        </g>
+      );
+
+    case 'furn_dispenser_galon':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="15" ry="3.2" fill="#000" opacity="0.14" />
+          <rect x="20" y="34" width="24" height="18" rx="1.5" fill="#9A6D49" />
+          <rect x="23" y="23" width="18" height="13" rx="2" fill="#F5F3EE" />
+          <rect x="27" y="29" width="3" height="3" fill="#D9534F" />
+          <rect x="34" y="29" width="3" height="3" fill="#4A90D9" />
+          <rect x="24" y="9" width="16" height="14" rx="4" fill="#68B5E8" opacity="0.88" />
+        </g>
+      );
+
+    case 'furn_shelf_kos':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="20" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="12" y="22" width="40" height="28" rx="2" fill="#8E6240" />
+          <rect x="16" y="16" width="11" height="6" rx="1" fill="#D96B43" />
+          <rect x="33" y="12" width="5" height="10" fill="#7A9A7E" />
+          <rect x="39" y="14" width="5" height="8" fill="#5E738A" />
+        </g>
+      );
+
+    case 'floor_rug_pandan':
+      return (
+        <g>
+          <polygon points="8,36 20,21 56,21 44,36" fill="#E6DAC6" stroke="#C7B69B" strokeWidth="1.5" />
+          <polygon points="14,34 23,23 50,23 41,34" fill="#D6C6AC" />
+        </g>
+      );
+
+    case 'prop_fan_kos':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="14" ry="3.2" fill="#000" opacity="0.14" />
+          <ellipse cx="32" cy="49" rx="11" ry="3.5" fill="#E6EFEA" />
+          <rect x="29" y="34" width="6" height="15" rx="2" fill="#D5E3DC" />
+          <circle cx="32" cy="24" r="13" fill="#EBF2EE" stroke="#7A9A7E" strokeWidth="2.5" />
+          <circle cx="32" cy="24" r="3" fill="#7A9A7E" />
+          <ellipse cx="32" cy="17" rx="3" ry="5.5" fill="#A8C7AB" />
+          <ellipse cx="26" cy="28" rx="3" ry="5.5" transform="rotate(-120 26 28)" fill="#A8C7AB" />
+          <ellipse cx="38" cy="28" rx="3" ry="5.5" transform="rotate(120 38 28)" fill="#A8C7AB" />
+        </g>
+      );
+
+    case 'prop_lamp_kos':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="13" ry="3.2" fill="#000" opacity="0.14" />
+          <ellipse cx="32" cy="49" rx="9" ry="3.2" fill="#D96B43" />
+          <line x1="30" y1="47" x2="29" y2="26" stroke="#C89E68" strokeWidth="3.2" strokeLinecap="round" />
+          <polygon points="22,29 44,29 38,15 28,15" fill="#FFE0A3" stroke="#D96B43" strokeWidth="1.2" />
+        </g>
+      );
+
+    case 'wall_calendar_kos':
+      return (
+        <g>
+          <rect x="16" y="12" width="32" height="40" rx="2.5" fill="#FAF6EE" stroke="#DFD5C5" strokeWidth="1.5" />
+          <rect x="16" y="12" width="32" height="11" rx="2" fill="#D96B43" />
+          {[28, 35, 42].map((y) => (
+            <line key={y} x1="21" y1={y} x2="43" y2={y} stroke="#CFC4B2" strokeWidth="1.8" strokeLinecap="round" />
+          ))}
+        </g>
+      );
+
     default:
       return (
         <g>

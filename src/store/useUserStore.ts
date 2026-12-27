@@ -7,7 +7,12 @@ import {
   getCatalogItem,
   getCosmeticItem,
 } from '../data/catalog.ts';
-import { DEFAULT_ROOM_ID, ROOM_THEMES, isRoomUnlockedForUser } from '../data/rooms.ts';
+import {
+  DEFAULT_ROOM_ID,
+  ROOM_THEMES,
+  getDefaultRoomItemIds,
+  isRoomUnlockedForUser,
+} from '../data/rooms.ts';
 import { getNextStarterRoomTier } from '../lib/progression.ts';
 import type {
   CameraMode,
@@ -183,9 +188,13 @@ export const useUserStore = create<UserStore>()(
           return false;
         }
         const nextUnlocked = Array.from(new Set([...state.unlockedRooms, DEFAULT_ROOM_ID, roomId]));
+        const nextOwned = Array.from(
+          new Set([...state.ownedItemIds, ...getDefaultRoomItemIds(roomId)]),
+        );
         set({
           coins: isAdmin ? state.coins : state.coins - meta.unlockPrice,
           unlockedRooms: nextUnlocked,
+          ownedItemIds: nextOwned,
           activeRoomId: roomId,
         });
         return true;
@@ -284,9 +293,13 @@ export const useUserStore = create<UserStore>()(
         const safeGoal = Number.isFinite(rawGoal)
           ? Math.max(15, Math.min(480, Math.round(rawGoal)))
           : 60;
+        const unlockedDefaultItems = mergedUnlocked.flatMap((roomId) =>
+          getDefaultRoomItemIds(roomId),
+        );
         const mergedOwned = Array.from(
           new Set([
             ...DEFAULT_OWNED_ITEM_IDS,
+            ...unlockedDefaultItems,
             ...(Array.isArray(parsed.ownedItemIds) ? parsed.ownedItemIds : []),
           ]),
         );

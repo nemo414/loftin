@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { detectCharacterDeskContact } from '../lib/deskInteraction.ts';
 import {
+  canPlaceItem,
+  getDynamicChairTransform,
+  getSurfaceGridsForRoom,
+} from '../lib/gridUtils.ts';
+import {
+  DEFAULT_ROOM_ITEMS,
   DEFAULT_STARTER_ITEMS,
   migratePersistedRoomState,
   useRoomStore,
@@ -63,24 +70,39 @@ describe('useRoomStore edit actions', () => {
     );
   });
 
-  it('clears non-starter rooms to an empty layout on resetRoomToDefault', () => {
-    useRoomStore.getState().setRoomItems(
-      [
-        {
-          instanceId: 'walnut_stool',
-          itemId: 'furn_stool',
-          layer: 'main',
-          gridX: 5,
-          gridZ: 5,
-          rotation: 0,
-        },
-      ],
-      'walnut_studio',
-    );
-    expect(useRoomStore.getState().placedItemsByRoom.walnut_studio).toHaveLength(1);
+  it('restores modular theme defaults for non-starter rooms on resetRoomToDefault', () => {
+    useRoomStore.getState().setRoomItems([], 'walnut_studio');
+    expect(useRoomStore.getState().placedItemsByRoom.walnut_studio).toEqual([]);
 
     useRoomStore.getState().resetRoomToDefault('walnut_studio');
-    expect(useRoomStore.getState().placedItemsByRoom.walnut_studio).toEqual([]);
+    expect(useRoomStore.getState().placedItemsByRoom.walnut_studio.map((i) => i.instanceId)).toEqual(
+      DEFAULT_ROOM_ITEMS.walnut_studio.map((i) => i.instanceId),
+    );
+  });
+
+  it('validates every default layout item across all four rooms with zero collisions and desk contact', () => {
+    for (const roomId of ['starter_room', 'walnut_studio', 'nyc_apartment', 'indo_kos_rain'] as const) {
+      const defaults = DEFAULT_ROOM_ITEMS[roomId];
+      const placed = [] as typeof defaults[number][];
+      for (const item of defaults) {
+        expect(
+          canPlaceItem(item, placed, undefined, roomId),
+          `${roomId}:${item.instanceId} should be valid`,
+        ).toBe(true);
+        placed.push(item);
+      }
+
+      const chair = getDynamicChairTransform(placed);
+      expect(chair, `${roomId} should have a seated chair`).not.toBeNull();
+      const contact = detectCharacterDeskContact({
+        characterPosition: chair!.position,
+        characterRotationY: chair!.rotationY,
+        surfaces: getSurfaceGridsForRoom(roomId, placed),
+        roomId,
+        placedItems: placed,
+      });
+      expect(contact.isAtDesk, `${roomId} character should connect to desk`).toBe(true);
+    }
   });
 
   it('restores a previous snapshot cleanly via setRoomItems', () => {

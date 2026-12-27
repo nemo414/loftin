@@ -138,6 +138,42 @@ describe('detectCharacterDeskContact', () => {
         placedItems: monitorItems,
       }).activity,
     ).toBe('typing');
+
+    // Theme monitors trigger typing, and removing them from a non-starter room rests hands.
+    for (const monId of ['prop_monitor_studio', 'prop_monitor_triple', 'prop_laptop_red'] as const) {
+      const items: PlacedItem[] = [
+        STARTER_BASE_DESK,
+        STARTER_BASE_CHAIR,
+        {
+          instanceId: `m_${monId}`,
+          itemId: monId,
+          layer: 'surface',
+          surfaceId: DEFAULT_SURFACE_ID,
+          surfaceX: 1,
+          surfaceZ: 0,
+          rotation: 0,
+        },
+      ];
+      expect(
+        detectCharacterDeskContact({
+          characterPosition: chair.position,
+          characterRotationY: chair.rotationY,
+          surfaces: getSurfaceGridsForRoom('starter_room', items),
+          roomId: 'walnut_studio',
+          placedItems: items,
+        }).activity,
+      ).toBe('typing');
+    }
+
+    expect(
+      detectCharacterDeskContact({
+        characterPosition: chair.position,
+        characterRotationY: chair.rotationY,
+        surfaces: getSurfaceGridsForRoom('starter_room', emptyItems),
+        roomId: 'walnut_studio',
+        placedItems: emptyItems,
+      }).activity,
+    ).toBe('desk_rest');
   });
 
   it('returns idle_away when chair is moved away, rotated away, or desk is removed', () => {

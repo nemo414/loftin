@@ -246,28 +246,48 @@ describe('gridUtils', () => {
     });
   });
 
-  it('enforces distinct per-room No-Block Zones for walnut_studio and nyc_apartment', () => {
-    const walnutWalkway: PlacedItem = {
-      instanceId: 'stool-w',
+  it('reserves only architectural pillar cells for walnut_studio while keeping other room floors open', () => {
+    const walnutPillar: PlacedItem = {
+      instanceId: 'stool-pillar',
       itemId: 'furn_stool',
       layer: 'main',
-      gridX: 2,
-      gridZ: 3,
+      gridX: 0,
+      gridZ: 0,
       rotation: 0,
     };
-    expect(canPlaceItem(walnutWalkway, [], undefined, 'walnut_studio')).toBe(false);
-    expect(canPlaceItem(walnutWalkway, [], undefined, 'nyc_apartment')).toBe(true);
+    expect(canPlaceItem(walnutPillar, [], undefined, 'walnut_studio')).toBe(false);
+    expect(canPlaceItem(walnutPillar, [], undefined, 'nyc_apartment')).toBe(true);
+    expect(canPlaceItem(walnutPillar, [], undefined, 'indo_kos_rain')).toBe(true);
 
-    const nycWalkway: PlacedItem = {
-      instanceId: 'stool-n',
-      itemId: 'furn_stool',
+    const walnutOpen: PlacedItem = { ...walnutPillar, gridX: 2, gridZ: 3 };
+    expect(canPlaceItem(walnutOpen, [], undefined, 'walnut_studio')).toBe(true);
+    expect(canPlaceItem({ ...walnutPillar, gridX: 3, gridZ: 3 }, [], undefined, 'nyc_apartment')).toBe(true);
+
+    // 4x2 walnut desk yields a 7x3 surface sub-grid with cellSize 0.24
+    const walnutDesk: PlacedItem = {
+      instanceId: 'w-desk',
+      itemId: 'furn_desk_walnut',
+      layer: 'main',
+      gridX: 0,
+      gridZ: 2,
+      rotation: 90,
+    };
+    const wSurfaces = getSurfaceGridsForRoom('walnut_studio', [walnutDesk]);
+    expect(wSurfaces).toHaveLength(1);
+    expect(wSurfaces[0]?.cols).toBe(7);
+    expect(wSurfaces[0]?.rows).toBe(3);
+    expect(wSurfaces[0]?.cellSize).toBeCloseTo(0.24, 3);
+
+    // Dynamic chair transform recognizes theme chairs too
+    const nycChair: PlacedItem = {
+      instanceId: 'n-chair',
+      itemId: 'furn_chair_nyc',
       layer: 'main',
       gridX: 3,
-      gridZ: 3,
+      gridZ: 2,
       rotation: 0,
     };
-    expect(canPlaceItem(nycWalkway, [], undefined, 'nyc_apartment')).toBe(false);
-    expect(canPlaceItem(nycWalkway, [], undefined, 'walnut_studio')).toBe(true);
+    expect(getDynamicChairTransform([nycChair])).not.toBeNull();
   });
 
   it('supports movable starter desk/chair, parent-child desk sub-grid, and dynamic chair transform', () => {

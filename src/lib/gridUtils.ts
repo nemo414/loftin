@@ -1,9 +1,9 @@
 import {
   ERGONOMIC_CHAIR_ID,
-  STARTER_CHAIR_ID,
-  STARTER_DESK_ID,
   STARTER_WINDOW_ID,
   getCatalogItem,
+  isChairItemId,
+  isDeskItemId,
 } from '../data/catalog.ts';
 import type {
   PlacedItem,
@@ -64,36 +64,12 @@ const ROOM_NO_BLOCK_ZONES: Record<RoomThemeId, GridCell> = {
 };
 
 const ROOM_RESERVED_MAIN_CELLS: Record<RoomThemeId, readonly GridCell[]> = {
-  // Starter room floor is 100% open; movable desk/chair reserve their own cells dynamically.
+  // Starter room floor is open; movable desk/chair reserve their own cells dynamically.
   starter_room: [],
-  walnut_studio: [
-    { gridX: 0, gridZ: 2 },
-    { gridX: 0, gridZ: 3 },
-    { gridX: 0, gridZ: 4 },
-    { gridX: 0, gridZ: 5 },
-    { gridX: 1, gridZ: 3 },
-    ROOM_NO_BLOCK_ZONES.walnut_studio,
-  ],
-  nyc_apartment: [
-    { gridX: 2, gridZ: 0 },
-    { gridX: 3, gridZ: 0 },
-    { gridX: 4, gridZ: 0 },
-    { gridX: 2, gridZ: 1 },
-    { gridX: 3, gridZ: 1 },
-    { gridX: 4, gridZ: 1 },
-    { gridX: 3, gridZ: 2 },
-    ROOM_NO_BLOCK_ZONES.nyc_apartment,
-  ],
-  indo_kos_rain: [
-    { gridX: 2, gridZ: 0 },
-    { gridX: 3, gridZ: 0 },
-    { gridX: 4, gridZ: 0 },
-    { gridX: 2, gridZ: 1 },
-    { gridX: 3, gridZ: 1 },
-    { gridX: 4, gridZ: 1 },
-    { gridX: 3, gridZ: 2 },
-    ROOM_NO_BLOCK_ZONES.indo_kos_rain,
-  ],
+  // Brick pillar sits at the back-left corner (0, 0).
+  walnut_studio: [{ gridX: 0, gridZ: 0 }],
+  nyc_apartment: [],
+  indo_kos_rain: [],
 };
 
 export function getNoBlockZoneForRoom(roomId?: RoomThemeId): GridCell {
@@ -839,7 +815,7 @@ export function getDynamicChairTransform(
 ): { position: [number, number, number]; rotationY: number } | null {
   const chair = placedItems.find(
     (item) =>
-      item.itemId === STARTER_CHAIR_ID &&
+      isChairItemId(item.itemId) &&
       item.gridX !== undefined &&
       item.gridZ !== undefined,
   );
@@ -864,14 +840,15 @@ export function getDynamicDeskLockInCamera(
 } | null {
   const desk = placedItems.find(
     (item) =>
-      item.itemId === STARTER_DESK_ID &&
+      isDeskItemId(item.itemId) &&
       item.gridX !== undefined &&
       item.gridZ !== undefined,
   );
   if (!desk || desk.gridX === undefined || desk.gridZ === undefined) {
     return null;
   }
-  const [dx, dz] = getFootprintWorldCenter(desk.gridX, desk.gridZ, [3, 2], desk.rotation);
+  const footprint = getCatalogItem(desk.itemId)?.footprint ?? [3, 2];
+  const [dx, dz] = getFootprintWorldCenter(desk.gridX, desk.gridZ, footprint, desk.rotation);
   const rad = (desk.rotation * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
@@ -939,32 +916,39 @@ export function getSurfaceGridsForRoom(
   roomId: RoomThemeId,
   placedItems?: readonly PlacedItem[],
 ): readonly SurfaceGridConfig[] {
-  if (roomId === 'starter_room' && placedItems !== undefined) {
-    const desk = placedItems.find(
+  if (placedItems !== undefined) {
+    const desks = placedItems.filter(
       (item) =>
-        item.itemId === STARTER_DESK_ID &&
+        isDeskItemId(item.itemId) &&
         item.gridX !== undefined &&
         item.gridZ !== undefined,
     );
-    if (!desk || desk.gridX === undefined || desk.gridZ === undefined) {
+    if (desks.length === 0) {
       return [];
     }
-    const [dx, dz] = getFootprintWorldCenter(desk.gridX, desk.gridZ, [3, 2], desk.rotation);
-    const rotRad = (desk.rotation * Math.PI) / 180;
-    // Wooden desk tabletop sits at local (0, 0.744, -0.05) inside its 3x2 floor footprint.
-    const originX = dx + -0.05 * Math.sin(rotRad);
-    const originZ = dz + -0.05 * Math.cos(rotRad);
-    return [
-      {
-        id: DEFAULT_SURFACE_ID,
-        label: 'Wooden Desk',
+    return desks.map((desk, idx) => {
+      const cat = getCatalogItem(desk.itemId);
+      const footprint = cat?.footprint ?? [3, 2];
+      const [dx, dz] = getFootprintWorldCenter(
+        desk.gridX!,
+        desk.gridZ!,
+        footprint,
+        desk.rotation,
+      );
+      const rotRad = (desk.rotation * Math.PI) / 180;
+      // Desk tabletop sits at local (0, 0.744, -0.05) inside its floor footprint.
+      const originX = dx + -0.05 * Math.sin(rotRad);
+      const originZ = dz + -0.05 * Math.cos(rotRad);
+      return {
+        id: idx === 0 ? DEFAULT_SURFACE_ID : `desk_${desk.instanceId}`,
+        label: cat?.name ?? 'Study Desk',
         cols: 7,
         rows: 3,
-        cellSize: 0.21,
+        cellSize: footprint[0] >= 4 ? 0.24 : 0.21,
         origin: [originX, 0.744, originZ],
         rotationY: rotRad,
-      },
-    ];
+      };
+    });
   }
   return ROOM_SURFACE_GRIDS[roomId] ?? ROOM_SURFACE_GRIDS.starter_room;
 }
@@ -1113,7 +1097,7 @@ export function isReservedMainCell(cell: GridCell, roomId?: RoomThemeId): boolea
 }
 
 export function isNoBlockZone(cell: GridCell, roomId?: RoomThemeId): boolean {
-  if (roomId === 'starter_room') return false;
+  if (roomId !== undefined) return false;
   const zone = getNoBlockZoneForRoom(roomId);
   return cell.gridX === zone.gridX && cell.gridZ === zone.gridZ;
 }
