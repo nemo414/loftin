@@ -8,6 +8,7 @@ import type {
   RoomPreset,
   RoomThemeId,
   SpacedReviewTopic,
+  StarterRoomTier,
   StudyArcId,
   StudySessionLog,
   TaskItem,
@@ -94,6 +95,24 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
           : localUser.characterStyle;
 
       const isAdmin = selectIsAdmin(useAuthStore.getState());
+      const cloudUnlocked = Array.isArray(cloudProfile?.unlocked_rooms)
+        ? (cloudProfile.unlocked_rooms as string[]).filter(
+            (id): id is RoomThemeId =>
+              id === 'starter_room' ||
+              id === 'walnut_studio' ||
+              id === 'nyc_apartment' ||
+              id === 'indo_kos_rain',
+          )
+        : [];
+      const mergedUnlocked = Array.from(
+        new Set<RoomThemeId>([DEFAULT_ROOM_ID, ...localUser.unlockedRooms, ...cloudUnlocked]),
+      );
+      const cloudTier =
+        typeof cloudProfile?.starter_room_tier === 'number'
+          ? Math.max(0, Math.min(2, Math.floor(cloudProfile.starter_room_tier)))
+          : 0;
+      const mergedTier = Math.max(localUser.starterRoomTier, cloudTier) as StarterRoomTier;
+
       const candidateRoomId: RoomThemeId =
         cloudProfile?.active_room_id === 'starter_room' ||
         cloudProfile?.active_room_id === 'nyc_apartment' ||
@@ -101,13 +120,15 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         cloudProfile?.active_room_id === 'indo_kos_rain'
           ? (cloudProfile.active_room_id as RoomThemeId)
           : localUser.activeRoomId;
-      const safeActiveRoomId = isRoomUnlockedForUser(candidateRoomId, isAdmin)
+      const safeActiveRoomId = isRoomUnlockedForUser(candidateRoomId, isAdmin, mergedUnlocked)
         ? candidateRoomId
         : DEFAULT_ROOM_ID;
 
       useUserStore.setState({
         coins: nextCoins,
         ownedItemIds: mergedOwned,
+        unlockedRooms: mergedUnlocked,
+        starterRoomTier: mergedTier,
         activeRoomId: safeActiveRoomId,
         activeCharacterId:
           cloudProfile?.active_character_id === 'nyc_guy' ||
@@ -249,6 +270,8 @@ export async function pushProfileToCloud(userId: string): Promise<boolean> {
       id: userId,
       coins: u.coins,
       active_room_id: u.activeRoomId,
+      unlocked_rooms: u.unlockedRooms,
+      starter_room_tier: u.starterRoomTier,
       active_character_id: u.activeCharacterId,
       character_style: u.characterStyle,
       room_preset: u.roomPreset,
