@@ -533,10 +533,9 @@ export function Scene({
   const renderStyle = useUserStore((s) => s.renderStyle);
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
-  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const effectiveRoomId = previewRoomId ?? activeRoomId;
-  const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
+  const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'vroid_student';
   const roomTheme = ROOM_THEMES[effectiveRoomId] ?? ROOM_THEMES.starter_room;
 
   const [webglLost, setWebglLost] = useState(false);
@@ -704,7 +703,7 @@ export function Scene({
           deskContact={deskContact}
         />
         <Pet
-          petId={roomPreset === 'showcase' ? (activePetId ?? 'pet_cat') : activePetId}
+          petId={activePetId}
           mood={petMood}
           position={effectivePetPosition}
           rotationY={roomTheme.petRotationY}

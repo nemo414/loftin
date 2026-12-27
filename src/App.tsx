@@ -16,7 +16,6 @@ import { StudyProfileModal } from './components/hud/StudyProfileModal.tsx';
 import { TaskDrawer } from './components/hud/TaskDrawer.tsx';
 import { TimerWidget } from './components/hud/TimerWidget.tsx';
 import { TopBar } from './components/hud/TopBar.tsx';
-import { WardrobeModal } from './components/hud/WardrobeModal.tsx';
 import {
   CATALOG,
   ERGONOMIC_CHAIR_ID,
@@ -24,7 +23,6 @@ import {
   isWindowItemId,
 } from './data/catalog.ts';
 import { getUnlockedChapterIds } from './lib/progression.ts';
-import { ROOM_THEMES } from './data/rooms.ts';
 import { playCompletionChime } from './lib/soundEffects.ts';
 import { getTimeOfDayFromDate, isDarkAtmosphere } from './lib/timeOfDay.ts';
 import {
@@ -48,7 +46,6 @@ import { useUserStore } from './store/useUserStore.ts';
 import type {
   CharacterState,
   PlacedItem,
-  RoomThemeId,
   RotationDeg,
   SessionPhase,
   TimeOfDay,
@@ -93,9 +90,7 @@ export function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
-  const [isWardrobeOpen, setIsWardrobeOpen] = useState(false);
   const [isAvatarStudioOpen, setIsAvatarStudioOpen] = useState(false);
-  const [previewRoomId, setPreviewRoomId] = useState<RoomThemeId | null>(null);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
   const [isCelebrating, setIsCelebrating] = useState(false);
@@ -161,8 +156,6 @@ export function App() {
     if (currentPhase === 'focus') {
       setIsShopOpen(false);
       setIsAvatarStudioOpen(false);
-      setIsWardrobeOpen(false);
-      setPreviewRoomId(null);
       setPendingItemId(null);
       setSelectedInstanceId(null);
       setIsMovingSelected(false);
@@ -409,7 +402,7 @@ export function App() {
         }
       } else if (event.key === 'Escape' && !isEditMode) {
         setIsShopOpen(false);
-        setIsWardrobeOpen(false);
+        setIsAvatarStudioOpen(false);
         setIsProfileOpen(false);
         setIsAuthOpen(false);
         setIsFeedbackOpen(false);
@@ -609,7 +602,6 @@ export function App() {
         timeOfDay={timeOfDay}
         characterState={characterState}
         petMood={petMood}
-        previewRoomId={previewRoomId}
         isCoffeeSteaming={isCoffeeSteaming}
         pendingItemId={pendingItemId}
         pendingRotation={pendingRotation}
@@ -638,7 +630,7 @@ export function App() {
         isOverlayPaused={
           isProfileOpen || isAuthOpen || isFeedbackOpen || isCreditsOpen || isAvatarStudioOpen
         }
-        isLiveModalOpen={isWardrobeOpen || isShopOpen}
+        isLiveModalOpen={isShopOpen}
       />
 
       <TopBar
@@ -658,7 +650,6 @@ export function App() {
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenCredits={() => setIsCreditsOpen(true)}
-        onOpenWardrobe={() => setIsWardrobeOpen(true)}
         onOpenAvatarStudio={() => setIsAvatarStudioOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
         onToggleEditMode={handleToggleEditMode}
@@ -939,21 +930,6 @@ export function App() {
         </section>
       )}
 
-      {/* Live Room Preview Indicator */}
-      {previewRoomId && (
-        <div
-          role="status"
-          className="pointer-events-none fixed inset-x-0 top-14 z-30 flex justify-center px-4 sm:top-16"
-        >
-          <div
-            className={`animate-loftin-in flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ${glassClass}`}
-          >
-            <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-            <span>Previewing {ROOM_THEMES[previewRoomId].name} · Unlock in Studio Inspector</span>
-          </div>
-        </div>
-      )}
-
       {/* Subtle Toast Notification */}
       {toastMessage && (
         <div
@@ -999,20 +975,6 @@ export function App() {
         timeOfDay={timeOfDay}
       />
 
-      <WardrobeModal
-        isOpen={isWardrobeOpen}
-        onClose={() => {
-          setIsWardrobeOpen(false);
-          setPreviewRoomId(null);
-        }}
-        onOpenShop={() => setIsShopOpen(true)}
-        onOpenAvatarStudio={() => setIsAvatarStudioOpen(true)}
-        onNotify={showToast}
-        timeOfDay={timeOfDay}
-        previewRoomId={previewRoomId}
-        onPreviewRoom={setPreviewRoomId}
-      />
-
       <AvatarStudioModal
         isOpen={isAvatarStudioOpen}
         onClose={() => setIsAvatarStudioOpen(false)}
@@ -1050,7 +1012,6 @@ export function App() {
       {!isLockingIn &&
         !isEditMode &&
         !isShopOpen &&
-        !isWardrobeOpen &&
         !isAvatarStudioOpen &&
         !isProfileOpen &&
         !isAuthOpen &&

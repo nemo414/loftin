@@ -44,19 +44,17 @@ test.describe('Loftin critical user flows', () => {
     await expect(page.getByRole('button', { name: 'Edit room' })).toBeHidden();
   });
 
-  test('3. Studio Inspector shows starter room expansion, locked room preview, and Shop opens', async ({
+  test('3. Avatar Styling Studio and Room Gallery Shop open cleanly', async ({
     page,
   }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Style, pet and room mode' }).click();
+    await page.getByRole('button', { name: 'Avatar Styling Studio' }).click();
 
-    const inspector = page.getByRole('dialog', { name: 'Studio Inspector' });
-    await expect(inspector).toBeVisible();
-    await expect(inspector.getByText('Starter Room Size')).toBeVisible();
-    await expect(inspector.getByRole('button', { name: /Expand ke 10x10/i })).toBeVisible();
-    await expect(inspector.getByRole('button', { name: 'Preview' }).first()).toBeVisible();
+    const studio = page.getByRole('dialog', { name: 'Avatar Styling Studio' });
+    await expect(studio).toBeVisible();
+    await studio.getByRole('button', { name: 'Close avatar studio' }).click();
+    await expect(studio).toBeHidden();
 
-    await inspector.getByRole('button', { name: 'Close studio inspector' }).click();
     await page.getByRole('button', { name: 'Room Shop' }).click();
     await expect(page.getByRole('dialog', { name: /Room Gallery/i })).toBeVisible();
   });

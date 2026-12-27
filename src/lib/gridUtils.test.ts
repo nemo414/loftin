@@ -257,13 +257,10 @@ describe('gridUtils', () => {
       gridZ: 0,
       rotation: 0,
     };
-    expect(canPlaceItem(walnutPillar, [], undefined, 'walnut_studio')).toBe(false);
-    expect(canPlaceItem(walnutPillar, [], undefined, 'nyc_apartment')).toBe(true);
-    expect(canPlaceItem(walnutPillar, [], undefined, 'indo_kos_rain')).toBe(true);
+    expect(canPlaceItem(walnutPillar, [], undefined, 'starter_room')).toBe(true);
 
     const walnutOpen: PlacedItem = { ...walnutPillar, gridX: 2, gridZ: 3 };
-    expect(canPlaceItem(walnutOpen, [], undefined, 'walnut_studio')).toBe(true);
-    expect(canPlaceItem({ ...walnutPillar, gridX: 3, gridZ: 3 }, [], undefined, 'nyc_apartment')).toBe(true);
+    expect(canPlaceItem(walnutOpen, [], undefined, 'starter_room')).toBe(true);
 
     // 4x2 walnut desk yields a 7x3 surface sub-grid with cellSize 0.24
     const walnutDesk: PlacedItem = {
@@ -274,7 +271,7 @@ describe('gridUtils', () => {
       gridZ: 2,
       rotation: 90,
     };
-    const wSurfaces = getSurfaceGridsForRoom('walnut_studio', [walnutDesk]);
+    const wSurfaces = getSurfaceGridsForRoom('starter_room', [walnutDesk]);
     expect(wSurfaces).toHaveLength(1);
     expect(wSurfaces[0]?.cols).toBe(7);
     expect(wSurfaces[0]?.rows).toBe(3);
@@ -387,14 +384,6 @@ describe('gridUtils', () => {
       ),
     ).toBe(false);
 
-    // Non-starter rooms retain static window blockedCells and reject movable starter window
-    expect(
-      canPlaceItem({ ...clockOk, wallX: 3, wallY: 2 }, [], undefined, 'walnut_studio'),
-    ).toBe(false);
-    expect(canPlaceItem(starterWindow, [], undefined, 'walnut_studio')).toBe(false);
-    expect(canPlaceItem(starterWindow, [], undefined, 'nyc_apartment')).toBe(false);
-    expect(canPlaceItem(starterWindow, [], undefined, 'indo_kos_rain')).toBe(false);
-
     // Tall guitar (1x2) fits on left wall at (2, 2), rejects overflow at (2, 3), and rejects collision
     const guitarOk: PlacedItem = {
       instanceId: 'gtr-1',
@@ -461,7 +450,6 @@ describe('gridUtils', () => {
     expect(openingsLeft[0]?.uCenter).toBeCloseTo(0.25, 3);
 
     expect(getWallOpeningsForRoom('starter_room', [])).toEqual([]);
-    expect(getWallOpeningsForRoom('walnut_studio', [winBack])).toEqual([]);
 
     // Solid panel when no cutout is provided
     const solid = computeWallSegmentsWithCutout(-2, 2, 0, 2.7, null);
@@ -479,7 +467,6 @@ describe('gridUtils', () => {
     expect(getRoomGridBounds('starter_room', 0)).toEqual({ cols: 8, rows: 8 });
     expect(getRoomGridBounds('starter_room', 1)).toEqual({ cols: 10, rows: 10 });
     expect(getRoomGridBounds('starter_room', 2)).toEqual({ cols: 12, rows: 12 });
-    expect(getRoomGridBounds('walnut_studio', 2)).toEqual({ cols: 8, rows: 8 });
 
     const wall8 = getWallGrid('starter_room', 'wall_back', 0);
     const wall10 = getWallGrid('starter_room', 'wall_back', 1);
@@ -775,11 +762,9 @@ describe('gridUtils', () => {
         expect(overlapU > 1e-4 && overlapY > 1e-4).toBe(false);
       }
     }
-
-    // All non-starter rooms reject movable architectural windows
-    expect(canPlaceItem(winRound, [], undefined, 'walnut_studio')).toBe(false);
-    expect(canPlaceItem(winBay, [], undefined, 'nyc_apartment')).toBe(false);
-    expect(canPlaceItem(winGardenOrFallback(), [], undefined, 'indo_kos_rain')).toBe(false);
+    expect(canPlaceItem(winRound, [], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(winBay, [], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(winGardenOrFallback(), [], undefined, 'starter_room')).toBe(true);
   });
 
   it('fits the 2x2 CEO Boss Chair cleanly inside Command Cockpit Desk across all 4 rotations', () => {

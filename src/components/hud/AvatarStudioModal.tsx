@@ -276,7 +276,7 @@ export function AvatarStudioModal({
   onClose,
   onSaveComplete,
 }: AvatarStudioModalProps) {
-  const storedCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
+  const storedCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'vroid_student';
   const storedStyle = useUserStore((s) => s.characterStyle) ?? DEFAULT_CHARACTER_STYLE;
   const favoriteOutfits = useUserStore((s) => s.favoriteOutfits) ?? [];
   const setActiveCharacterId = useUserStore((s) => s.setActiveCharacterId);

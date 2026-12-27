@@ -7,7 +7,6 @@ import {
   isComputerItemId,
   isWindowItemId,
 } from '../../data/catalog.ts';
-import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
   DEFAULT_SURFACE_ID,
   canPlaceItem,
@@ -38,8 +37,6 @@ import { useSessionStore } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { PlacedItem, RoomThemeId, RotationDeg, TimeOfDay, WallId } from '../../types/loftin.ts';
 import { FurnitureItem } from './FurnitureItem.tsx';
-import { GlbModel } from './GlbModel.tsx';
-import { IndoKosRoom } from './IndoKosRoom.tsx';
 import { StarterRoom } from './StarterRoom.tsx';
 
 const WINDOW_TINT_BY_TIME: Record<TimeOfDay, { color: string; opacity: number }> = {
@@ -59,25 +56,6 @@ const LAMP_GLOW_BY_TIME: Record<TimeOfDay, { lamp: number; led: number; screen: 
 const LAMP_MESH_NAMES = new Set(['DeskLamp_Glow', 'MushroomLamp_Dome', 'Cred_InnerGlowObj']);
 const LED_MESH_NAMES = new Set(['Desk_BackLED', 'FloatShelf_LED_0', 'FloatShelf_LED_1']);
 const SCREEN_MESH_NAMES = new Set(['Monitor_Screen', 'Desk_MiniClockFace']);
-
-function RoomPlaceholderFallback() {
-  return (
-    <group name="room-fallback">
-      <mesh position={[0, -0.05, 0]} receiveShadow>
-        <boxGeometry args={[4.0, 0.1, 4.0]} />
-        <meshStandardMaterial color="#C99663" roughness={0.65} />
-      </mesh>
-      <mesh position={[-2.08, 1.35, -0.08]} receiveShadow>
-        <boxGeometry args={[0.16, 2.7, 4.16]} />
-        <meshStandardMaterial color="#EFE6D8" roughness={0.85} side={THREE.FrontSide} />
-      </mesh>
-      <mesh position={[0, 1.35, -2.08]} receiveShadow>
-        <boxGeometry args={[4.0, 2.7, 0.16]} />
-        <meshStandardMaterial color="#EFE6D8" roughness={0.85} side={THREE.FrontSide} />
-      </mesh>
-    </group>
-  );
-}
 
 interface RoomProps {
   timeOfDay: TimeOfDay;
@@ -152,8 +130,6 @@ export function Room({
   const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const effectiveRoomId = previewRoomId ?? activeRoomId;
   const equippedChairId = useUserStore((s) => s.equippedChairId);
-  const roomTheme = ROOM_THEMES[effectiveRoomId] ?? ROOM_THEMES.starter_room;
-  const activeRoomUrl = roomTheme.modelUrl;
   const placedItems = useMemo(
     () => placedItemsByRoom[effectiveRoomId] ?? [],
     [effectiveRoomId, placedItemsByRoom],
@@ -671,29 +647,15 @@ export function Room({
 
   return (
     <group name="room-diorama">
-      {/* Room 3D Environment: Starter Room, Kamar Kos Hujan, or Blender GLB */}
-      {effectiveRoomId === 'starter_room' ? (
-        <StarterRoom
-          key="starter_room"
-          bounds={roomBounds}
-          openings={wallOpenings}
-          floorFinishId={activeFloorId}
-          wallFinishId={activeWallId}
-          onPrepare={handlePrepareStudio}
-        />
-      ) : effectiveRoomId === 'indo_kos_rain' ? (
-        <IndoKosRoom
-          key="indo_kos_rain"
-          onPrepare={handlePrepareStudio}
-        />
-      ) : (
-        <GlbModel
-          key={effectiveRoomId}
-          url={activeRoomUrl}
-          fallback={<RoomPlaceholderFallback />}
-          onPrepare={handlePrepareStudio}
-        />
-      )}
+      {/* Modular Customizable Architectural Room Shell */}
+      <StarterRoom
+        key="starter_room"
+        bounds={roomBounds}
+        openings={wallOpenings}
+        floorFinishId={activeFloorId}
+        wallFinishId={activeWallId}
+        onPrepare={handlePrepareStudio}
+      />
 
       {/* 3D Ghost Preview in Edit Room Mode when hovering grid cells */}
       {isEditMode && hoveredCell && previewState && (() => {
