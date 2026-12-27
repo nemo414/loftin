@@ -6,6 +6,7 @@ import { Scene } from './components/canvas/Scene.tsx';
 import { AuthModal } from './components/hud/AuthModal.tsx';
 import { FeedbackModal } from './components/hud/FeedbackModal.tsx';
 import { ItemThumbnail } from './components/hud/ItemThumbnail.tsx';
+import { LegalCreditsModal } from './components/hud/LegalCreditsModal.tsx';
 import { OnboardingCard } from './components/hud/OnboardingCard.tsx';
 import { ReflectionModal } from './components/hud/ReflectionModal.tsx';
 import { ShopModal } from './components/hud/ShopModal.tsx';
@@ -90,6 +91,7 @@ export function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isCreditsOpen, setIsCreditsOpen] = useState(false);
   const [isWardrobeOpen, setIsWardrobeOpen] = useState(false);
   const [previewRoomId, setPreviewRoomId] = useState<RoomThemeId | null>(null);
   const [isShopOpen, setIsShopOpen] = useState(false);
@@ -630,7 +632,7 @@ export function App() {
           setIsMovingSelected(true);
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
-        isOverlayPaused={isProfileOpen || isAuthOpen || isFeedbackOpen}
+        isOverlayPaused={isProfileOpen || isAuthOpen || isFeedbackOpen || isCreditsOpen}
         isLiveModalOpen={isWardrobeOpen || isShopOpen}
       />
 
@@ -650,6 +652,7 @@ export function App() {
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenFeedback={() => setIsFeedbackOpen(true)}
+        onOpenCredits={() => setIsCreditsOpen(true)}
         onOpenWardrobe={() => setIsWardrobeOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
         onToggleEditMode={handleToggleEditMode}
@@ -1025,13 +1028,20 @@ export function App() {
         onSubmitted={showToast}
       />
 
+      <LegalCreditsModal
+        isOpen={isCreditsOpen}
+        onClose={() => setIsCreditsOpen(false)}
+        timeOfDay={timeOfDay}
+      />
+
       {!isLockingIn &&
         !isEditMode &&
         !isShopOpen &&
         !isWardrobeOpen &&
         !isProfileOpen &&
         !isAuthOpen &&
-        !isFeedbackOpen && (
+        !isFeedbackOpen &&
+        !isCreditsOpen && (
           <OnboardingCard timeOfDay={timeOfDay} onFinish={showToast} />
         )}
     </main>

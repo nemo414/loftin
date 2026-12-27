@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Launch Polish, PWA Icons, OG Banner & Legal/Credits (`feat/launch-polish-og-pwa-legal`)**:
+  - Generated PNG brand assets from `public/favicon.svg`: `public/icon-192.png`, `public/icon-512.png`, and 1200x630 Studio Glass `public/og-image.png`.
+  - Updated `public/manifest.webmanifest` with raster PNG icons and updated `index.html` SEO/OG/Twitter metadata for all 7 study methods and `og:image`.
+  - Unified `AuthModal.tsx` and `FeedbackModal.tsx` onto Minimalist Studio Glass surfaces with backdrop blur and cleaned up copy punctuation.
+  - Added `src/components/hud/LegalCreditsModal.tsx` (`Privacy | Credits` tabs with offline-first policy, Spotify note, and Poly Haven CC0 attributions), wired from `TopBar.tsx` and `App.tsx`.
 - *2026-12-27:* Completed **Official Spotify Embed Mini Player (`feat/spotify-embed-mini-player`)**:
   - Added strict URL/URI parsing, embed URL generation, and capped (`5` items) local persistence in `src/lib/spotify.ts` (`src/lib/spotify.test.ts`), supporting `https://open.spotify.com/` (including `intl-xx` and `/embed/`) and `spotify:` URIs with 4 verified editorial focus playlists.
   - Added Studio Glass `src/components/hud/SpotifyPanel.tsx` and upgraded `src/components/hud/SoundMixer.tsx` with an `Ambience | Spotify` tab switcher, live emerald status dot, simultaneous Web Audio mixing, and a single persistently mounted dark-theme iframe (offscreen when closed, collapsed when viewing `Ambience`) so audio never reloads or stops during tab switches, drawer toggles, or day-to-night transitions.
