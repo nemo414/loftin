@@ -22,6 +22,7 @@ import {
   getCatalogItem,
 } from './data/catalog.ts';
 import { getUnlockedChapterIds } from './lib/progression.ts';
+import { ROOM_THEMES } from './data/rooms.ts';
 import { playCompletionChime } from './lib/soundEffects.ts';
 import { getTimeOfDayFromDate, isDarkAtmosphere } from './lib/timeOfDay.ts';
 import {
@@ -45,6 +46,7 @@ import { useUserStore } from './store/useUserStore.ts';
 import type {
   CharacterState,
   PlacedItem,
+  RoomThemeId,
   RotationDeg,
   SessionPhase,
   TimeOfDay,
@@ -89,6 +91,7 @@ export function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isWardrobeOpen, setIsWardrobeOpen] = useState(false);
+  const [previewRoomId, setPreviewRoomId] = useState<RoomThemeId | null>(null);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
   const [isCelebrating, setIsCelebrating] = useState(false);
@@ -153,6 +156,7 @@ export function App() {
     if (currentPhase === 'focus') {
       setIsShopOpen(false);
       setIsWardrobeOpen(false);
+      setPreviewRoomId(null);
       setPendingItemId(null);
       setSelectedInstanceId(null);
       setIsMovingSelected(false);
@@ -593,6 +597,7 @@ export function App() {
         timeOfDay={timeOfDay}
         characterState={characterState}
         petMood={petMood}
+        previewRoomId={previewRoomId}
         pendingItemId={pendingItemId}
         pendingRotation={pendingRotation}
         selectedInstanceId={selectedInstanceId}
@@ -912,6 +917,21 @@ export function App() {
         </section>
       )}
 
+      {/* Live Room Preview Indicator */}
+      {previewRoomId && (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-0 top-14 z-30 flex justify-center px-4 sm:top-16"
+        >
+          <div
+            className={`animate-loftin-in flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ${glassClass}`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+            <span>Previewing {ROOM_THEMES[previewRoomId].name} · Unlock in Studio Inspector</span>
+          </div>
+        </div>
+      )}
+
       {/* Subtle Toast Notification */}
       {toastMessage && (
         <div
@@ -959,10 +979,15 @@ export function App() {
 
       <WardrobeModal
         isOpen={isWardrobeOpen}
-        onClose={() => setIsWardrobeOpen(false)}
+        onClose={() => {
+          setIsWardrobeOpen(false);
+          setPreviewRoomId(null);
+        }}
         onOpenShop={() => setIsShopOpen(true)}
         onNotify={showToast}
         timeOfDay={timeOfDay}
+        previewRoomId={previewRoomId}
+        onPreviewRoom={setPreviewRoomId}
       />
 
       <ShopModal

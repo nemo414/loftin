@@ -1,4 +1,4 @@
-import type { CharacterId, RoomGridBounds, RoomThemeId } from '../types/loftin.ts';
+import type { CharacterId, RoomGridBounds, RoomLevel, RoomThemeId } from '../types/loftin.ts';
 
 export interface RoomCameraOverride {
   position: readonly [number, number, number];
@@ -21,6 +21,8 @@ export interface RoomThemeConfig {
   subtitle: string;
   modelUrl: string;
   isLockedByDefault: boolean;
+  unlockPrice: number;
+  requiredLevel: RoomLevel;
   gridSize: RoomGridBounds;
   characterPosition: readonly [number, number, number];
   characterRotationY: number;
@@ -40,6 +42,8 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     subtitle: 'Clean 8x8 room with wooden desk, wooden chair & notebook',
     modelUrl: '',
     isLockedByDefault: false,
+    unlockPrice: 0,
+    requiredLevel: 1,
     gridSize: { cols: 8, rows: 8 },
     characterPosition: [-0.25, 0, -0.9],
     characterRotationY: -Math.PI / 2,
@@ -61,6 +65,8 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     subtitle: 'Sunlit honey oak, brick pillar & cozy shelves',
     modelUrl: '/models/loftin_studio.glb',
     isLockedByDefault: true,
+    unlockPrice: 750,
+    requiredLevel: 3,
     gridSize: { cols: 8, rows: 8 },
     characterPosition: [-0.78, 0, 0.02],
     characterRotationY: 0,
@@ -85,6 +91,8 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     subtitle: 'Twin sash windows, triple monitors & warm wall sconce',
     modelUrl: '/models/loftin_room_nyc.glb',
     isLockedByDefault: true,
+    unlockPrice: 1100,
+    requiredLevel: 4,
     gridSize: { cols: 8, rows: 8 },
     characterPosition: [-0.17, 0, -0.72],
     characterRotationY: -Math.PI / 2,
@@ -108,6 +116,8 @@ export const ROOM_THEMES: Record<RoomThemeId, RoomThemeConfig> = {
     subtitle: 'Cozy Indo Pack · Kipas meja, galon, guling & hujan tropis',
     modelUrl: '',
     isLockedByDefault: true,
+    unlockPrice: 450,
+    requiredLevel: 2,
     gridSize: { cols: 8, rows: 8 },
     characterPosition: [-0.2, 0, -0.78],
     characterRotationY: -Math.PI / 2,
@@ -133,9 +143,14 @@ export const ROOM_THEME_LIST: readonly RoomThemeConfig[] = [
   ROOM_THEMES.indo_kos_rain,
 ];
 
-export function isRoomUnlockedForUser(roomId: RoomThemeId, isAdmin: boolean): boolean {
+export function isRoomUnlockedForUser(
+  roomId: RoomThemeId,
+  isAdmin: boolean,
+  unlockedRooms?: readonly RoomThemeId[],
+): boolean {
   if (isAdmin) return true;
-  return !ROOM_THEMES[roomId].isLockedByDefault;
+  if (!ROOM_THEMES[roomId].isLockedByDefault) return true;
+  return unlockedRooms?.includes(roomId) ?? false;
 }
 
 export interface CharacterConfig {

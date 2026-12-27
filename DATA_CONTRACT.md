@@ -19,6 +19,7 @@ export type Sq3rStep = 'survey' | 'question' | 'read' | 'recite' | 'review';
 export type ItemLayer = 'flooring' | 'main' | 'surface' | 'wall';
 export type RotationDeg = 0 | 90 | 180 | 270;
 export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
+export type StarterRoomTier = 0 | 1 | 2;
 
 export interface CatalogItem {
   id: string;
@@ -164,6 +165,8 @@ export interface UserStore {
   focusCamera: CameraMode;            // default 'lockin'
   batterySaver: boolean;
   notificationsEnabled: boolean;
+  unlockedRooms: RoomThemeId[];
+  starterRoomTier: StarterRoomTier;
   renderStyle: 'flat3d' | 'pixel';    // MVP ships 'flat3d' only
   addCoins(amount: number): void;
   buyItem(itemId: string): boolean;   // false if owned or too poor
@@ -171,6 +174,8 @@ export interface UserStore {
   setFocusCamera(mode: CameraMode): void;
   toggleBatterySaver(): void;
   setNotificationsEnabled(enabled: boolean): void;
+  unlockRoom(roomId: RoomThemeId, roomLevel: RoomLevel): boolean;
+  expandStarterRoom(roomLevel: RoomLevel): boolean;
 }
 
 export interface RoomStore {

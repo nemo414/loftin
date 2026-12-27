@@ -178,7 +178,7 @@ export function TopBar({
   const handleLogout = () => {
     void logout();
     const currentRoom = useUserStore.getState().activeRoomId;
-    if (!isRoomUnlockedForUser(currentRoom, false)) {
+    if (!isRoomUnlockedForUser(currentRoom, false, useUserStore.getState().unlockedRooms)) {
       useUserStore.setState({ activeRoomId: DEFAULT_ROOM_ID });
     }
   };

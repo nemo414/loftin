@@ -16,6 +16,7 @@ import {
 import { useUserStore } from '../../store/useUserStore.ts';
 import type {
   CharacterState,
+  RoomThemeId,
   RotationDeg,
   TimeOfDay,
   WallId,
@@ -489,6 +490,7 @@ interface SceneProps {
   timeOfDay: TimeOfDay;
   characterState: CharacterState;
   petMood: PetMood;
+  previewRoomId?: RoomThemeId | null;
   pendingItemId: string | null;
   pendingRotation: RotationDeg;
   selectedInstanceId: string | null;
@@ -506,6 +508,7 @@ export function Scene({
   timeOfDay,
   characterState,
   petMood,
+  previewRoomId = null,
   pendingItemId,
   pendingRotation,
   selectedInstanceId,
@@ -527,14 +530,15 @@ export function Scene({
   const activePetId = useUserStore((s) => s.activePetId);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
+  const effectiveRoomId = previewRoomId ?? activeRoomId;
   const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
-  const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.starter_room;
+  const roomTheme = ROOM_THEMES[effectiveRoomId] ?? ROOM_THEMES.starter_room;
 
   const [webglLost, setWebglLost] = useState(false);
 
   // Passive Living-World AI: if the player placed a Bouclé Cat Bed in this room, the pet curls up on it!
   const effectivePetPosition = useMemo<readonly [number, number, number]>(() => {
-    const roomItems = placedItemsByRoom[activeRoomId] ?? [];
+    const roomItems = placedItemsByRoom[effectiveRoomId] ?? [];
     const catBed = roomItems.find(
       (item) => item.itemId === 'furn_cat_bed' && item.gridX !== undefined && item.gridZ !== undefined,
     );
@@ -543,11 +547,11 @@ export function Scene({
       return [wx, 0.085, wz];
     }
     return roomTheme.petPosition;
-  }, [activeRoomId, placedItemsByRoom, roomTheme.petPosition]);
+  }, [effectiveRoomId, placedItemsByRoom, roomTheme.petPosition]);
 
   const effectiveCharacterTransform = useMemo(() => {
-    if (activeRoomId === 'starter_room') {
-      const roomItems = placedItemsByRoom[activeRoomId] ?? [];
+    if (effectiveRoomId === 'starter_room') {
+      const roomItems = placedItemsByRoom[effectiveRoomId] ?? [];
       const dynamicChair = getDynamicChairTransform(roomItems);
       if (dynamicChair) return dynamicChair;
     }
@@ -555,7 +559,7 @@ export function Scene({
       position: roomTheme.characterPosition,
       rotationY: roomTheme.characterRotationY,
     };
-  }, [activeRoomId, placedItemsByRoom, roomTheme.characterPosition, roomTheme.characterRotationY]);
+  }, [effectiveRoomId, placedItemsByRoom, roomTheme.characterPosition, roomTheme.characterRotationY]);
 
   const targetFps = isOverlayPaused
     ? 0
@@ -644,6 +648,7 @@ export function Scene({
         <CameraRig cameraMode={cameraMode} />
         <Room
           timeOfDay={timeOfDay}
+          previewRoomId={previewRoomId}
           pendingItemId={pendingItemId}
           pendingRotation={pendingRotation}
           selectedInstanceId={selectedInstanceId}
@@ -665,7 +670,7 @@ export function Scene({
         {/* Per-Room Point Lights — zero light leak between Walnut Studio and NYC Apartment */}
         {roomTheme.lights.map((light) => (
           <pointLight
-            key={`${activeRoomId}-${light.id}`}
+            key={`${effectiveRoomId}-${light.id}`}
             position={[light.position[0], light.position[1], light.position[2]]}
             color={light.color}
             intensity={timeOfDay === 'night' ? light.nightIntensity : light.dayIntensity}
