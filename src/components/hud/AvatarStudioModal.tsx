@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import {
   Check,
   Crown,
@@ -189,24 +189,71 @@ function NeckSvgIcon({ neckId, color, accent }: { neckId: AvatarNeckId; color: s
   }
 }
 
+function StageCameraRig() {
+  const { camera } = useThree();
+  useEffect(() => {
+    camera.position.set(0, 1.02, 2.95);
+    camera.lookAt(0, 0.62, 0);
+    camera.updateProjectionMatrix();
+  }, [camera]);
+  return null;
+}
+
 function StudioPedestal() {
   return (
-    <group position={[0, -0.02, 0]}>
+    <group position={[0, 0, 0]}>
       {/* Outer plush pastel rug */}
-      <mesh receiveShadow position={[0, 0, 0]}>
-        <cylinderGeometry args={[0.72, 0.75, 0.04, 40]} />
+      <mesh receiveShadow position={[0, -0.02, 0]}>
+        <cylinderGeometry args={[0.78, 0.81, 0.04, 40]} />
         <meshStandardMaterial color="#E6B2BC" roughness={0.92} />
       </mesh>
-      {/* Inner cream crescent trim */}
-      <mesh receiveShadow position={[0, 0.021, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.42, 0.56, 36]} />
+      {/* Inner cream ring trim */}
+      <mesh receiveShadow position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.45, 0.6, 36]} />
         <meshStandardMaterial color="#FAF2E4" roughness={0.9} />
       </mesh>
       {/* Warm center pad */}
-      <mesh receiveShadow position={[0, 0.022, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.42, 36]} />
+      <mesh receiveShadow position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.45, 36]} />
         <meshStandardMaterial color="#E8BAC3" roughness={0.92} />
       </mesh>
+
+      {/* Cozy Round Studio Stool (seat top at y = 0.44m so seated avatars rest naturally) */}
+      <group position={[0, 0, -0.04]}>
+        {/* Plush cream cushion */}
+        <mesh castShadow receiveShadow position={[0, 0.405, 0]}>
+          <cylinderGeometry args={[0.22, 0.21, 0.07, 28]} />
+          <meshStandardMaterial color="#F7EFE2" roughness={0.86} />
+        </mesh>
+        {/* Warm oak seat rim */}
+        <mesh castShadow receiveShadow position={[0, 0.36, 0]}>
+          <cylinderGeometry args={[0.205, 0.195, 0.026, 28]} />
+          <meshStandardMaterial color="#C89B6E" roughness={0.68} />
+        </mesh>
+        {/* 4 tapered wooden stool legs */}
+        {[
+          [-0.13, -0.13, 0.08, -0.08],
+          [0.13, -0.13, 0.08, 0.08],
+          [-0.13, 0.13, -0.08, -0.08],
+          [0.13, 0.13, -0.08, 0.08],
+        ].map(([lx, lz, rx, rz], idx) => (
+          <mesh
+            key={idx}
+            castShadow
+            receiveShadow
+            position={[lx, 0.18, lz]}
+            rotation={[rx, 0, rz]}
+          >
+            <cylinderGeometry args={[0.017, 0.013, 0.36, 10]} />
+            <meshStandardMaterial color="#B98B5E" roughness={0.72} />
+          </mesh>
+        ))}
+        {/* Footrest ring */}
+        <mesh castShadow position={[0, 0.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.145, 0.009, 8, 24]} />
+          <meshStandardMaterial color="#D6B186" roughness={0.62} />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -393,9 +440,10 @@ export function AvatarStudioModal({
           <Canvas
             dpr={[1, 1.5]}
             shadows
-            camera={{ position: [0, 0.92, 2.25], fov: 35 }}
+            camera={{ position: [0, 1.02, 2.95], fov: 34 }}
             gl={{ antialias: true, alpha: true }}
           >
+            <StageCameraRig />
             <ambientLight intensity={0.92} color="#FFF4E6" />
             <hemisphereLight args={['#FFF6EA', '#D4A57E', 0.65]} />
             <directionalLight
@@ -408,12 +456,12 @@ export function AvatarStudioModal({
             />
             <directionalLight position={[-2.2, 2.2, -1.8]} intensity={0.55} color="#FFD8B2" />
 
-            <group position={[0, -0.42, 0]} rotation={[0, spinAngle, 0]}>
+            <group position={[0, 0, 0]} rotation={[0, spinAngle, 0]}>
               <StudioPedestal />
               <Character
                 characterId={draftCharacterId}
                 state={isCelebratingPreview ? 'Celebrate' : 'Sit_Break'}
-                position={[0, 0.02, 0]}
+                position={[0, 0.01, 0]}
                 rotationY={Math.PI / 2}
                 deskContact={NO_DESK_STAGE_CONTACT}
                 styleOverride={draftStyle}

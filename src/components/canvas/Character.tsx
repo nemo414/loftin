@@ -254,10 +254,11 @@ function AnimatedGlbCharacter({
     }
 
     // Customizable Makeup Layer (Blush + Freckles) attached to Char_Head for all avatars
+    const isVroid = Boolean(clone.getObjectByName('Char_Face'));
     let blushMat: THREE.MeshStandardMaterial | null = null;
     let frecklesGroup: THREE.Group | null = null;
     if (head) {
-      const blushGeo = new THREE.CircleGeometry(0.022, 18);
+      const blushGeo = new THREE.CircleGeometry(isVroid ? 0.014 : 0.022, 18);
       blushMat = new THREE.MeshStandardMaterial({
         color: '#EE9A8A',
         transparent: true,
@@ -268,30 +269,43 @@ function AnimatedGlbCharacter({
       createdGeos.push(blushGeo);
       clonedMats.push(blushMat);
 
+      const bx = isVroid ? -0.072 : -0.126;
+      const by = isVroid ? 0.064 : 0.145;
+      const bz = isVroid ? 0.034 : 0.062;
+
       const blushL = new THREE.Mesh(blushGeo, blushMat);
       blushL.name = 'Char_MakeupBlush_L';
-      blushL.position.set(-0.126, 0.145, 0.062);
+      blushL.position.set(bx, by, bz);
       blushL.rotation.y = -Math.PI / 2 + 0.48;
       const blushR = new THREE.Mesh(blushGeo, blushMat);
       blushR.name = 'Char_MakeupBlush_R';
-      blushR.position.set(-0.126, 0.145, -0.062);
+      blushR.position.set(bx, by, -bz);
       blushR.rotation.y = -Math.PI / 2 - 0.48;
       head.add(blushL, blushR);
 
       frecklesGroup = new THREE.Group();
       frecklesGroup.name = 'Char_MakeupFreckles';
-      const freckleGeo = new THREE.SphereGeometry(0.0028, 6, 6);
+      const freckleGeo = new THREE.SphereGeometry(isVroid ? 0.0018 : 0.0028, 6, 6);
       const freckleMat = new THREE.MeshStandardMaterial({ color: '#9C6248', roughness: 0.9 });
       createdGeos.push(freckleGeo);
       clonedMats.push(freckleMat);
-      const dotPositions: [number, number, number][] = [
-        [-0.132, 0.156, 0.045],
-        [-0.129, 0.151, 0.056],
-        [-0.134, 0.153, 0.036],
-        [-0.132, 0.156, -0.045],
-        [-0.129, 0.151, -0.056],
-        [-0.134, 0.153, -0.036],
-      ];
+      const dotPositions: [number, number, number][] = isVroid
+        ? [
+            [-0.078, 0.071, 0.024],
+            [-0.075, 0.066, 0.032],
+            [-0.08, 0.068, 0.017],
+            [-0.078, 0.071, -0.024],
+            [-0.075, 0.066, -0.032],
+            [-0.08, 0.068, -0.017],
+          ]
+        : [
+            [-0.132, 0.156, 0.045],
+            [-0.129, 0.151, 0.056],
+            [-0.134, 0.153, 0.036],
+            [-0.132, 0.156, -0.045],
+            [-0.129, 0.151, -0.056],
+            [-0.134, 0.153, -0.036],
+          ];
       for (const [fx, fy, fz] of dotPositions) {
         const dot = new THREE.Mesh(freckleGeo, freckleMat);
         dot.position.set(fx, fy, fz);
@@ -311,6 +325,7 @@ function AnimatedGlbCharacter({
 
     return {
       scene: clone,
+      isVroid,
       torso,
       head,
       armL,
@@ -401,12 +416,16 @@ function AnimatedGlbCharacter({
     if (rig.head && characterStyle.hatId !== 'none') {
       const bundle = buildHatAttachment(characterStyle.hatId);
       if (bundle) {
+        if (rig.isVroid) {
+          bundle.group.position.set(0.01, -0.1, 0);
+          bundle.group.scale.setScalar(0.72);
+        }
         rig.head.add(bundle.group);
         hatBundleRef.current = bundle;
       }
     }
     return cleanup;
-  }, [characterStyle.hatId, rig.head]);
+  }, [characterStyle.hatId, rig.head, rig.isVroid]);
 
   // Mount / swap 3D neckwear on Char_Torso cleanly
   useEffect(() => {
@@ -422,12 +441,16 @@ function AnimatedGlbCharacter({
     if (rig.torso && characterStyle.neckId !== 'none') {
       const bundle = buildNeckAttachment(characterStyle.neckId);
       if (bundle) {
+        if (rig.isVroid) {
+          bundle.group.position.set(-0.015, 0.05, 0);
+          bundle.group.scale.setScalar(0.84);
+        }
         rig.torso.add(bundle.group);
         neckBundleRef.current = bundle;
       }
     }
     return cleanup;
-  }, [characterStyle.neckId, rig.torso]);
+  }, [characterStyle.neckId, rig.torso, rig.isVroid]);
 
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime;
