@@ -893,9 +893,9 @@ export const ROOM_SURFACE_GRIDS: Record<RoomThemeId, readonly SurfaceGridConfig[
     {
       id: DEFAULT_SURFACE_ID,
       label: 'Wooden Desk',
-      cols: 6,
+      cols: 7,
       rows: 3,
-      cellSize: 0.25,
+      cellSize: 0.21,
       origin: [-0.25, 0.744, -1.55],
       rotationY: 0,
     },
@@ -904,9 +904,9 @@ export const ROOM_SURFACE_GRIDS: Record<RoomThemeId, readonly SurfaceGridConfig[
     {
       id: DEFAULT_SURFACE_ID,
       label: 'Studio Desk',
-      cols: 6,
+      cols: 7,
       rows: 3,
-      cellSize: 0.24,
+      cellSize: 0.23,
       origin: [-1.44, 0.745, 0.02],
       rotationY: Math.PI / 2,
     },
@@ -915,9 +915,9 @@ export const ROOM_SURFACE_GRIDS: Record<RoomThemeId, readonly SurfaceGridConfig[
     {
       id: DEFAULT_SURFACE_ID,
       label: 'NYC Desk',
-      cols: 6,
+      cols: 7,
       rows: 3,
-      cellSize: 0.24,
+      cellSize: 0.23,
       origin: [-0.17, 0.743, -1.38],
       rotationY: 0,
     },
@@ -926,9 +926,9 @@ export const ROOM_SURFACE_GRIDS: Record<RoomThemeId, readonly SurfaceGridConfig[
     {
       id: DEFAULT_SURFACE_ID,
       label: 'Meja Kos',
-      cols: 6,
+      cols: 7,
       rows: 3,
-      cellSize: 0.23,
+      cellSize: 0.21,
       origin: [-0.2, 0.745, -1.4],
       rotationY: 0,
     },
@@ -958,9 +958,9 @@ export function getSurfaceGridsForRoom(
       {
         id: DEFAULT_SURFACE_ID,
         label: 'Wooden Desk',
-        cols: 6,
+        cols: 7,
         rows: 3,
-        cellSize: 0.25,
+        cellSize: 0.21,
         origin: [originX, 0.744, originZ],
         rotationY: rotRad,
       },
@@ -1022,19 +1022,19 @@ export function migrateLegacySurfaceSlot(slotId?: string): {
 } {
   switch (slotId) {
     case 'desk_mat':
-      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 1, surfaceZ: 1 };
+      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 2, surfaceZ: 1 };
     case 'desk_back_center':
-      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 1, surfaceZ: 0 };
+      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 2, surfaceZ: 0 };
     case 'desk_back_left':
       return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 0, surfaceZ: 0 };
     case 'desk_back_right':
-      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 5, surfaceZ: 0 };
+      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 6, surfaceZ: 0 };
     case 'desk_front_left':
       return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 0, surfaceZ: 2 };
     case 'desk_front_right':
-      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 5, surfaceZ: 2 };
+      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 6, surfaceZ: 2 };
     case 'desk_side_shelf':
-      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 4, surfaceZ: 0 };
+      return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 5, surfaceZ: 0 };
     default:
       return { surfaceId: DEFAULT_SURFACE_ID, surfaceX: 0, surfaceZ: 0 };
   }
@@ -1198,7 +1198,7 @@ export function canPlaceItem(
     );
   }
 
-  // Surface items use the nested local sub-grid (e.g., 6x3 desk grid) with underlay vs prop sub-layers.
+  // Surface items use the nested local sub-grid (e.g., 7x3 desk grid) with underlay vs prop sub-layers.
   if (candidate.layer === 'surface') {
     if (candidate.surfaceX === undefined || candidate.surfaceZ === undefined) {
       return false;
