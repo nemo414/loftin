@@ -24,6 +24,7 @@ export type WeatherType = 'rain' | 'snow' | 'petals';
 export type CosmeticCategory = 'weather' | 'pet' | 'render_style';
 export type StudyArcId = 'exam' | 'builder' | 'reader' | 'custom';
 export type RoomLevel = 1 | 2 | 3 | 4 | 5;
+export type StarterRoomTier = 0 | 1 | 2;
 
 export interface PendingDelivery {
   itemId: string;
@@ -195,6 +196,8 @@ export interface UserStore {
   focusCamera: CameraMode; // default 'lockin'
   batterySaver: boolean;
   notificationsEnabled: boolean;
+  unlockedRooms: RoomThemeId[];
+  starterRoomTier: StarterRoomTier;
   renderStyle: RenderStyle;
   activeWeather: WeatherType | null;
   activePetId: string | null;
@@ -217,6 +220,8 @@ export interface UserStore {
   setActivePetId(petId: string | null): void;
   setRoomPreset(preset: RoomPreset): void;
   setActiveRoomId(roomId: RoomThemeId): void;
+  unlockRoom(roomId: RoomThemeId, roomLevel: RoomLevel): boolean;
+  expandStarterRoom(roomLevel: RoomLevel): boolean;
   setActiveCharacterId(characterId: CharacterId): void;
   setCharacterStyle(patch: Partial<CharacterStyle>): void;
   setStudyArc(arc: StudyArcId): void;
