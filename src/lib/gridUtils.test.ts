@@ -784,7 +784,7 @@ describe('gridUtils', () => {
 
   it('fits the 2x2 CEO Boss Chair cleanly inside Command Cockpit Desk across all 4 rotations', () => {
     expect(getChairTuckOffset('furn_chair_wood')).toBe(0.12);
-    expect(getChairTuckOffset('furn_chair_boss')).toBe(0.37);
+    expect(getChairTuckOffset('furn_chair_boss')).toBe(0.55);
 
     const cases: readonly {
       rotation: 0 | 90 | 180 | 270;
@@ -818,7 +818,7 @@ describe('gridUtils', () => {
       const t = getDynamicChairTransform([desk, bossChair]);
       expect(t, `rot=${tc.rotation}`).not.toBeNull();
       const [dx, dz] = getFootprintWorldCenter(tc.deskGrid[0], tc.deskGrid[1], [4, 3], tc.rotation);
-      expect(Math.hypot(t!.position[0] - dx, t!.position[2] - dz), `rot=${tc.rotation}`).toBeCloseTo(0.38, 2);
+      expect(Math.hypot(t!.position[0] - dx, t!.position[2] - dz), `rot=${tc.rotation}`).toBeCloseTo(0.2, 2);
     }
 
     // Prefers non-starter Boss Chair over default wooden chair if both exist
@@ -827,7 +827,7 @@ describe('gridUtils', () => {
       { instanceId: 'b', itemId: 'furn_chair_boss', layer: 'main', gridX: 3, gridZ: 2, rotation: 0 },
     ]);
     expect(both?.position[0]).toBeCloseTo(0.0, 3);
-    expect(both?.position[2]).toBeCloseTo(-0.87, 3);
+    expect(both?.position[2]).toBeCloseTo(-1.05, 3);
   });
 });
 

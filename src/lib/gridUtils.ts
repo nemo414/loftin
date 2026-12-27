@@ -843,7 +843,7 @@ export function migrateLegacyWallSlot(slotId?: string): {
 
 export function getChairTuckOffset(itemId: string): number {
   const footprint = getCatalogItem(itemId)?.footprint ?? [1, 1];
-  return footprint[1] >= 2 ? 0.37 : 0.12;
+  return footprint[1] >= 2 ? 0.55 : 0.12;
 }
 
 export function getDynamicChairTransform(
