@@ -1,5 +1,5 @@
 -- Loftin Pre-Production Supabase Schema (PostgreSQL + RLS + Economy RPCs)
--- Run in Supabase SQL Editor when provisioning Staging / Production environments.
+-- Safe to re-run (idempotent) in Supabase SQL Editor for Staging / Production.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -79,6 +79,29 @@ create table if not exists public.monthly_catalog (
   active_until timestamptz not null
 );
 
+-- Idempotent column & constraint migrations for existing databases
+alter table public.profiles
+  add column if not exists unlocked_rooms text[] not null default array['starter_room']::text[];
+
+alter table public.profiles
+  add column if not exists starter_room_tier smallint not null default 0;
+
+alter table public.profiles
+  add column if not exists settings jsonb not null default '{}'::jsonb;
+
+alter table public.profiles
+  drop constraint if exists profiles_starter_room_tier_check;
+
+alter table public.profiles
+  add constraint profiles_starter_room_tier_check check (starter_room_tier between 0 and 2);
+
+alter table public.study_sessions
+  drop constraint if exists study_sessions_method_check;
+
+alter table public.study_sessions
+  add constraint study_sessions_method_check
+  check (method in ('pomodoro', 'flowtime', 'feynman', 'active_recall', 'interleaving', 'sq3r', 'spaced_repetition'));
+
 -- Enable Row Level Security (RLS)
 alter table public.profiles enable row level security;
 alter table public.user_inventory enable row level security;
@@ -88,16 +111,42 @@ alter table public.tasks enable row level security;
 alter table public.review_topics enable row level security;
 alter table public.monthly_catalog enable row level security;
 
--- Policies: Users can only access their own records
-create policy "profiles_own_select" on public.profiles for select using (auth.uid() = id);
-create policy "profiles_own_update" on public.profiles for update using (auth.uid() = id);
+-- Policies: Idempotent drop + recreate so re-running never fails with ERROR 42710
+drop policy if exists "profiles_own_select" on public.profiles;
+create policy "profiles_own_select" on public.profiles
+  for select using (auth.uid() = id);
 
-create policy "inventory_own_select" on public.user_inventory for select using (auth.uid() = user_id);
-create policy "layouts_own_all" on public.room_layouts for all using (auth.uid() = user_id);
-create policy "sessions_own_select" on public.study_sessions for select using (auth.uid() = user_id);
-create policy "tasks_own_all" on public.tasks for all using (auth.uid() = user_id);
-create policy "review_topics_own_all" on public.review_topics for all using (auth.uid() = user_id);
-create policy "monthly_catalog_public_read" on public.monthly_catalog for select using (true);
+drop policy if exists "profiles_own_insert" on public.profiles;
+create policy "profiles_own_insert" on public.profiles
+  for insert with check (auth.uid() = id);
+
+drop policy if exists "profiles_own_update" on public.profiles;
+create policy "profiles_own_update" on public.profiles
+  for update using (auth.uid() = id) with check (auth.uid() = id);
+
+drop policy if exists "inventory_own_select" on public.user_inventory;
+create policy "inventory_own_select" on public.user_inventory
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "layouts_own_all" on public.room_layouts;
+create policy "layouts_own_all" on public.room_layouts
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "sessions_own_select" on public.study_sessions;
+create policy "sessions_own_select" on public.study_sessions
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "tasks_own_all" on public.tasks;
+create policy "tasks_own_all" on public.tasks
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "review_topics_own_all" on public.review_topics;
+create policy "review_topics_own_all" on public.review_topics
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "monthly_catalog_public_read" on public.monthly_catalog;
+create policy "monthly_catalog_public_read" on public.monthly_catalog
+  for select using (true);
 
 -- Server-Validated Economy RPC: Complete Study Session
 create or replace function public.rpc_complete_session(
@@ -199,4 +248,6 @@ create table if not exists public.feedback (
 );
 
 alter table public.feedback enable row level security;
-create policy "feedback_insert_any" on public.feedback for insert with check (true);
+drop policy if exists "feedback_insert_any" on public.feedback;
+create policy "feedback_insert_any" on public.feedback
+  for insert with check (true);
