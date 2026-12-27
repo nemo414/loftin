@@ -94,6 +94,7 @@ function RoomPlaceholderFallback() {
 interface RoomProps {
   timeOfDay: TimeOfDay;
   previewRoomId?: RoomThemeId | null;
+  isCoffeeSteaming?: boolean;
   pendingItemId: string | null;
   pendingRotation: RotationDeg;
   selectedInstanceId: string | null;
@@ -107,6 +108,7 @@ interface RoomProps {
 export function Room({
   timeOfDay,
   previewRoomId = null,
+  isCoffeeSteaming = false,
   pendingItemId,
   pendingRotation,
   selectedInstanceId,
@@ -988,6 +990,7 @@ export function Room({
                     : null
                 }
                 clockTexture={placed.itemId === 'prop_clock_led' ? liveClockTexture : null}
+                isCoffeeSteaming={isCoffeeSteaming}
                 onSelect={() => onSelectInstance(placed.instanceId)}
               />
             );
