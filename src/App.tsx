@@ -19,8 +19,8 @@ import { WardrobeModal } from './components/hud/WardrobeModal.tsx';
 import {
   CATALOG,
   ERGONOMIC_CHAIR_ID,
-  STARTER_WINDOW_ID,
   getCatalogItem,
+  isWindowItemId,
 } from './data/catalog.ts';
 import { getUnlockedChapterIds } from './lib/progression.ts';
 import { ROOM_THEMES } from './data/rooms.ts';
@@ -570,7 +570,7 @@ export function App() {
   const unplacedOwnedItems = CATALOG.filter(
     (item) =>
       item.id !== ERGONOMIC_CHAIR_ID &&
-      (item.id !== STARTER_WINDOW_ID || activeRoomId === 'starter_room') &&
+      (!isWindowItemId(item.id) || activeRoomId === 'starter_room') &&
       ownedItemIds.includes(item.id) &&
       !placedItems.some((placed) => placed.itemId === item.id),
   );

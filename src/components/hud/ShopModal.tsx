@@ -5,7 +5,7 @@ import {
   COSMETIC_CATALOG,
   ERGONOMIC_CHAIR_ID,
   PIXEL_MODE_ITEM_ID,
-  STARTER_WINDOW_ID,
+  isWindowItemId,
 } from '../../data/catalog.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import { pushItemPurchaseToCloud } from '../../services/cloudSync.ts';
@@ -96,7 +96,7 @@ export function ShopModal({
   const visibleCatalog =
     activeRoomId === 'starter_room'
       ? CATALOG
-      : CATALOG.filter((item) => item.id !== STARTER_WINDOW_ID);
+      : CATALOG.filter((item) => !isWindowItemId(item.id));
 
   const roomItems =
     filter === 'all'

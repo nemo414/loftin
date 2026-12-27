@@ -4,6 +4,7 @@ import {
   STARTER_CHAIR_ID,
   STARTER_DESK_ID,
   STARTER_WINDOW_ID,
+  isWindowItemId,
 } from '../data/catalog.ts';
 import {
   DEFAULT_ROOM_ITEMS,
@@ -132,7 +133,7 @@ export function migratePersistedRoomState(
       );
       if (
         defaultWindow &&
-        !starterItems.some((item) => item.itemId === STARTER_WINDOW_ID) &&
+        !starterItems.some((item) => isWindowItemId(item.itemId)) &&
         canPlaceItem(defaultWindow, starterItems, undefined, 'starter_room')
       ) {
         starterItems.push({ ...defaultWindow });
