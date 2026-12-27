@@ -165,6 +165,24 @@ function AnimatedGlbCharacter({
     const createdGeos: THREE.BufferGeometry[] = [];
 
     clone.traverse((child) => {
+      if (child instanceof THREE.SkinnedMesh && /hair/i.test(child.name)) {
+        const headIdx = child.skeleton.bones.findIndex((b) => b.name === 'J_Bip_C_Head');
+        if (headIdx >= 0) {
+          const geo = child.geometry.clone();
+          const skinIndex = geo.getAttribute('skinIndex');
+          const skinWeight = geo.getAttribute('skinWeight');
+          if (skinIndex && skinWeight) {
+            for (let i = 0; i < skinIndex.count; i++) {
+              skinIndex.setXYZW(i, headIdx, 0, 0, 0);
+              skinWeight.setXYZW(i, 1, 0, 0, 0);
+            }
+            skinIndex.needsUpdate = true;
+            skinWeight.needsUpdate = true;
+          }
+          child.geometry = geo;
+          createdGeos.push(geo);
+        }
+      }
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
@@ -304,7 +322,24 @@ function AnimatedGlbCharacter({
     const mixer = hasSkeletalClips ? new THREE.AnimationMixer(clone) : null;
     const actions = new Map<string, THREE.AnimationAction>();
     if (mixer) {
-      for (const clip of gltf.animations) {
+      for (const rawClip of gltf.animations) {
+        const clip = rawClip.clone();
+        if (clip.name.startsWith('Sit_')) {
+          for (const track of clip.tracks) {
+            if (track.name === 'J_Bip_C_Hips.position' && track.values.length >= 3) {
+              const vals = track.values;
+              for (let i = 0; i < vals.length; i += 3) {
+                const y = vals[i + 1] ?? 0;
+                const z = vals[i + 2] ?? 0;
+                // Fix swapped Blender Z-up vs bone-local Y-up hip drop on seated clips
+                if (y > 0.9 && z < -0.2) {
+                  vals[i + 1] = 0.56 + (y - 1.0458);
+                  vals[i + 2] = 0.02;
+                }
+              }
+            }
+          }
+        }
         const action = mixer.clipAction(clip);
         actions.set(clip.name, action);
       }

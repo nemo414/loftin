@@ -48,7 +48,7 @@ const CAMERA_PRESETS: Record<CameraMode, CameraPreset> = {
     position: [5.35, 4.55, 5.35],
     target: [-0.08, 0.85, -0.08],
     fov: 30,
-    maxNarrowScale: 1.62,
+    maxNarrowScale: 2.05,
     parallaxStrength: 0.14,
   },
   topdown: {
@@ -99,7 +99,7 @@ function computeDesiredCamera(
 
   const aspect = width / Math.max(height, 1);
   if (aspect < 1) {
-    const scale = Math.min(preset.maxNarrowScale, 1 / Math.max(aspect, 0.52));
+    const scale = Math.min(preset.maxNarrowScale, 1 / Math.max(aspect, 0.42));
     effectiveRadius *= scale;
   }
 
