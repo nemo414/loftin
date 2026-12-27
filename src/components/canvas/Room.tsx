@@ -487,6 +487,7 @@ export function Room({
         hoveredCell.gridZ,
         pendingCatalog.footprint,
         pendingRotation,
+        pendingCatalog.occupiedOffsets,
       );
       return {
         valid: canPlaceItem(candidate, placedItems, undefined, effectiveRoomId, roomBounds),
@@ -510,6 +511,7 @@ export function Room({
         hoveredCell.gridZ,
         selectedCatalog.footprint,
         selectedItem.rotation,
+        selectedCatalog.occupiedOffsets,
       );
       return {
         valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, effectiveRoomId, roomBounds),
