@@ -33,3 +33,14 @@ export async function setDesktopMiniMode(mini: boolean): Promise<boolean> {
     return false;
   }
 }
+
+export async function hideDesktopToTray(): Promise<boolean> {
+  const invoke = getTauriInvoke();
+  if (!invoke) return false;
+  try {
+    await invoke('hide_to_tray');
+    return true;
+  } catch {
+    return false;
+  }
+}
