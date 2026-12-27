@@ -4,10 +4,18 @@
   --color-bg-day: #F3EFE6;
   --color-bg-night: #1E222B;
   --color-accent-primary: #D96B43;
-  --color-accent-secondary: #7A9A7E;
+  --color-accent-secondary: #4E6E5D;
   --color-text-primary: #2C2A29;
   --color-text-muted: #6E6A66;
   --color-danger: #C84B31;
+  /* Layer B: Unified Cozy Catalog tokens */
+  --color-catalog-bg: #F7F4EE;
+  --color-catalog-card: #EFEAE0;
+  --color-catalog-border: #DFD8CA;
+  --color-catalog-text: #2B2723;
+  --color-catalog-muted: #756E65;
+  --color-catalog-cta: #B86B4B;
+  --color-catalog-equipped: #4E6E5D;
   --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -61,26 +69,41 @@
   animation: studio-sheet-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Layer A: Focus HUD Glassmorphism */
 .studio-glass-dark {
-  background: rgba(24, 28, 38, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(26px) saturate(150%);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  background: rgba(22, 24, 30, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
   box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  color: #FBF9F6;
+    0 18px 42px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #F3F1EC;
 }
 
 .studio-glass-light {
-  background: rgba(252, 249, 244, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(26px) saturate(150%);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  background: rgba(252, 250, 246, 0.72);
+  border: 1px solid rgba(44, 40, 36, 0.1);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
   box-shadow:
-    0 18px 44px rgba(48, 38, 28, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  color: #242220;
+    0 16px 38px rgba(44, 38, 32, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #1E1C1A;
+}
+
+/* Layer B: Unified Cozy Catalog (Shop, Edit, AvatarStudio, CoinStore) */
+.catalog-surface {
+  background-color: #F7F4EE;
+  border: 1px solid #DFD8CA;
+  color: #2B2723;
+  box-shadow: 0 20px 50px rgba(43, 39, 35, 0.18);
+}
+
+.catalog-card {
+  background-color: #EFEAE0;
+  border: 1px solid #DFD8CA;
+  color: #2B2723;
 }
 
 .studio-scroll {
