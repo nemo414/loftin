@@ -3,6 +3,12 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CHARACTER_MODELS } from '../../data/rooms.ts';
+import {
+  DEFAULT_DESK_CONTACT,
+  computeDeskArmBaseRotZ,
+  type ArmSupportPoint,
+  type DeskContactInfo,
+} from '../../lib/deskInteraction.ts';
 import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../../store/useUserStore.ts';
 import type { CharacterId, CharacterState } from '../../types/loftin.ts';
 
@@ -35,6 +41,39 @@ interface AnimatedGlbCharacterProps {
   state: CharacterState;
   position: readonly [number, number, number];
   rotationY: number;
+  deskContact: DeskContactInfo;
+}
+
+function sampleArmLowerEnvelope(armNode: THREE.Object3D | null): ArmSupportPoint[] {
+  if (!armNode) {
+    return [{ relX: -0.44, relY: -0.15 }];
+  }
+
+  const armWorldInv = armNode.matrixWorld.clone().invert();
+  const toArmLocal = new THREE.Matrix4();
+  const vertex = new THREE.Vector3();
+  const buckets = new Map<number, ArmSupportPoint>();
+
+  armNode.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const posAttr = child.geometry.getAttribute('position');
+    if (!posAttr) return;
+    toArmLocal.multiplyMatrices(armWorldInv, child.matrixWorld);
+    for (let i = 0; i < posAttr.count; i++) {
+      vertex.fromBufferAttribute(posAttr, i).applyMatrix4(toArmLocal);
+      if (vertex.x < -0.56 || vertex.x > -0.16) continue;
+      const bucket = Math.floor(vertex.x / 0.04);
+      const current = buckets.get(bucket);
+      if (!current || vertex.y < current.relY) {
+        buckets.set(bucket, { relX: vertex.x, relY: vertex.y });
+      }
+    }
+  });
+
+  if (buckets.size === 0) {
+    return [{ relX: -0.44, relY: -0.15 }];
+  }
+  return Array.from(buckets.values()).sort((a, b) => b.relX - a.relX);
 }
 
 function AnimatedGlbCharacter({
@@ -42,9 +81,11 @@ function AnimatedGlbCharacter({
   state,
   position,
   rotationY,
+  deskContact,
 }: AnimatedGlbCharacterProps) {
   const gltf = useGLTF(modelUrl, '/draco/');
   const rootRef = useRef<THREE.Group>(null);
+  const hasInitPoseRef = useRef(false);
   const characterStyle = useUserStore((s) => s.characterStyle) ?? DEFAULT_CHARACTER_STYLE;
 
   const rig = useMemo(() => {
@@ -190,13 +231,26 @@ function AnimatedGlbCharacter({
       head.add(faceGroup);
     }
 
+    clone.updateMatrixWorld(true);
+    const supportPoints = sampleArmLowerEnvelope(armL);
+    const torsoBaseX = torso ? torso.position.x : 0.02;
+    const torsoBaseY = torso ? torso.position.y : 0.58;
+    const armLocalX = armL ? armL.position.x : -0.01;
+    const armLocalY = armL ? armL.position.y : 0.31;
+    const isArmChildOfTorso = Boolean(armL && torso && armL.parent === torso);
+
     return {
       scene: clone,
       torso,
       head,
       armL,
       armR,
-      torsoBaseY: torso ? torso.position.y : 0.58,
+      torsoBaseX,
+      torsoBaseY,
+      armLocalX,
+      armLocalY,
+      isArmChildOfTorso,
+      supportPoints,
       sweaterMats,
       hairMats,
       glassesMats,
@@ -242,35 +296,58 @@ function AnimatedGlbCharacter({
     rig,
   ]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime;
+    const dt = Math.min(delta, 0.1);
     const breath = Math.sin(t * 1.55) * 0.007;
+    const isFirstFrame = !hasInitPoseRef.current;
+
+    let targetTorsoZ = -0.02 + Math.sin(t * 0.8) * 0.012;
+    let targetTorsoX = Math.sin(t * 0.55) * 0.018;
+    if (state === 'Sit_Focus' && deskContact.isAtDesk) {
+      targetTorsoZ = 0.05 + Math.sin(t * 1.2) * 0.01;
+      targetTorsoX = Math.sin(t * 0.9) * 0.01;
+    } else if (state === 'Sit_Focus') {
+      targetTorsoZ = 0.01 + Math.sin(t * 1.1) * 0.008;
+      targetTorsoX = Math.sin(t * 0.7) * 0.008;
+    } else if (state === 'Celebrate') {
+      targetTorsoZ = Math.sin(t * 5.5) * 0.05;
+      targetTorsoX = 0;
+    }
 
     if (rig.torso) {
       rig.torso.position.y = rig.torsoBaseY + breath;
-      if (state === 'Sit_Focus') {
-        rig.torso.rotation.z = 0.06 + Math.sin(t * 1.2) * 0.012;
-        rig.torso.rotation.x = Math.sin(t * 0.9) * 0.01;
-      } else if (state === 'Celebrate') {
-        rig.torso.rotation.z = Math.sin(t * 5.5) * 0.05;
-        rig.torso.rotation.x = 0;
+      if (isFirstFrame) {
+        rig.torso.rotation.z = targetTorsoZ;
+        rig.torso.rotation.x = targetTorsoX;
       } else {
-        // Gentle cozy sway during break / idle
-        rig.torso.rotation.z = -0.02 + Math.sin(t * 0.8) * 0.014;
-        rig.torso.rotation.x = Math.sin(t * 0.55) * 0.02;
+        rig.torso.rotation.z = THREE.MathUtils.damp(rig.torso.rotation.z, targetTorsoZ, 8, dt);
+        rig.torso.rotation.x = THREE.MathUtils.damp(rig.torso.rotation.x, targetTorsoX, 8, dt);
       }
     }
 
+    let targetHeadZ = -0.02 + Math.sin(t * 0.55) * 0.028;
+    let targetHeadY =
+      (deskContact.isAtDesk ? deskContact.lateralOffset * 0.08 : 0) +
+      Math.sin(t * 0.35) * 0.2;
+    if (state === 'Sit_Focus' && deskContact.isAtDesk) {
+      targetHeadZ = 0.08 + Math.sin(t * 0.9) * 0.025;
+      targetHeadY = deskContact.lateralOffset * 0.12 + Math.sin(t * 0.5) * 0.06;
+    } else if (state === 'Sit_Focus') {
+      targetHeadZ = 0.02 + Math.sin(t * 0.7) * 0.02;
+      targetHeadY = Math.sin(t * 0.4) * 0.12;
+    } else if (state === 'Celebrate') {
+      targetHeadZ = -0.04;
+      targetHeadY = Math.sin(t * 4.5) * 0.16;
+    }
+
     if (rig.head) {
-      if (state === 'Sit_Focus') {
-        rig.head.rotation.z = 0.08 + Math.sin(t * 0.9) * 0.025;
-        rig.head.rotation.y = Math.sin(t * 0.5) * 0.06;
-      } else if (state === 'Celebrate') {
-        rig.head.rotation.z = -0.04;
-        rig.head.rotation.y = Math.sin(t * 4.5) * 0.16;
+      if (isFirstFrame) {
+        rig.head.rotation.z = targetHeadZ;
+        rig.head.rotation.y = targetHeadY;
       } else {
-        rig.head.rotation.z = -0.02 + Math.sin(t * 0.55) * 0.028;
-        rig.head.rotation.y = Math.sin(t * 0.35) * 0.2;
+        rig.head.rotation.z = THREE.MathUtils.damp(rig.head.rotation.z, targetHeadZ, 8, dt);
+        rig.head.rotation.y = THREE.MathUtils.damp(rig.head.rotation.y, targetHeadY, 8, dt);
       }
     }
 
@@ -282,23 +359,76 @@ function AnimatedGlbCharacter({
       eye.scale.y = blinkScaleY;
     }
 
-    if (rig.armL) {
-      if (state === 'Sit_Focus') {
-        rig.armL.rotation.z = Math.sin(t * 7.2) * 0.032 + Math.sin(t * 14.4) * 0.01;
-      } else if (state === 'Celebrate') {
-        rig.armL.rotation.z = -0.55 + Math.sin(t * 6.5) * 0.18;
+    const baseArmRotZ = computeDeskArmBaseRotZ({
+      torsoBaseX: rig.torsoBaseX,
+      torsoBaseY: rig.torsoBaseY,
+      armLocalX: rig.armLocalX,
+      armLocalY: rig.armLocalY,
+      isArmChildOfTorso: rig.isArmChildOfTorso,
+      supportPoints: rig.supportPoints,
+      torsoTiltZ: rig.torso ? rig.torso.rotation.z : 0,
+      breathOffset: breath,
+      deskContact,
+    });
+
+    let targetArmLZ = baseArmRotZ + Math.sin(t * 1.1) * 0.014;
+    let targetArmRZ = baseArmRotZ + Math.cos(t * 1.0) * 0.014;
+    let targetArmLY = 0;
+    let targetArmRY = 0;
+
+    if (state === 'Celebrate') {
+      targetArmLZ = -0.55 + Math.sin(t * 6.5) * 0.18;
+      targetArmRZ = -0.55 + Math.sin(t * 6.5 + Math.PI) * 0.18;
+    } else if (deskContact.isAtDesk) {
+      if (state === 'Sit_Focus' && deskContact.activity === 'typing') {
+        // Strictly upward-only taps so hands never clip beneath deskSurfaceY.
+        const tapL =
+          -Math.abs(Math.sin(t * 6.8)) * 0.036 -
+          Math.abs(Math.sin(t * 13.6 + 0.5)) * 0.01;
+        const tapR =
+          -Math.abs(Math.cos(t * 6.4)) * 0.036 -
+          Math.abs(Math.cos(t * 12.8 + 0.3)) * 0.01;
+        targetArmLZ = baseArmRotZ + tapL;
+        targetArmRZ = baseArmRotZ + tapR;
+        targetArmLY = -0.04 + Math.sin(t * 2.1) * 0.015;
+        targetArmRY = 0.04 + Math.cos(t * 1.9) * 0.015;
+      } else if (state === 'Sit_Focus' && deskContact.activity === 'writing') {
+        const tapL = -0.004 * (0.5 + 0.5 * Math.sin(t * 1.4));
+        const tapR = -0.012 - Math.abs(Math.sin(t * 4.2)) * 0.016;
+        targetArmLZ = baseArmRotZ + tapL;
+        targetArmRZ = baseArmRotZ + tapR;
+        targetArmLY = -0.04;
+        targetArmRY = 0.05 + Math.sin(t * 3.1) * 0.045;
+      } else if (state === 'Sit_Focus') {
+        targetArmLZ = baseArmRotZ - Math.abs(Math.sin(t * 1.8)) * 0.008;
+        targetArmRZ = baseArmRotZ - Math.abs(Math.cos(t * 1.6)) * 0.008;
+        targetArmLY = -0.02;
+        targetArmRY = 0.02;
       } else {
-        rig.armL.rotation.z = Math.sin(t * 1.1) * 0.018;
+        targetArmLZ = baseArmRotZ;
+        targetArmRZ = baseArmRotZ;
+        targetArmLY = -0.02;
+        targetArmRY = 0.02;
       }
     }
 
-    if (rig.armR) {
-      if (state === 'Sit_Focus') {
-        rig.armR.rotation.z = Math.cos(t * 6.6) * 0.035 + Math.cos(t * 13.2) * 0.01;
-      } else if (state === 'Celebrate') {
-        rig.armR.rotation.z = -0.55 + Math.sin(t * 6.5 + Math.PI) * 0.18;
+    const armLambda = state === 'Sit_Focus' && deskContact.isAtDesk ? 12 : 8;
+    if (rig.armL) {
+      if (isFirstFrame) {
+        rig.armL.rotation.z = targetArmLZ;
+        rig.armL.rotation.y = targetArmLY;
       } else {
-        rig.armR.rotation.z = Math.cos(t * 1.0) * 0.018;
+        rig.armL.rotation.z = THREE.MathUtils.damp(rig.armL.rotation.z, targetArmLZ, armLambda, dt);
+        rig.armL.rotation.y = THREE.MathUtils.damp(rig.armL.rotation.y, targetArmLY, armLambda, dt);
+      }
+    }
+    if (rig.armR) {
+      if (isFirstFrame) {
+        rig.armR.rotation.z = targetArmRZ;
+        rig.armR.rotation.y = targetArmRY;
+      } else {
+        rig.armR.rotation.z = THREE.MathUtils.damp(rig.armR.rotation.z, targetArmRZ, armLambda, dt);
+        rig.armR.rotation.y = THREE.MathUtils.damp(rig.armR.rotation.y, targetArmRY, armLambda, dt);
       }
     }
 
@@ -306,6 +436,7 @@ function AnimatedGlbCharacter({
       rootRef.current.position.y =
         state === 'Celebrate' ? position[1] + Math.abs(Math.sin(t * 5.5)) * 0.05 : position[1];
     }
+    hasInitPoseRef.current = true;
   });
 
   return (
@@ -340,6 +471,7 @@ interface CharacterProps {
   state?: CharacterState;
   position?: readonly [number, number, number];
   rotationY?: number;
+  deskContact?: DeskContactInfo;
 }
 
 export function Character({
@@ -347,6 +479,7 @@ export function Character({
   state = 'Sit_Break',
   position = CHAIR_POSITION,
   rotationY = 0,
+  deskContact = DEFAULT_DESK_CONTACT,
 }: CharacterProps) {
   const modelUrl = CHARACTER_MODELS[characterId].modelUrl;
   return (
@@ -358,6 +491,7 @@ export function Character({
           state={state}
           position={position}
           rotationY={rotationY}
+          deskContact={deskContact}
         />
       </Suspense>
     </CharErrorBoundary>
