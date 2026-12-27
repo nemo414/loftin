@@ -6,7 +6,7 @@ import {
   getStarterRoomBounds,
   getUnlockedChapterIds,
 } from './progression.ts';
-import { DEFAULT_ROOM_ITEMS, migratePersistedRoomState } from '../store/useRoomStore.ts';
+import { migratePersistedRoomState } from '../store/useRoomStore.ts';
 
 describe('progression & room migration', () => {
   it('computes Room Evolution levels 1..5 accurately', () => {
@@ -36,12 +36,6 @@ describe('progression & room migration', () => {
     });
     expect(migrated.starter_room).toHaveLength(1);
     expect(migrated.starter_room[0].itemId).toBe('prop_mug');
-    expect(migrated.walnut_studio.map((i) => i.instanceId)).toEqual(
-      DEFAULT_ROOM_ITEMS.walnut_studio.map((i) => i.instanceId),
-    );
-    expect(migrated.nyc_apartment.map((i) => i.instanceId)).toEqual(
-      DEFAULT_ROOM_ITEMS.nyc_apartment.map((i) => i.instanceId),
-    );
   });
 
   it('defines progressive starter room expansion tiers from 8x8 to 10x10 to 12x12', () => {

@@ -6,13 +6,11 @@ import {
   isFloorFinishId,
   isWallFinishId,
 } from '../data/catalog.ts';
-import { DEFAULT_ROOM_ID, isRoomUnlockedForUser } from '../data/rooms.ts';
-import { selectIsAdmin, useAuthStore } from '../store/useAuthStore.ts';
+import { DEFAULT_ROOM_ID } from '../data/rooms.ts';
 import type {
   CharacterId,
   CharacterStyle,
   PlacedItem,
-  RoomPreset,
   RoomThemeId,
   SpacedReviewTopic,
   StarterRoomTier,
@@ -101,35 +99,13 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
             }
           : localUser.characterStyle;
 
-      const isAdmin = selectIsAdmin(useAuthStore.getState());
-      const cloudUnlocked = Array.isArray(cloudProfile?.unlocked_rooms)
-        ? (cloudProfile.unlocked_rooms as string[]).filter(
-            (id): id is RoomThemeId =>
-              id === 'starter_room' ||
-              id === 'walnut_studio' ||
-              id === 'nyc_apartment' ||
-              id === 'indo_kos_rain',
-          )
-        : [];
-      const mergedUnlocked = Array.from(
-        new Set<RoomThemeId>([DEFAULT_ROOM_ID, ...localUser.unlockedRooms, ...cloudUnlocked]),
-      );
+      const mergedUnlocked: RoomThemeId[] = [DEFAULT_ROOM_ID];
       const cloudTier =
         typeof cloudProfile?.starter_room_tier === 'number'
           ? Math.max(0, Math.min(2, Math.floor(cloudProfile.starter_room_tier)))
           : 0;
       const mergedTier = Math.max(localUser.starterRoomTier, cloudTier) as StarterRoomTier;
-
-      const candidateRoomId: RoomThemeId =
-        cloudProfile?.active_room_id === 'starter_room' ||
-        cloudProfile?.active_room_id === 'nyc_apartment' ||
-        cloudProfile?.active_room_id === 'walnut_studio' ||
-        cloudProfile?.active_room_id === 'indo_kos_rain'
-          ? (cloudProfile.active_room_id as RoomThemeId)
-          : localUser.activeRoomId;
-      const safeActiveRoomId = isRoomUnlockedForUser(candidateRoomId, isAdmin, mergedUnlocked)
-        ? candidateRoomId
-        : DEFAULT_ROOM_ID;
+      const safeActiveRoomId: RoomThemeId = DEFAULT_ROOM_ID;
 
       const cloudSettings =
         cloudProfile?.settings && typeof cloudProfile.settings === 'object'
@@ -161,16 +137,7 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         unlockedRooms: mergedUnlocked,
         starterRoomTier: mergedTier,
         activeRoomId: safeActiveRoomId,
-        activeCharacterId:
-          cloudProfile?.active_character_id === 'nyc_guy' ||
-          cloudProfile?.active_character_id === 'anime_girl' ||
-          cloudProfile?.active_character_id === 'vroid_student'
-            ? (cloudProfile.active_character_id as CharacterId)
-            : localUser.activeCharacterId,
-        roomPreset:
-          cloudProfile?.room_preset === 'showcase' || cloudProfile?.room_preset === 'starter'
-            ? (cloudProfile.room_preset as RoomPreset)
-            : localUser.roomPreset,
+        activeCharacterId: 'vroid_student' as CharacterId,
         studyArc:
           typeof cloudProfile?.study_arc === 'string'
             ? (cloudProfile.study_arc as StudyArcId)
@@ -184,14 +151,8 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
           ...localRoom.placedItemsByRoom,
         };
         for (const row of cloudLayouts) {
-          if (
-            (row.room_id === 'starter_room' ||
-              row.room_id === 'walnut_studio' ||
-              row.room_id === 'nyc_apartment' ||
-              row.room_id === 'indo_kos_rain') &&
-            Array.isArray(row.placed_items)
-          ) {
-            nextByRoom[row.room_id] = row.placed_items;
+          if (row.room_id === 'starter_room' && Array.isArray(row.placed_items)) {
+            nextByRoom.starter_room = row.placed_items;
           }
         }
         useRoomStore.setState({ placedItemsByRoom: nextByRoom });
@@ -306,7 +267,6 @@ export async function pushProfileToCloud(userId: string): Promise<boolean> {
       starter_room_tier: u.starterRoomTier,
       active_character_id: u.activeCharacterId,
       character_style: u.characterStyle,
-      room_preset: u.roomPreset,
       study_arc: u.studyArc,
       settings: {
         dailyGoalMinutes: u.dailyGoalMinutes,
@@ -453,11 +413,9 @@ export async function pushFullLocalSnapshot(userId: string): Promise<void> {
   await pushProfileToCloud(userId);
 
   const roomState = useRoomStore.getState();
-  for (const roomId of ['starter_room', 'walnut_studio', 'nyc_apartment', 'indo_kos_rain'] as const) {
-    const items = roomState.placedItemsByRoom[roomId] ?? [];
-    if (items.length > 0) {
-      await pushRoomLayoutToCloud(userId, roomId, items);
-    }
+  const starterItems = roomState.placedItemsByRoom.starter_room ?? [];
+  if (starterItems.length > 0) {
+    await pushRoomLayoutToCloud(userId, 'starter_room', starterItems);
   }
 
   const userState = useUserStore.getState();

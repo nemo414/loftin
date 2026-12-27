@@ -24,7 +24,6 @@ import type {
   CharacterStyle,
   RenderStyle,
   RoomLevel,
-  RoomPreset,
   RoomThemeId,
   SavedOutfit,
   StarterRoomTier,
@@ -56,7 +55,6 @@ export function normalizeCharacterStyle(raw?: Partial<CharacterStyle> | null): C
   };
 }
 
-const DEFAULT_ROOM_PRESET: RoomPreset = 'starter';
 const DEFAULT_PET_ID: string | null = null;
 
 export const useUserStore = create<UserStore>()(
@@ -77,9 +75,8 @@ export const useUserStore = create<UserStore>()(
       activePetId: DEFAULT_PET_ID,
       activeFloorId: DEFAULT_FLOOR_ID,
       activeWallId: DEFAULT_WALL_ID,
-      roomPreset: DEFAULT_ROOM_PRESET,
       activeRoomId: DEFAULT_ROOM_ID,
-      activeCharacterId: 'anime_girl',
+      activeCharacterId: 'vroid_student',
       characterStyle: { ...DEFAULT_CHARACTER_STYLE },
       favoriteOutfits: [],
       studyArc: 'exam',
@@ -177,11 +174,7 @@ export const useUserStore = create<UserStore>()(
           return;
         }
         const state = get();
-        // In showcase mode, allow previewing Mochi the Persian Cat freely; in starter mode require ownership.
-        const allowed =
-          state.ownedItemIds.includes(petId) ||
-          (state.roomPreset === 'showcase' && petId === 'pet_cat');
-        if (!allowed) return;
+        if (!state.ownedItemIds.includes(petId)) return;
         set({ activePetId: petId });
       },
 
@@ -197,19 +190,6 @@ export const useUserStore = create<UserStore>()(
         const state = get();
         if (wallId !== DEFAULT_WALL_ID && !state.ownedItemIds.includes(wallId)) return;
         set({ activeWallId: wallId });
-      },
-
-      setRoomPreset(preset: RoomPreset) {
-        const state = get();
-        const nextPet =
-          preset === 'starter' &&
-          state.activePetId &&
-          !state.ownedItemIds.includes(state.activePetId)
-            ? null
-            : preset === 'showcase' && state.activePetId === null
-              ? 'pet_cat'
-              : state.activePetId;
-        set({ roomPreset: preset, activePetId: nextPet });
       },
 
       setActiveRoomId(roomId: RoomThemeId) {
@@ -330,7 +310,6 @@ export const useUserStore = create<UserStore>()(
         activePetId: state.activePetId,
         activeFloorId: state.activeFloorId,
         activeWallId: state.activeWallId,
-        roomPreset: state.roomPreset,
         activeRoomId: state.activeRoomId,
         activeCharacterId: state.activeCharacterId,
         characterStyle: state.characterStyle,
@@ -342,17 +321,8 @@ export const useUserStore = create<UserStore>()(
       }),
       merge: (persisted, current) => {
         const parsed = (persisted ?? {}) as Partial<UserStore>;
-        const isAdmin = selectIsAdmin(useAuthStore.getState());
-        const persistedRoom = parsed.activeRoomId ?? DEFAULT_ROOM_ID;
-        const mergedUnlocked = Array.from(
-          new Set<RoomThemeId>([
-            DEFAULT_ROOM_ID,
-            ...(Array.isArray(parsed.unlockedRooms) ? parsed.unlockedRooms : []),
-          ]),
-        );
-        const safeRoomId = isRoomUnlockedForUser(persistedRoom, isAdmin, mergedUnlocked)
-          ? persistedRoom
-          : DEFAULT_ROOM_ID;
+        const mergedUnlocked: RoomThemeId[] = [DEFAULT_ROOM_ID];
+        const safeRoomId: RoomThemeId = DEFAULT_ROOM_ID;
         const rawTier = Number(parsed.starterRoomTier ?? 0);
         const safeTier: StarterRoomTier =
           rawTier === 2 ? 2 : rawTier === 1 ? 1 : 0;
@@ -386,12 +356,17 @@ export const useUserStore = create<UserStore>()(
         const safeFavorites = Array.isArray(parsed.favoriteOutfits)
           ? parsed.favoriteOutfits
               .filter((o): o is SavedOutfit => Boolean(o && typeof o.id === 'string'))
-              .map((o) => ({ ...o, style: normalizeCharacterStyle(o.style) }))
+              .map((o) => ({
+                ...o,
+                characterId: 'vroid_student' as CharacterId,
+                style: normalizeCharacterStyle(o.style),
+              }))
               .slice(0, 8)
           : [];
         return {
           ...current,
           ...parsed,
+          activeCharacterId: 'vroid_student',
           ownedItemIds: mergedOwned,
           dailyGoalMinutes: safeGoal,
           unlockedRooms: mergedUnlocked,

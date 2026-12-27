@@ -36,22 +36,6 @@ function createDefaultRoomItems(roomId: RoomThemeId): PlacedItem[] {
   return (DEFAULT_ROOM_ITEMS[roomId] ?? DEFAULT_STARTER_ITEMS).map((item) => ({ ...item }));
 }
 
-function seedMissingDefaultItems(
-  roomId: RoomThemeId,
-  existing: PlacedItem[],
-): PlacedItem[] {
-  const next = [...existing];
-  for (const def of DEFAULT_ROOM_ITEMS[roomId] ?? []) {
-    if (next.some((item) => item.instanceId === def.instanceId || item.itemId === def.itemId)) {
-      continue;
-    }
-    if (canPlaceItem(def, next, undefined, roomId)) {
-      next.push({ ...def });
-    }
-  }
-  return next;
-}
-
 function normalizeRoomItems(items: PlacedItem[]): PlacedItem[] {
   return items.map((item) => {
     if (
@@ -140,45 +124,19 @@ export function migratePersistedRoomState(
       }
     }
 
-    let walnut = Array.isArray(parsed.placedItemsByRoom.walnut_studio)
-      ? normalizeRoomItems(parsed.placedItemsByRoom.walnut_studio)
-      : createDefaultRoomItems('walnut_studio');
-    let nyc = Array.isArray(parsed.placedItemsByRoom.nyc_apartment)
-      ? normalizeRoomItems(parsed.placedItemsByRoom.nyc_apartment)
-      : createDefaultRoomItems('nyc_apartment');
-    let kos = Array.isArray(parsed.placedItemsByRoom.indo_kos_rain)
-      ? normalizeRoomItems(parsed.placedItemsByRoom.indo_kos_rain)
-      : createDefaultRoomItems('indo_kos_rain');
-
-    // One-time upgrade for saves created before non-starter room furniture was separated.
-    if (version < 4) {
-      walnut = seedMissingDefaultItems('walnut_studio', walnut);
-      nyc = seedMissingDefaultItems('nyc_apartment', nyc);
-      kos = seedMissingDefaultItems('indo_kos_rain', kos);
-    }
-
     return {
       starter_room: starterItems,
-      walnut_studio: walnut,
-      nyc_apartment: nyc,
-      indo_kos_rain: kos,
     };
   }
 
   if (Array.isArray(parsed.placedItems)) {
     return {
       starter_room: normalizeRoomItems(parsed.placedItems),
-      walnut_studio: createDefaultRoomItems('walnut_studio'),
-      nyc_apartment: createDefaultRoomItems('nyc_apartment'),
-      indo_kos_rain: createDefaultRoomItems('indo_kos_rain'),
     };
   }
 
   return {
     starter_room: createDefaultRoomItems('starter_room'),
-    walnut_studio: createDefaultRoomItems('walnut_studio'),
-    nyc_apartment: createDefaultRoomItems('nyc_apartment'),
-    indo_kos_rain: createDefaultRoomItems('indo_kos_rain'),
   };
 }
 
@@ -189,9 +147,6 @@ export const useRoomStore = create<RoomStore>()(
       isEditMode: false,
       placedItemsByRoom: {
         starter_room: createDefaultRoomItems('starter_room'),
-        walnut_studio: createDefaultRoomItems('walnut_studio'),
-        nyc_apartment: createDefaultRoomItems('nyc_apartment'),
-        indo_kos_rain: createDefaultRoomItems('indo_kos_rain'),
       },
 
       setCameraMode(mode: CameraMode) {

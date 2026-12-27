@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ROOM_THEMES } from '../data/rooms.ts';
 import type { PlacedItem, RotationDeg } from '../types/loftin.ts';
 import {
   computeDeskArmBaseRotZ,
@@ -62,20 +61,6 @@ describe('detectCharacterDeskContact', () => {
     expect(starterContact.isAtDesk).toBe(true);
     expect(starterContact.deskSurfaceY).toBeCloseTo(0.744, 3);
     expect(starterContact.activity).toBe('writing');
-
-    for (const roomId of ['walnut_studio', 'nyc_apartment', 'indo_kos_rain'] as const) {
-      const theme = ROOM_THEMES[roomId];
-      const contact = detectCharacterDeskContact({
-        characterPosition: theme.characterPosition,
-        characterRotationY: theme.characterRotationY,
-        surfaces: getSurfaceGridsForRoom(roomId),
-        roomId,
-      });
-      expect(contact.isAtDesk).toBe(true);
-      expect(contact.deskSurfaceY).toBeGreaterThan(0.74);
-      expect(contact.deskSurfaceY).toBeLessThan(0.75);
-      expect(contact.activity).toBe('typing');
-    }
   });
 
   it('resolves starter room activity from surface items', () => {
@@ -170,7 +155,7 @@ describe('detectCharacterDeskContact', () => {
           characterPosition: chair.position,
           characterRotationY: chair.rotationY,
           surfaces: getSurfaceGridsForRoom('starter_room', items),
-          roomId: 'walnut_studio',
+          roomId: 'starter_room',
           placedItems: items,
         }).activity,
         monId,
@@ -182,7 +167,7 @@ describe('detectCharacterDeskContact', () => {
         characterPosition: chair.position,
         characterRotationY: chair.rotationY,
         surfaces: getSurfaceGridsForRoom('starter_room', emptyItems),
-        roomId: 'walnut_studio',
+        roomId: 'starter_room',
         placedItems: emptyItems,
       }).activity,
     ).toBe('desk_rest');

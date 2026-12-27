@@ -16,9 +16,8 @@ export type RotationDeg = 0 | 90 | 180 | 270;
 export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
 export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
 export type RenderStyle = 'flat3d' | 'pixel';
-export type RoomPreset = 'showcase' | 'starter';
-export type RoomThemeId = 'starter_room' | 'walnut_studio' | 'nyc_apartment' | 'indo_kos_rain';
-export type CharacterId = 'anime_girl' | 'nyc_guy' | 'vroid_student';
+export type RoomThemeId = 'starter_room';
+export type CharacterId = 'vroid_student';
 export type UserRole = 'admin' | 'user';
 export type WeatherType = 'rain' | 'snow' | 'petals';
 export type CosmeticCategory =
@@ -243,7 +242,6 @@ export interface UserStore {
   activePetId: string | null;
   activeFloorId: string;
   activeWallId: string;
-  roomPreset: RoomPreset;
   activeRoomId: RoomThemeId;
   activeCharacterId: CharacterId;
   characterStyle: CharacterStyle;
@@ -264,7 +262,6 @@ export interface UserStore {
   setActivePetId(petId: string | null): void;
   setActiveFloorId(floorId: string): void;
   setActiveWallId(wallId: string): void;
-  setRoomPreset(preset: RoomPreset): void;
   setActiveRoomId(roomId: RoomThemeId): void;
   unlockRoom(roomId: RoomThemeId, roomLevel: RoomLevel): boolean;
   expandStarterRoom(roomLevel: RoomLevel): boolean;

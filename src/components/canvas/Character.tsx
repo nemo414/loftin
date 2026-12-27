@@ -633,7 +633,7 @@ interface CharacterProps {
 }
 
 export function Character({
-  characterId = 'anime_girl',
+  characterId = 'vroid_student',
   state = 'Sit_Break',
   position = CHAIR_POSITION,
   rotationY = 0,
@@ -641,7 +641,7 @@ export function Character({
   styleOverride,
   poseMode = 'seated',
 }: CharacterProps) {
-  const charMeta = CHARACTER_MODELS[characterId];
+  const charMeta = CHARACTER_MODELS[characterId] ?? CHARACTER_MODELS.vroid_student;
   const modelUrl =
     poseMode === 'standing' && charMeta.standModelUrl ? charMeta.standModelUrl : charMeta.modelUrl;
   return (

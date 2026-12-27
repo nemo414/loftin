@@ -16,7 +16,6 @@ import {
   Pin,
   Shield,
   ShieldCheck,
-  Shirt,
   ShoppingBag,
   Sparkles,
   Sun,
@@ -72,7 +71,6 @@ interface TopBarProps {
   onOpenAuth: () => void;
   onOpenFeedback: () => void;
   onOpenCredits: () => void;
-  onOpenWardrobe: () => void;
   onOpenAvatarStudio: () => void;
   onOpenShop: () => void;
   onToggleEditMode: () => void;
@@ -89,7 +87,6 @@ export function TopBar({
   onOpenAuth,
   onOpenFeedback,
   onOpenCredits,
-  onOpenWardrobe,
   onOpenAvatarStudio,
   onOpenShop,
   onToggleEditMode,
@@ -414,17 +411,6 @@ export function TopBar({
                       <button
                         type="button"
                         onClick={() => {
-                          onOpenWardrobe();
-                          setIsCompactMenuOpen(false);
-                        }}
-                        className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium ${hoverItem}`}
-                      >
-                        <Shirt className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Style & Pet</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
                           onOpenShop();
                           setIsCompactMenuOpen(false);
                         }}
@@ -705,20 +691,6 @@ export function TopBar({
                   className={`pointer-events-none absolute right-12 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium opacity-0 shadow-md transition-opacity group-hover:opacity-100 ${tooltipSurface}`}
                 >
                   Avatar Studio
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenWardrobe}
-                aria-label="Style, pet and room mode"
-                className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition-colors ${mutedText} ${hoverItem}`}
-              >
-                <Shirt className="h-4 w-4" aria-hidden="true" />
-                <span
-                  className={`pointer-events-none absolute right-12 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium opacity-0 shadow-md transition-opacity group-hover:opacity-100 ${tooltipSurface}`}
-                >
-                  Style & Pet
                 </span>
               </button>
 
