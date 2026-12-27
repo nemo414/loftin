@@ -1,6 +1,15 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  EXTRA_ROOM_SLOT_COINS,
+  MAX_NON_PRO_ROOM_SLOTS,
+  getExpansionTier,
+  getMaxRoomSlots,
+  getPetCoatVariant,
+  isValidRoomGridSize,
+  normalizeRoomGridSize,
+} from '../config/economy.ts';
+import {
   DEFAULT_FLOOR_ID,
   DEFAULT_OWNED_ITEM_IDS,
   DEFAULT_WALL_ID,
@@ -22,7 +31,9 @@ import type {
   CameraMode,
   CharacterId,
   CharacterStyle,
+  PetCoatId,
   RenderStyle,
+  RoomGridSize,
   RoomLevel,
   RoomThemeId,
   SavedOutfit,
@@ -70,6 +81,10 @@ export const useUserStore = create<UserStore>()(
       dailyGoalMinutes: 60,
       unlockedRooms: [DEFAULT_ROOM_ID],
       starterRoomTier: 0,
+      maxUnlockedGridSize: 8,
+      extraRoomSlots: 0,
+      isPro: false,
+      ownedPetCoats: ['cream_calico'],
       renderStyle: 'flat3d',
       activeWeather: null,
       activePetId: DEFAULT_PET_ID,
@@ -231,11 +246,69 @@ export const useUserStore = create<UserStore>()(
         if (!isAdmin && (roomLevel < next.requiredLevel || state.coins < next.price)) {
           return false;
         }
+        const nextGridSize = normalizeRoomGridSize(Math.max(state.maxUnlockedGridSize, next.cols));
         set({
           coins: isAdmin ? state.coins : state.coins - next.price,
           starterRoomTier: next.tier,
+          maxUnlockedGridSize: nextGridSize,
         });
         return true;
+      },
+
+      unlockGridSize(size: RoomGridSize) {
+        if (!isValidRoomGridSize(size)) return false;
+        const state = get();
+        if (size <= state.maxUnlockedGridSize) return true;
+        const tier = getExpansionTier(size);
+        const isAdmin = selectIsAdmin(useAuthStore.getState());
+        if (!isAdmin && state.coins < tier.priceCoins) return false;
+        const nextTier: StarterRoomTier =
+          size >= 12 ? 2 : size >= 10 ? 1 : state.starterRoomTier;
+        set({
+          coins: isAdmin ? state.coins : state.coins - tier.priceCoins,
+          maxUnlockedGridSize: size,
+          starterRoomTier: nextTier,
+        });
+        return true;
+      },
+
+      buyExtraRoomSlot() {
+        const state = get();
+        const isAdmin = selectIsAdmin(useAuthStore.getState());
+        if (state.isPro || isAdmin) return false;
+        const currentMax = getMaxRoomSlots({
+          isPro: state.isPro,
+          extraRoomSlots: state.extraRoomSlots,
+          isAdmin,
+        });
+        if (currentMax >= MAX_NON_PRO_ROOM_SLOTS) return false;
+        if (state.coins < EXTRA_ROOM_SLOT_COINS) return false;
+        set({
+          coins: state.coins - EXTRA_ROOM_SLOT_COINS,
+          extraRoomSlots: state.extraRoomSlots + 1,
+        });
+        return true;
+      },
+
+      buyPetCoat(coatId: PetCoatId) {
+        const state = get();
+        if (state.ownedPetCoats.includes(coatId)) return true;
+        const variant = getPetCoatVariant(coatId);
+        const isAdmin = selectIsAdmin(useAuthStore.getState());
+        if (state.isPro && variant.proIncluded) {
+          set({ ownedPetCoats: [...state.ownedPetCoats, coatId] });
+          return true;
+        }
+        if (!isAdmin && state.coins < variant.priceCoins) return false;
+        set({
+          coins: isAdmin ? state.coins : state.coins - variant.priceCoins,
+          ownedPetCoats: [...state.ownedPetCoats, coatId],
+        });
+        return true;
+      },
+
+      setIsPro(isPro: boolean) {
+        set({ isPro });
       },
 
       setActiveCharacterId(characterId: CharacterId) {
@@ -305,6 +378,10 @@ export const useUserStore = create<UserStore>()(
         dailyGoalMinutes: state.dailyGoalMinutes,
         unlockedRooms: state.unlockedRooms,
         starterRoomTier: state.starterRoomTier,
+        maxUnlockedGridSize: state.maxUnlockedGridSize,
+        extraRoomSlots: state.extraRoomSlots,
+        isPro: state.isPro,
+        ownedPetCoats: state.ownedPetCoats,
         renderStyle: state.renderStyle,
         activeWeather: state.activeWeather,
         activePetId: state.activePetId,
@@ -326,6 +403,17 @@ export const useUserStore = create<UserStore>()(
         const rawTier = Number(parsed.starterRoomTier ?? 0);
         const safeTier: StarterRoomTier =
           rawTier === 2 ? 2 : rawTier === 1 ? 1 : 0;
+        const legacySize = safeTier === 2 ? 12 : safeTier === 1 ? 10 : 8;
+        const rawGridSize = Number(parsed.maxUnlockedGridSize ?? legacySize);
+        const safeMaxGridSize = normalizeRoomGridSize(Math.max(legacySize, rawGridSize));
+        const safeExtraSlots = Math.max(0, Math.min(4, Math.floor(Number(parsed.extraRoomSlots ?? 0))));
+        const safeIsPro = Boolean(parsed.isPro);
+        const safePetCoats: PetCoatId[] = Array.from(
+          new Set<PetCoatId>([
+            'cream_calico',
+            ...(Array.isArray(parsed.ownedPetCoats) ? parsed.ownedPetCoats : []),
+          ]),
+        );
         const rawGoal = Number(parsed.dailyGoalMinutes ?? 60);
         const safeGoal = Number.isFinite(rawGoal)
           ? Math.max(15, Math.min(480, Math.round(rawGoal)))
@@ -371,6 +459,10 @@ export const useUserStore = create<UserStore>()(
           dailyGoalMinutes: safeGoal,
           unlockedRooms: mergedUnlocked,
           starterRoomTier: safeTier,
+          maxUnlockedGridSize: safeMaxGridSize,
+          extraRoomSlots: safeExtraSlots,
+          isPro: safeIsPro,
+          ownedPetCoats: safePetCoats,
           activeRoomId: safeRoomId,
           activeFloorId: safeFloorId,
           activeWallId: safeWallId,

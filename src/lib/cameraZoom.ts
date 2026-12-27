@@ -14,9 +14,19 @@ export const CAMERA_ZOOM_LIMITS: Record<CameraMode, CameraZoomLimits> = {
 const WHEEL_ZOOM_SENSITIVITY = 0.0016;
 const MAX_WHEEL_DELTA_ABS = 120;
 
-export function clampCameraZoom(zoom: number, mode: CameraMode): number {
+export function getCameraZoomLimits(mode: CameraMode, gridSize = 8): CameraZoomLimits {
+  const base = CAMERA_ZOOM_LIMITS[mode];
+  if (mode === 'lockin' || gridSize <= 8) return base;
+  const scaleFactor = gridSize / 8;
+  return {
+    min: Math.max(0.22, Number((base.min / Math.sqrt(scaleFactor)).toFixed(3))),
+    max: Number((base.max * Math.max(1, scaleFactor * 0.85)).toFixed(3)),
+  };
+}
+
+export function clampCameraZoom(zoom: number, mode: CameraMode, gridSize = 8): number {
   if (!Number.isFinite(zoom)) return 1;
-  const { min, max } = CAMERA_ZOOM_LIMITS[mode];
+  const { min, max } = getCameraZoomLimits(mode, gridSize);
   return Math.min(max, Math.max(min, zoom));
 }
 
@@ -24,11 +34,13 @@ export function applyWheelZoomDelta(
   currentZoom: number,
   deltaY: number,
   mode: CameraMode,
+  gridSize = 8,
 ): number {
-  const base = clampCameraZoom(currentZoom, mode);
+  const base = clampCameraZoom(currentZoom, mode, gridSize);
   if (!Number.isFinite(deltaY) || deltaY === 0) return base;
   const normalized = Math.sign(deltaY) * Math.min(Math.abs(deltaY), MAX_WHEEL_DELTA_ABS);
-  return clampCameraZoom(base + normalized * WHEEL_ZOOM_SENSITIVITY, mode);
+  const speedScale = gridSize > 12 ? Math.min(2.4, gridSize / 12) : 1;
+  return clampCameraZoom(base + normalized * WHEEL_ZOOM_SENSITIVITY * speedScale, mode, gridSize);
 }
 
 export function applyPinchZoomRatio(
@@ -36,8 +48,9 @@ export function applyPinchZoomRatio(
   prevDist: number,
   nextDist: number,
   mode: CameraMode,
+  gridSize = 8,
 ): number {
-  const base = clampCameraZoom(currentZoom, mode);
+  const base = clampCameraZoom(currentZoom, mode, gridSize);
   if (
     !Number.isFinite(prevDist) ||
     !Number.isFinite(nextDist) ||
@@ -46,5 +59,5 @@ export function applyPinchZoomRatio(
   ) {
     return base;
   }
-  return clampCameraZoom(base * (prevDist / nextDist), mode);
+  return clampCameraZoom(base * (prevDist / nextDist), mode, gridSize);
 }

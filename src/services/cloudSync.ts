@@ -1,3 +1,4 @@
+import { normalizeRoomGridSize } from '../config/economy.ts';
 import {
   DEFAULT_FLOOR_ID,
   DEFAULT_WALL_ID,
@@ -10,7 +11,9 @@ import { DEFAULT_ROOM_ID } from '../data/rooms.ts';
 import type {
   CharacterId,
   CharacterStyle,
+  PetCoatId,
   PlacedItem,
+  RoomSlot,
   RoomThemeId,
   SpacedReviewTopic,
   StarterRoomTier,
@@ -128,6 +131,25 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
           ? cloudSettings.activeWallId
           : localUser.activeWallId ?? DEFAULT_WALL_ID;
 
+      const cloudMaxGrid = normalizeRoomGridSize(
+        Math.max(
+          localUser.maxUnlockedGridSize,
+          Number(cloudSettings?.maxUnlockedGridSize ?? (mergedTier === 2 ? 12 : mergedTier === 1 ? 10 : 8)),
+        ),
+      );
+      const cloudExtraSlots = Math.max(
+        localUser.extraRoomSlots,
+        Math.min(4, Math.floor(Number(cloudSettings?.extraRoomSlots ?? 0))),
+      );
+      const cloudOwnedCoats: PetCoatId[] = Array.from(
+        new Set<PetCoatId>([
+          ...localUser.ownedPetCoats,
+          ...(Array.isArray(cloudSettings?.ownedPetCoats)
+            ? (cloudSettings.ownedPetCoats as PetCoatId[])
+            : []),
+        ]),
+      );
+
       useUserStore.setState({
         coins: nextCoins,
         ownedItemIds: mergedOwned,
@@ -136,6 +158,9 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         activeWallId: cloudWallId,
         unlockedRooms: mergedUnlocked,
         starterRoomTier: mergedTier,
+        maxUnlockedGridSize: cloudMaxGrid,
+        extraRoomSlots: cloudExtraSlots,
+        ownedPetCoats: cloudOwnedCoats,
         activeRoomId: safeActiveRoomId,
         activeCharacterId: 'vroid_student' as CharacterId,
         studyArc:
@@ -145,8 +170,30 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         characterStyle: styleObj,
       });
 
-      // 2. Merge Per-Room Layouts
-      if (cloudLayouts.length > 0) {
+      // 2. Merge Per-Room Slots & Layouts
+      const cloudSlots = Array.isArray(cloudSettings?.roomSlots)
+        ? (cloudSettings.roomSlots as RoomSlot[])
+        : [];
+      if (cloudSlots.length > 0) {
+        const mergedById = new Map<string, RoomSlot>();
+        for (const s of localRoom.rooms) mergedById.set(s.id, s);
+        for (const s of cloudSlots) {
+          const existing = mergedById.get(s.id);
+          if (!existing || (s.updatedAt ?? 0) >= (existing.updatedAt ?? 0)) {
+            mergedById.set(s.id, s);
+          }
+        }
+        const mergedRooms = Array.from(mergedById.values());
+        const activeSlot =
+          mergedRooms.find((r) => r.id === localRoom.activeRoomSlotId) ?? mergedRooms[0];
+        useRoomStore.setState({
+          rooms: mergedRooms,
+          activeRoomSlotId: activeSlot.id,
+          placedItemsByRoom: {
+            starter_room: activeSlot.placedItems,
+          },
+        });
+      } else if (cloudLayouts.length > 0) {
         const nextByRoom: Record<RoomThemeId, PlacedItem[]> = {
           ...localRoom.placedItemsByRoom,
         };
@@ -273,6 +320,10 @@ export async function pushProfileToCloud(userId: string): Promise<boolean> {
         activeFloorId: u.activeFloorId,
         activeWallId: u.activeWallId,
         favoriteOutfits: u.favoriteOutfits,
+        maxUnlockedGridSize: u.maxUnlockedGridSize,
+        extraRoomSlots: u.extraRoomSlots,
+        ownedPetCoats: u.ownedPetCoats,
+        roomSlots: useRoomStore.getState().rooms,
       },
       updated_at: new Date().toISOString(),
     },
