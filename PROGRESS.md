@@ -40,6 +40,9 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **7x3 Desk Surface Sub-Grid (`feat/desk-7-column-surface-grid`)**:
+  - Expanded desk surface sub-grids across all four room themes from `6x3` to `7x3` in `src/lib/gridUtils.ts` (`starter_room` and `indo_kos_rain` at `cellSize: 0.21`, `walnut_studio` and `nyc_apartment` at `cellSize: 0.23`), letting 3-column items like the ultrawide monitor and desk mat sit dead center on columns `2..4` with two symmetric columns on each side.
+  - Updated legacy slot migration (`desk_mat`/`desk_back_center` -> `surfaceX: 2`, right-edge slots -> `surfaceX: 6`), trimmed `prop_deskmat` mesh to `[0.62, 0.006, 0.4]` in `src/components/canvas/FurnitureItem.tsx`, shifted default `starter_notebook_1` to `surfaceX: 5` in `src/store/useRoomStore.ts`, and updated `src/lib/gridUtils.test.ts` assertions.
 - *2026-12-27:* Completed **Character Desk-Connect Arm Fix (`fix/character-desk-hand-connect`)**:
   - Leveled resting forearm and hand vertices along local `-X` in `public/models/loftin_character.glb` (`958,780` B, hand `Z = [0.7603, 0.8116]`) and `public/models/loftin_char_nyc.glb` (`51,792` B, hand `Z = [0.7563, 0.8057]`) with Draco level-6 re-export, keeping shoulder seam vertices untouched so arms no longer droop below desk tabletops (`Y = 0.742..0.745`).
   - Added pure desk-proximity detection and arm elevation kinematics in `src/lib/deskInteraction.ts` (`src/lib/deskInteraction.test.ts`), covering all four room themes plus movable/rotatable desk and chair layouts in `starter_room`.
