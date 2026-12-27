@@ -3,6 +3,7 @@ import {
   analyzeStudySessions,
   calculateMethodScore,
   computeDailyStreak,
+  computeTodayFocusMinutes,
   exportReflectionsMarkdown,
 } from './studyAnalytics.ts';
 import type { StudySessionLog } from '../types/loftin.ts';
@@ -77,6 +78,8 @@ describe('studyAnalytics', () => {
     ];
 
     expect(computeDailyStreak(logs, base)).toBe(3);
+    expect(computeTodayFocusMinutes(logs, base)).toBe(25);
+    expect(computeTodayFocusMinutes([makeLog({ id: 't2', completedAt: base, durationMinutes: 30 }), ...logs], base)).toBe(55);
 
     const md = exportReflectionsMarkdown(logs);
     expect(md).toContain('# Loftin Study Reflections');
