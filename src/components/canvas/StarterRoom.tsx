@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DEFAULT_FLOOR_ID, DEFAULT_WALL_ID } from '../../data/catalog.ts';
 import {
@@ -6,13 +7,13 @@ import {
   computeWallSegmentsWithCutouts,
   type WallOpening,
 } from '../../lib/gridUtils.ts';
+import { sharedSurfaceFactory } from '../../lib/proceduralSurfaceFactory.ts';
 import {
-  createFloorFinishTexture,
-  createWallFinishTexture,
   createWorldUvBoxGeometry,
   getFloorFinishSpec,
   getWallFinishSpec,
 } from '../../lib/surfaceFinishes.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
 import type { RoomGridBounds } from '../../types/loftin.ts';
 
 interface StarterRoomProps {
@@ -37,6 +38,8 @@ export function StarterRoom({
   onPrepare,
 }: StarterRoomProps) {
   const rootRef = useRef<THREE.Group>(null);
+  const { size } = useThree();
+  const batterySaver = useUserStore((s) => s.batterySaver);
 
   useEffect(() => {
     if (rootRef.current && onPrepare) {
@@ -54,20 +57,22 @@ export function StarterRoom({
   const floorSpec = useMemo(() => getFloorFinishSpec(floorFinishId), [floorFinishId]);
   const wallSpec = useMemo(() => getWallFinishSpec(wallFinishId), [wallFinishId]);
 
-  const floorTexture = useMemo(() => createFloorFinishTexture(floorSpec.id), [floorSpec.id]);
-  const wallTexture = useMemo(() => createWallFinishTexture(wallSpec.id), [wallSpec.id]);
-
-  useEffect(() => {
-    return () => {
-      floorTexture?.dispose();
-    };
-  }, [floorTexture]);
-
-  useEffect(() => {
-    return () => {
-      wallTexture?.dispose();
-    };
-  }, [wallTexture]);
+  const floorPbr = useMemo(
+    () =>
+      sharedSurfaceFactory.acquire('floor', floorSpec.id, {
+        lowPower: batterySaver,
+        viewportWidth: size.width,
+      }),
+    [batterySaver, floorSpec.id, size.width],
+  );
+  const wallPbr = useMemo(
+    () =>
+      sharedSurfaceFactory.acquire('wall', wallSpec.id, {
+        lowPower: batterySaver,
+        viewportWidth: size.width,
+      }),
+    [batterySaver, size.width, wallSpec.id],
+  );
 
   const leftSegments = useMemo(() => {
     const leftOpenings = openings.filter((o) => o.wallId === 'wall_left');
@@ -152,11 +157,14 @@ export function StarterRoom({
         receiveShadow
       >
         <meshStandardMaterial
-          key={`floor-mat-${floorSpec.id}`}
-          color={floorTexture ? '#FFFFFF' : floorSpec.fallbackColor}
-          map={floorTexture ?? undefined}
-          roughness={floorSpec.roughness}
-          metalness={floorSpec.metalness}
+          key={`floor-mat-${floorPbr.key}`}
+          color={floorPbr.map ? '#FFFFFF' : floorSpec.fallbackColor}
+          map={floorPbr.map ?? undefined}
+          bumpMap={floorPbr.bumpMap ?? undefined}
+          bumpScale={floorPbr.bumpScale}
+          roughnessMap={floorPbr.roughnessMap ?? undefined}
+          roughness={floorPbr.roughness}
+          metalness={floorPbr.metalness}
         />
       </mesh>
 
@@ -169,11 +177,14 @@ export function StarterRoom({
           receiveShadow
         >
           <meshStandardMaterial
-            key={`wall-left-mat-${wallSpec.id}`}
-            color={wallTexture ? '#FFFFFF' : wallSpec.fallbackColor}
-            map={wallTexture ?? undefined}
-            roughness={wallSpec.roughness}
-            metalness={wallSpec.metalness}
+            key={`wall-left-mat-${wallPbr.key}`}
+            color={wallPbr.map ? '#FFFFFF' : wallSpec.fallbackColor}
+            map={wallPbr.map ?? undefined}
+            bumpMap={wallPbr.bumpMap ?? undefined}
+            bumpScale={wallPbr.bumpScale}
+            roughnessMap={wallPbr.roughnessMap ?? undefined}
+            roughness={wallPbr.roughness}
+            metalness={wallPbr.metalness}
           />
         </mesh>
       ))}
@@ -187,11 +198,14 @@ export function StarterRoom({
           receiveShadow
         >
           <meshStandardMaterial
-            key={`wall-back-mat-${wallSpec.id}`}
-            color={wallTexture ? '#FAF6F0' : wallSpec.fallbackColor}
-            map={wallTexture ?? undefined}
-            roughness={wallSpec.roughness}
-            metalness={wallSpec.metalness}
+            key={`wall-back-mat-${wallPbr.key}`}
+            color={wallPbr.map ? '#FAF6F0' : wallSpec.fallbackColor}
+            map={wallPbr.map ?? undefined}
+            bumpMap={wallPbr.bumpMap ?? undefined}
+            bumpScale={wallPbr.bumpScale}
+            roughnessMap={wallPbr.roughnessMap ?? undefined}
+            roughness={wallPbr.roughness}
+            metalness={wallPbr.metalness}
           />
         </mesh>
       ))}
