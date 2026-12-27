@@ -147,6 +147,8 @@ export function Room({
   const tasks = useSessionStore((s) => s.tasks);
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
+  const activeFloorId = useUserStore((s) => s.activeFloorId);
+  const activeWallId = useUserStore((s) => s.activeWallId);
   const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const effectiveRoomId = previewRoomId ?? activeRoomId;
   const equippedChairId = useUserStore((s) => s.equippedChairId);
@@ -675,6 +677,8 @@ export function Room({
           key="starter_room"
           bounds={roomBounds}
           openings={wallOpenings}
+          floorFinishId={activeFloorId}
+          wallFinishId={activeWallId}
           onPrepare={handlePrepareStudio}
         />
       ) : effectiveRoomId === 'indo_kos_rain' ? (

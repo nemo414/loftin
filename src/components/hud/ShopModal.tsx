@@ -23,6 +23,8 @@ const SHOP_TABS: readonly { value: ShopFilter; label: string }[] = [
   { value: 'wall', label: 'Wall' },
   { value: 'flooring', label: 'Floor' },
   { value: 'main', label: 'Furniture' },
+  { value: 'floor_finish', label: 'Flooring' },
+  { value: 'wall_finish', label: 'Walls' },
   { value: 'weather', label: 'Weather' },
   { value: 'pet', label: 'Pets' },
   { value: 'render_style', label: 'Style' },
@@ -48,11 +50,15 @@ export function ShopModal({
   const equippedChairId = useUserStore((s) => s.equippedChairId);
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
+  const activeFloorId = useUserStore((s) => s.activeFloorId);
+  const activeWallId = useUserStore((s) => s.activeWallId);
   const renderStyle = useUserStore((s) => s.renderStyle);
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const buyItem = useUserStore((s) => s.buyItem);
   const setActiveWeather = useUserStore((s) => s.setActiveWeather);
   const setActivePetId = useUserStore((s) => s.setActivePetId);
+  const setActiveFloorId = useUserStore((s) => s.setActiveFloorId);
+  const setActiveWallId = useUserStore((s) => s.setActiveWallId);
   const setRenderStyle = useUserStore((s) => s.setRenderStyle);
 
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
@@ -91,7 +97,12 @@ export function ShopModal({
     : 'bg-black/[0.07] text-[#242220]';
 
   const isCosmeticTab =
-    filter === 'weather' || filter === 'pet' || filter === 'render_style';
+    filter === 'weather' ||
+    filter === 'pet' ||
+    filter === 'render_style' ||
+    filter === 'floor_finish' ||
+    filter === 'wall_finish';
+  const isSurfaceFinishTab = filter === 'floor_finish' || filter === 'wall_finish';
 
   const visibleCatalog =
     activeRoomId === 'starter_room'
@@ -172,20 +183,29 @@ export function ShopModal({
         </div>
 
         {/* Items Grid */}
+        {isSurfaceFinishTab && activeRoomId !== 'starter_room' && (
+          <p className={`mb-2 rounded-xl border px-3 py-1.5 text-[10.5px] ${tileClass} ${mutedTextClass}`}>
+            Floor and wall finishes apply to your customizable Starter Room.
+          </p>
+        )}
         <div
           className={`studio-scroll grid flex-1 content-start gap-2.5 overflow-y-auto pr-0.5 ${
-            isCosmeticTab ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+            isCosmeticTab && !isSurfaceFinishTab
+              ? 'grid-cols-1 sm:grid-cols-2'
+              : 'grid-cols-2 sm:grid-cols-3'
           }`}
         >
           {isCosmeticTab
             ? cosmeticItems.map((item) => {
-                const isOwned = ownedItemIds.includes(item.id);
+                const isOwned = ownedItemIds.includes(item.id) || item.price === 0;
                 const canAfford = isAdmin || coins >= item.price;
                 const isActive =
                   (item.category === 'weather' &&
                     item.weatherType !== undefined &&
                     activeWeather === item.weatherType) ||
                   (item.category === 'pet' && activePetId === item.id) ||
+                  (item.category === 'floor_finish' && activeFloorId === item.id) ||
+                  (item.category === 'wall_finish' && activeWallId === item.id) ||
                   (item.id === PIXEL_MODE_ITEM_ID && renderStyle === 'pixel');
 
                 const handleToggleEquip = () => {
@@ -197,6 +217,12 @@ export function ShopModal({
                     const next = isActive ? null : item.id;
                     setActivePetId(next);
                     onNotify?.(next ? `${item.name} joined your room` : 'Pet resting away');
+                  } else if (item.category === 'floor_finish') {
+                    setActiveFloorId(item.id);
+                    onNotify?.(`Applied ${item.name} floor!`);
+                  } else if (item.category === 'wall_finish') {
+                    setActiveWallId(item.id);
+                    onNotify?.(`Applied ${item.name} wall!`);
                   } else if (item.id === PIXEL_MODE_ITEM_ID) {
                     const next = isActive ? 'flat3d' : 'pixel';
                     setRenderStyle(next);

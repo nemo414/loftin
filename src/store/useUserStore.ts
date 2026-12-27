@@ -1,11 +1,15 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  DEFAULT_FLOOR_ID,
   DEFAULT_OWNED_ITEM_IDS,
+  DEFAULT_WALL_ID,
   ERGONOMIC_CHAIR_ID,
   PIXEL_MODE_ITEM_ID,
   getCatalogItem,
   getCosmeticItem,
+  isFloorFinishId,
+  isWallFinishId,
 } from '../data/catalog.ts';
 import {
   DEFAULT_ROOM_ID,
@@ -57,6 +61,8 @@ export const useUserStore = create<UserStore>()(
       renderStyle: 'flat3d',
       activeWeather: null,
       activePetId: DEFAULT_PET_ID,
+      activeFloorId: DEFAULT_FLOOR_ID,
+      activeWallId: DEFAULT_WALL_ID,
       roomPreset: DEFAULT_ROOM_PRESET,
       activeRoomId: DEFAULT_ROOM_ID,
       activeCharacterId: 'anime_girl',
@@ -97,6 +103,14 @@ export const useUserStore = create<UserStore>()(
               : state.activeWeather,
           activePetId:
             cosmeticItem?.category === 'pet' ? cosmeticItem.id : state.activePetId,
+          activeFloorId:
+            cosmeticItem?.category === 'floor_finish'
+              ? cosmeticItem.id
+              : state.activeFloorId,
+          activeWallId:
+            cosmeticItem?.category === 'wall_finish'
+              ? cosmeticItem.id
+              : state.activeWallId,
           renderStyle:
             itemId === PIXEL_MODE_ITEM_ID ? 'pixel' : state.renderStyle,
         });
@@ -154,6 +168,20 @@ export const useUserStore = create<UserStore>()(
           (state.roomPreset === 'showcase' && petId === 'pet_cat');
         if (!allowed) return;
         set({ activePetId: petId });
+      },
+
+      setActiveFloorId(floorId: string) {
+        if (!isFloorFinishId(floorId)) return;
+        const state = get();
+        if (floorId !== DEFAULT_FLOOR_ID && !state.ownedItemIds.includes(floorId)) return;
+        set({ activeFloorId: floorId });
+      },
+
+      setActiveWallId(wallId: string) {
+        if (!isWallFinishId(wallId)) return;
+        const state = get();
+        if (wallId !== DEFAULT_WALL_ID && !state.ownedItemIds.includes(wallId)) return;
+        set({ activeWallId: wallId });
       },
 
       setRoomPreset(preset: RoomPreset) {
@@ -264,6 +292,8 @@ export const useUserStore = create<UserStore>()(
         renderStyle: state.renderStyle,
         activeWeather: state.activeWeather,
         activePetId: state.activePetId,
+        activeFloorId: state.activeFloorId,
+        activeWallId: state.activeWallId,
         roomPreset: state.roomPreset,
         activeRoomId: state.activeRoomId,
         activeCharacterId: state.activeCharacterId,
@@ -303,6 +333,18 @@ export const useUserStore = create<UserStore>()(
             ...(Array.isArray(parsed.ownedItemIds) ? parsed.ownedItemIds : []),
           ]),
         );
+        const safeFloorId =
+          typeof parsed.activeFloorId === 'string' &&
+          isFloorFinishId(parsed.activeFloorId) &&
+          mergedOwned.includes(parsed.activeFloorId)
+            ? parsed.activeFloorId
+            : DEFAULT_FLOOR_ID;
+        const safeWallId =
+          typeof parsed.activeWallId === 'string' &&
+          isWallFinishId(parsed.activeWallId) &&
+          mergedOwned.includes(parsed.activeWallId)
+            ? parsed.activeWallId
+            : DEFAULT_WALL_ID;
         return {
           ...current,
           ...parsed,
@@ -311,6 +353,8 @@ export const useUserStore = create<UserStore>()(
           unlockedRooms: mergedUnlocked,
           starterRoomTier: safeTier,
           activeRoomId: safeRoomId,
+          activeFloorId: safeFloorId,
+          activeWallId: safeWallId,
         };
       },
     },
