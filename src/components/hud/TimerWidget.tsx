@@ -342,7 +342,9 @@ export function TimerWidget({
     return (
       <section
         aria-label="Study timer setup"
-        className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2.5 px-3 sm:bottom-5"
+        className={`pointer-events-none fixed inset-x-0 bottom-3 flex flex-col items-center gap-2.5 px-3 sm:bottom-5 ${
+          isSelectorOpen ? 'z-40' : 'z-20'
+        }`}
       >
         {isSelectorOpen && (
           <StudyMethodSelector

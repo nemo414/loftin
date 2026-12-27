@@ -30,3 +30,10 @@ jobs:
 
       - name: Production Vite build
         run: npm run build
+
+      - name: Enforce 3D asset size budget (<= 5 MB total)
+        shell: bash
+        run: |
+          TOTAL_BYTES=$(find public/models -name '*.glb' -exec cat {} + | wc -c)
+          echo "Total GLB payload: ${TOTAL_BYTES} bytes"
+          test "$TOTAL_BYTES" -le 5242880

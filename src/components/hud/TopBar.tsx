@@ -13,6 +13,7 @@ import {
   MessageSquareHeart,
   Moon,
   PencilRuler,
+  Pin,
   ShieldCheck,
   Shirt,
   ShoppingBag,
@@ -30,6 +31,7 @@ import {
 import { DEFAULT_ROOM_ID, isRoomUnlockedForUser } from '../../data/rooms.ts';
 import { ROOM_LEVEL_NAMES, computeRoomLevel } from '../../lib/progression.ts';
 import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
+import { isDesktopApp, setDesktopMiniMode } from '../../services/desktopWindow.ts';
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import {
   selectIsLockingIn,
@@ -112,6 +114,8 @@ export function TopBar({
   const [isAtmosphereOpen, setIsAtmosphereOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(false);
+  const [isMiniPinned, setIsMiniPinned] = useState(false);
+  const desktopMode = isDesktopApp();
 
   const atmosphereRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -360,6 +364,23 @@ export function TopBar({
                     <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Study Profile</span>
                   </button>
+                  {desktopMode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !isMiniPinned;
+                        setIsMiniPinned(next);
+                        void setDesktopMiniMode(next);
+                        setIsCompactMenuOpen(false);
+                      }}
+                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium ${
+                        isMiniPinned ? 'bg-accent-primary text-white' : hoverItem
+                      }`}
+                    >
+                      <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isMiniPinned ? 'Restore Full Window' : 'Mini Companion Mode'}</span>
+                    </button>
+                  )}
                   {!isLockingIn && (
                     <>
                       <button
@@ -466,6 +487,26 @@ export function TopBar({
               );
             })}
           </nav>
+
+          {/* Desktop Tauri Always-On-Top Mini Window toggle */}
+          {desktopMode && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = !isMiniPinned;
+                setIsMiniPinned(next);
+                void setDesktopMiniMode(next);
+              }}
+              aria-pressed={isMiniPinned}
+              title={isMiniPinned ? 'Restore full window' : 'Pin mini companion window'}
+              aria-label="Toggle mini always-on-top window"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                isMiniPinned ? 'bg-accent-primary text-white' : cozySurface
+              }`}
+            >
+              <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
 
           {/* Clean Account Avatar Menu (Profile + Logout) */}
           <div ref={accountRef} className="relative">

@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pre-Production Complete + 7-Method Study Engine + Minimalist Studio Glass UI + Live Supabase Auth/Sync + Tauri v2 Desktop `.exe` PoC
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (11/11 files, 50/50 tests passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.22 MB)
+- **Active Phase:** Beta-Ready Release (Cloud Review Sync, Room Expansion, Break Rituals, Polaroids, Telemetry, Playwright E2E, Tauri Mini Window)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (13/13 files, 60/60 tests passed), `npx playwright test` (5/5 E2E smoke passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.24 MB)
 
 ---
 
@@ -40,6 +40,21 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Telemetry, Playwright E2E QA, CI Budget & Tauri Mini Window (`feat/qa-playwright-telemetry-tauri-mini`)**:
+  - Added privacy-first diagnostics and optional Sentry DSN envelope / analytics beacon support in `src/services/telemetry.ts` (`src/services/telemetry.test.ts`), wired into `src/main.tsx`, `ErrorBoundary.tsx`, and `Scene.tsx` (`webglcontextlost`), plus `VITE_ANALYTICS_ENDPOINT` in `.env.example`.
+  - Added Tauri v2 `set_always_on_top` and `set_mini_mode` commands (`460x660` companion window) in `src-tauri/src/main.rs`, enabled `bundle.active` (`nsis`/`msi`) in `src-tauri/tauri.conf.json`, created `src/services/desktopWindow.ts`, and added the desktop Pin toggle in `TopBar.tsx`. Verified release build `loftin.exe` (`8.24 MB`).
+  - Installed `@playwright/test`, isolated unit tests via `vitest.config.ts`, added `playwright.config.ts` and `e2e/smoke.spec.ts` (5 critical flows including `450x800` split-screen check), and added a `<= 5 MB` GLB asset budget check in `.github/workflows/ci.yml`.
+  - Fixed a real stacking bug caught by Playwright where `OnboardingCard` intercepted clicks on the opened `StudyMethodSelector` (`TimerWidget.tsx` now raises selector wrapper to `z-40`).
+- *2026-12-27:* Completed **3D Hero Polish, Break-Time Rituals & Chapter Polaroids (`feat/hero-3d-polish-break-rituals-polaroids`)**:
+  - Upgraded procedural hero meshes in `FurnitureItem.tsx` (`prop_lamp`, `wall_guitar`, `furn_plant_lg`, `furn_shelf`, `furn_bed_mod`) and added animated `CoffeeSteamMesh` for brewed coffee/mug items.
+  - Added break-only `BreakRitualBar.tsx` (coffee steam, hydration/stretch check, pet petting or 4-4-4 breathing cue) in `TimerWidget.tsx` and `App.tsx`, strictly hidden during focus sessions.
+  - Upgraded Journey Chapters in `StudyProfileModal.tsx` to interactive illustrated Polaroid memory cards with locked progress bars and inline expanded view.
+- *2026-12-27:* Completed **Dynamic Starter Room Expansion & Room Theme Unlocks (`feat/room-expansion-and-unlocks`)**:
+  - Added `StarterRoomTier` (`0=8x8`, `1=10x10`, `2=12x12`) in `progression.ts`, anchored wall/floor expansion math in `gridUtils.ts`, dynamic geometry scaling in `StarterRoom.tsx`, and `unlockPrice`/`requiredLevel`/`unlockedRooms` access control in `rooms.ts`, `useUserStore.ts`, `useRoomStore.ts`, `schema.sql`, and `cloudSync.ts`.
+  - Added Starter Room size expansion buttons and live 3D locked-room **Preview** / **Unlock** controls in `WardrobeModal.tsx`, `Room.tsx`, `Scene.tsx`, and `App.tsx`, plus unit test coverage in `progression.test.ts`, `rooms.test.ts`, and `gridUtils.test.ts`.
+- *2026-12-27:* Completed **Spaced Repetition Cloud Sync & Browser Notifications (`feat/cloud-review-sync-and-notifications`)**:
+  - Added `public.review_topics` table with RLS in `supabase/schema.sql`, `review_topic_upserted`/`review_topic_deleted` offline sync events in `syncEngine.ts`, pull/merge/push sync in `cloudSync.ts`, and live `reviewTopics` subscription in `App.tsx`.
+  - Added `src/services/notifications.ts` (`src/services/notifications.test.ts`), `notificationsEnabled` persistence in `useUserStore.ts`, Desktop Notifications toggle in `SoundMixer.tsx`, and hidden-tab alerts on Interleaving, SQ3R, Focus, and Break transitions.
 - *2026-12-27:* Completed **7-Method Study Method Selector Expansion (`feat/study-methods-expansion`)**:
   - Expanded `StudyMethod` in `DATA_CONTRACT.md`, `src/types/loftin.ts`, and `supabase/schema.sql` with `interleaving`, `sq3r`, and `spaced_repetition`, plus typed `InterleavingState`, `Sq3rState`, `SpacedReviewTopic`, and `StartSessionOptions`.
   - Added pure logic modules `src/lib/studyMethods.ts` (3 goal-based groups: `Fokus & Waktu`, `Pemahaman & Hafalan`, `Membaca & Latihan`, with concise `"Cocok untuk..."` tags) and `src/lib/spacedRepetition.ts` (standard `1, 3, 7, 14` day intervals with deterministic `nowMs` helpers).

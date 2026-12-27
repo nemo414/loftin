@@ -13,3 +13,5 @@ dist-ssr
 blender/
 !.env.example
 src-tauri/target/
+test-results/
+playwright-report/
