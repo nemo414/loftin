@@ -250,6 +250,11 @@ function AnimatedGlbCharacter({
       clone.getObjectByName('J_Bip_C_Chest') ??
       null;
     const hasSkeletalClips = gltf.animations.length > 0 && Boolean(headBone);
+    if (hasSkeletalClips) {
+      // Rigged VRM Armature faces +X in glTF; align to Loftin's -X character forward convention
+      // so seated rotation matches chair forward and Avatar Studio faces the camera.
+      clone.rotation.y = Math.PI;
+    }
 
     const torso = chestBone ?? clone.getObjectByName('Char_Torso') ?? null;
     const head = headBone ?? clone.getObjectByName('Char_Head') ?? null;

@@ -3,7 +3,7 @@ import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_THEMES } from '../../data/rooms.ts';
-import { detectCharacterDeskContact } from '../../lib/deskInteraction.ts';
+import { DEFAULT_DESK_CONTACT, detectCharacterDeskContact } from '../../lib/deskInteraction.ts';
 import {
   CELL_SIZE,
   getDynamicChairTransform,
@@ -605,16 +605,25 @@ export function Scene({
   const effectiveCharacterTransform = useMemo(() => {
     const roomItems = placedItemsByRoom[effectiveRoomId] ?? [];
     const dynamicChair = getDynamicChairTransform(roomItems);
-    if (dynamicChair) return dynamicChair;
+    if (dynamicChair) {
+      return {
+        ...dynamicChair,
+        poseMode: 'seated' as const,
+      };
+    }
     return {
-      position: roomTheme.characterPosition,
-      rotationY: roomTheme.characterRotationY,
+      position: [roomCenterX, 0, roomCenterZ] as [number, number, number],
+      rotationY: Math.PI * 0.75,
       seatStyle: 'task' as const,
-      chairItemId: 'furn_chair_wood',
+      chairItemId: 'none',
+      poseMode: 'standing' as const,
     };
-  }, [effectiveRoomId, placedItemsByRoom, roomTheme.characterPosition, roomTheme.characterRotationY]);
+  }, [effectiveRoomId, placedItemsByRoom, roomCenterX, roomCenterZ]);
 
   const deskContact = useMemo(() => {
+    if (effectiveCharacterTransform.poseMode === 'standing') {
+      return DEFAULT_DESK_CONTACT;
+    }
     const roomItems = placedItemsByRoom[effectiveRoomId] ?? [];
     const surfaces = getSurfaceGridsForRoom(effectiveRoomId, roomItems);
     return detectCharacterDeskContact({
@@ -624,7 +633,13 @@ export function Scene({
       roomId: effectiveRoomId,
       placedItems: roomItems,
     });
-  }, [effectiveCharacterTransform.position, effectiveCharacterTransform.rotationY, effectiveRoomId, placedItemsByRoom]);
+  }, [
+    effectiveCharacterTransform.poseMode,
+    effectiveCharacterTransform.position,
+    effectiveCharacterTransform.rotationY,
+    effectiveRoomId,
+    placedItemsByRoom,
+  ]);
 
   const targetFps = isOverlayPaused
     ? 0
@@ -756,6 +771,7 @@ export function Scene({
           state={characterState}
           position={effectiveCharacterTransform.position}
           rotationY={effectiveCharacterTransform.rotationY}
+          poseMode={effectiveCharacterTransform.poseMode}
           seatStyle={effectiveCharacterTransform.seatStyle}
           studyMethod={activeSession?.method ?? null}
           deskContact={deskContact}
