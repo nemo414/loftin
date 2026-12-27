@@ -491,6 +491,7 @@ interface SceneProps {
   characterState: CharacterState;
   petMood: PetMood;
   previewRoomId?: RoomThemeId | null;
+  isCoffeeSteaming?: boolean;
   pendingItemId: string | null;
   pendingRotation: RotationDeg;
   selectedInstanceId: string | null;
@@ -509,6 +510,7 @@ export function Scene({
   characterState,
   petMood,
   previewRoomId = null,
+  isCoffeeSteaming = false,
   pendingItemId,
   pendingRotation,
   selectedInstanceId,
@@ -649,6 +651,7 @@ export function Scene({
         <Room
           timeOfDay={timeOfDay}
           previewRoomId={previewRoomId}
+          isCoffeeSteaming={isCoffeeSteaming}
           pendingItemId={pendingItemId}
           pendingRotation={pendingRotation}
           selectedInstanceId={selectedInstanceId}
