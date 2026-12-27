@@ -23,4 +23,10 @@ describe('Room Theme Access Control', () => {
       expect(isRoomUnlockedForUser(room.id, true)).toBe(true);
     }
   });
+
+  it('respects user-unlocked room themes and progression metadata', () => {
+    expect(isRoomUnlockedForUser('indo_kos_rain', false, ['starter_room', 'indo_kos_rain'])).toBe(true);
+    expect(isRoomUnlockedForUser('walnut_studio', false, ['starter_room', 'indo_kos_rain'])).toBe(false);
+    expect(ROOM_THEME_LIST.every((room) => room.unlockPrice >= 0 && room.requiredLevel >= 1)).toBe(true);
+  });
 });
