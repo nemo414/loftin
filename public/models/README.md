@@ -18,7 +18,7 @@ Loftin supports lazy-loaded **Draco-compressed `.glb`** models with automatic fa
 Only `.glb` files for items currently placed in `placedItems` are fetched at runtime. If a file is missing, Loftin automatically renders the procedural placeholder without blocking.
 
 ## Current Draco `.glb` Hero Models
-Total payload: `4,245,632` bytes (`<= 5 MB` CI budget).
+Total payload: `4,394,576` bytes (`21` models, `<= 5 MB` CI budget).
 
 | File | Bytes | Role |
 | :--- | ---: | :--- |
@@ -29,9 +29,17 @@ Total payload: `4,245,632` bytes (`<= 5 MB` CI budget).
 | `loftin_coffee_station.glb` | 121,824 | Coffee Station desk prop |
 | `loftin_char_nyc.glb` | 51,932 | Peter avatar |
 | `loftin_pet_shiba.glb` | 50,036 | Kuro the Shiba Inu (`Pet_Body`, `Pet_Head`, `Pet_Tail`) |
+| `loftin_plant_monstera.glb` | 48,548 | Monstera Plant |
 | `loftin_chair_ergo.glb` | 31,796 | Ergonomic Study Chair |
 | `loftin_shelf.glb` | 29,056 | White Bookshelf |
 | `loftin_bed_mod.glb` | 26,704 | Minimalist Bed |
+| `loftin_wall_guitar.glb` | 26,176 | Wall Electric Guitar |
+| `loftin_cactus.glb` | 19,004 | Mini Cactus |
+| `loftin_stool.glb` | 16,444 | Terracotta Stool |
 | `loftin_monitor_uw.glb` | 13,260 | Ultrawide Monitor frame + mechanical keyboard (live screen overlay) |
 | `loftin_cat_bed.glb` | 12,732 | Boucle Cat Bed |
+| `loftin_desk_lamp.glb` | 11,940 | Warm Mushroom Desk Lamp |
+| `loftin_books.glb` | 9,728 | Book Stack |
+| `loftin_mug.glb` | 9,592 | Coffee Mug on Coaster |
+| `loftin_laptop.glb` | 7,512 | Study Laptop (live screen overlay) |
 | `loftin_floor_lamp.glb` | 6,120 | Arched Brass Lamp |
