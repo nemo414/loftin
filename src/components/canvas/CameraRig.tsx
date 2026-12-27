@@ -131,8 +131,7 @@ function getActivePreset(
 ): CameraPreset {
   const base = CAMERA_PRESETS[cameraMode];
   if (cameraMode !== 'lockin') return base;
-  const dynamicCam =
-    activeRoomId === 'starter_room' ? getDynamicDeskLockInCamera(placedItems) : null;
+  const dynamicCam = getDynamicDeskLockInCamera(placedItems);
   const roomCam =
     dynamicCam ?? (ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.starter_room).lockinCamera;
   return {
