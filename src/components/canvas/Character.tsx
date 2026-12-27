@@ -269,9 +269,9 @@ function AnimatedGlbCharacter({
       createdGeos.push(blushGeo);
       clonedMats.push(blushMat);
 
-      const bx = isVroid ? -0.072 : -0.126;
-      const by = isVroid ? 0.064 : 0.145;
-      const bz = isVroid ? 0.034 : 0.062;
+      const bx = isVroid ? -0.066 : -0.126;
+      const by = isVroid ? 0.044 : 0.145;
+      const bz = isVroid ? 0.032 : 0.062;
 
       const blushL = new THREE.Mesh(blushGeo, blushMat);
       blushL.name = 'Char_MakeupBlush_L';
@@ -285,18 +285,18 @@ function AnimatedGlbCharacter({
 
       frecklesGroup = new THREE.Group();
       frecklesGroup.name = 'Char_MakeupFreckles';
-      const freckleGeo = new THREE.SphereGeometry(isVroid ? 0.0018 : 0.0028, 6, 6);
+      const freckleGeo = new THREE.SphereGeometry(isVroid ? 0.0016 : 0.0028, 6, 6);
       const freckleMat = new THREE.MeshStandardMaterial({ color: '#9C6248', roughness: 0.9 });
       createdGeos.push(freckleGeo);
       clonedMats.push(freckleMat);
       const dotPositions: [number, number, number][] = isVroid
         ? [
-            [-0.078, 0.071, 0.024],
-            [-0.075, 0.066, 0.032],
-            [-0.08, 0.068, 0.017],
-            [-0.078, 0.071, -0.024],
-            [-0.075, 0.066, -0.032],
-            [-0.08, 0.068, -0.017],
+            [-0.072, 0.048, 0.022],
+            [-0.069, 0.044, 0.029],
+            [-0.074, 0.046, 0.015],
+            [-0.072, 0.048, -0.022],
+            [-0.069, 0.044, -0.029],
+            [-0.074, 0.046, -0.015],
           ]
         : [
             [-0.132, 0.156, 0.045],
@@ -629,6 +629,7 @@ interface CharacterProps {
   rotationY?: number;
   deskContact?: DeskContactInfo;
   styleOverride?: CharacterStyle;
+  poseMode?: 'seated' | 'standing';
 }
 
 export function Character({
@@ -638,13 +639,16 @@ export function Character({
   rotationY = 0,
   deskContact = DEFAULT_DESK_CONTACT,
   styleOverride,
+  poseMode = 'seated',
 }: CharacterProps) {
-  const modelUrl = CHARACTER_MODELS[characterId].modelUrl;
+  const charMeta = CHARACTER_MODELS[characterId];
+  const modelUrl =
+    poseMode === 'standing' && charMeta.standModelUrl ? charMeta.standModelUrl : charMeta.modelUrl;
   return (
     <CharErrorBoundary fallback={<CharacterFallback position={position} />}>
       <Suspense fallback={<CharacterFallback position={position} />}>
         <AnimatedGlbCharacter
-          key={characterId}
+          key={`${characterId}-${poseMode}`}
           modelUrl={modelUrl}
           state={state}
           position={position}

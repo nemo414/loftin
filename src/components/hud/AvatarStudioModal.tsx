@@ -26,7 +26,7 @@ import {
   OUTFIT_TONES,
   type AvatarStudioTab,
 } from '../../data/avatarCatalog.ts';
-import { CHARACTER_LIST } from '../../data/rooms.ts';
+import { CHARACTER_LIST, CHARACTER_MODELS } from '../../data/rooms.ts';
 import { DEFAULT_DESK_CONTACT } from '../../lib/deskInteraction.ts';
 import {
   DEFAULT_CHARACTER_STYLE,
@@ -189,17 +189,22 @@ function NeckSvgIcon({ neckId, color, accent }: { neckId: AvatarNeckId; color: s
   }
 }
 
-function StageCameraRig() {
+function StageCameraRig({ isStanding }: { isStanding: boolean }) {
   const { camera } = useThree();
   useEffect(() => {
-    camera.position.set(0, 1.02, 2.95);
-    camera.lookAt(0, 0.62, 0);
+    if (isStanding) {
+      camera.position.set(0, 1.08, 3.15);
+      camera.lookAt(0, 0.74, 0);
+    } else {
+      camera.position.set(0, 1.02, 2.95);
+      camera.lookAt(0, 0.62, 0);
+    }
     camera.updateProjectionMatrix();
-  }, [camera]);
+  }, [camera, isStanding]);
   return null;
 }
 
-function StudioPedestal() {
+function StudioPedestal({ showStool }: { showStool: boolean }) {
   return (
     <group position={[0, 0, 0]}>
       {/* Outer plush pastel rug */}
@@ -218,42 +223,44 @@ function StudioPedestal() {
         <meshStandardMaterial color="#E8BAC3" roughness={0.92} />
       </mesh>
 
-      {/* Cozy Round Studio Stool (seat top at y = 0.44m so seated avatars rest naturally) */}
-      <group position={[0, 0, -0.04]}>
-        {/* Plush cream cushion */}
-        <mesh castShadow receiveShadow position={[0, 0.405, 0]}>
-          <cylinderGeometry args={[0.22, 0.21, 0.07, 28]} />
-          <meshStandardMaterial color="#F7EFE2" roughness={0.86} />
-        </mesh>
-        {/* Warm oak seat rim */}
-        <mesh castShadow receiveShadow position={[0, 0.36, 0]}>
-          <cylinderGeometry args={[0.205, 0.195, 0.026, 28]} />
-          <meshStandardMaterial color="#C89B6E" roughness={0.68} />
-        </mesh>
-        {/* 4 tapered wooden stool legs */}
-        {[
-          [-0.13, -0.13, 0.08, -0.08],
-          [0.13, -0.13, 0.08, 0.08],
-          [-0.13, 0.13, -0.08, -0.08],
-          [0.13, 0.13, -0.08, 0.08],
-        ].map(([lx, lz, rx, rz], idx) => (
-          <mesh
-            key={idx}
-            castShadow
-            receiveShadow
-            position={[lx, 0.18, lz]}
-            rotation={[rx, 0, rz]}
-          >
-            <cylinderGeometry args={[0.017, 0.013, 0.36, 10]} />
-            <meshStandardMaterial color="#B98B5E" roughness={0.72} />
+      {/* Cozy Round Studio Stool (shown for seated-only avatars so they rest naturally) */}
+      {showStool && (
+        <group position={[0, 0, -0.04]}>
+          {/* Plush cream cushion */}
+          <mesh castShadow receiveShadow position={[0, 0.405, 0]}>
+            <cylinderGeometry args={[0.22, 0.21, 0.07, 28]} />
+            <meshStandardMaterial color="#F7EFE2" roughness={0.86} />
           </mesh>
-        ))}
-        {/* Footrest ring */}
-        <mesh castShadow position={[0, 0.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.145, 0.009, 8, 24]} />
-          <meshStandardMaterial color="#D6B186" roughness={0.62} />
-        </mesh>
-      </group>
+          {/* Warm oak seat rim */}
+          <mesh castShadow receiveShadow position={[0, 0.36, 0]}>
+            <cylinderGeometry args={[0.205, 0.195, 0.026, 28]} />
+            <meshStandardMaterial color="#C89B6E" roughness={0.68} />
+          </mesh>
+          {/* 4 tapered wooden stool legs */}
+          {[
+            [-0.13, -0.13, 0.08, -0.08],
+            [0.13, -0.13, 0.08, 0.08],
+            [-0.13, 0.13, -0.08, -0.08],
+            [0.13, 0.13, -0.08, 0.08],
+          ].map(([lx, lz, rx, rz], idx) => (
+            <mesh
+              key={idx}
+              castShadow
+              receiveShadow
+              position={[lx, 0.18, lz]}
+              rotation={[rx, 0, rz]}
+            >
+              <cylinderGeometry args={[0.017, 0.013, 0.36, 10]} />
+              <meshStandardMaterial color="#B98B5E" roughness={0.72} />
+            </mesh>
+          ))}
+          {/* Footrest ring */}
+          <mesh castShadow position={[0, 0.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.145, 0.009, 8, 24]} />
+            <meshStandardMaterial color="#D6B186" roughness={0.62} />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }
@@ -443,7 +450,7 @@ export function AvatarStudioModal({
             camera={{ position: [0, 1.02, 2.95], fov: 34 }}
             gl={{ antialias: true, alpha: true }}
           >
-            <StageCameraRig />
+            <StageCameraRig isStanding={Boolean(CHARACTER_MODELS[draftCharacterId].standModelUrl)} />
             <ambientLight intensity={0.92} color="#FFF4E6" />
             <hemisphereLight args={['#FFF6EA', '#D4A57E', 0.65]} />
             <directionalLight
@@ -457,7 +464,7 @@ export function AvatarStudioModal({
             <directionalLight position={[-2.2, 2.2, -1.8]} intensity={0.55} color="#FFD8B2" />
 
             <group position={[0, 0, 0]} rotation={[0, spinAngle, 0]}>
-              <StudioPedestal />
+              <StudioPedestal showStool={!CHARACTER_MODELS[draftCharacterId].standModelUrl} />
               <Character
                 characterId={draftCharacterId}
                 state={isCelebratingPreview ? 'Celebrate' : 'Sit_Break'}
@@ -465,6 +472,7 @@ export function AvatarStudioModal({
                 rotationY={Math.PI / 2}
                 deskContact={NO_DESK_STAGE_CONTACT}
                 styleOverride={draftStyle}
+                poseMode="standing"
               />
             </group>
           </Canvas>
