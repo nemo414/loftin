@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Beta-Ready Release (Launch Polish, Retention Loop, Blender Hero GLBs, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (16/16 files, 72/72 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,394,576` B (21 models, `<= 5 MB`), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Active Phase:** Beta-Ready Release (36 Draco GLB Assets, Pinterest Cozy Studio Pack, Retention Loop, Launch Polish, Tauri System Tray & NSIS Installer)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (17/17 files, 75/75 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,613,932` B (36 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,9 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **15-Item Pinterest Cozy Studio Pack (`feat/shop-pinterest-studio-pack-glbs`)**:
+  - Exported 15 beveled Draco level-6 `.glb` models via headless Blender 5.3 inspired by the 8 Pinterest studio references (`loftin_sofa_cozy.glb`, `loftin_togo_chair.glb`, `loftin_side_cabinet.glb`, `loftin_coffee_table.glb`, `loftin_vinyl_stand.glb`, `loftin_studio_speaker.glb`, `loftin_podcast_mic.glb`, `loftin_pc_tower.glb`, `loftin_headphone_stand.glb`, `loftin_wall_pegboard.glb`, `loftin_wall_slats.glb`, `loftin_wall_ac.glb`, `loftin_wall_shelf.glb`, `loftin_wall_gallery.glb`, `loftin_rug_round.glb`). Total across 36 models is `4,613,932` B (4.40 MiB).
+  - Wired all 15 items in `src/data/catalog.ts`, added procedural fallbacks in `src/components/canvas/FurnitureItem.tsx`, custom 64x64 SVG thumbnails in `src/components/hud/ItemThumbnail.tsx`, catalog integrity tests in `src/data/catalog.test.ts`, per-file + `8 MB` total CI budget checks in `.github/workflows/ci.yml`, and updated `public/models/README.md`.
 - *2026-12-27:* Completed **Shop Upgrade Draco GLB Batch 1 (`feat/blender-upgrade-remaining-shop-glbs`)**:
   - Exported 8 remaining procedural Shop items to beveled Draco level-6 `.glb` via headless Blender 5.3 (`loftin_plant_monstera.glb` 48,548 B, `loftin_wall_guitar.glb` 26,176 B, `loftin_cactus.glb` 19,004 B, `loftin_stool.glb` 16,444 B, `loftin_desk_lamp.glb` 11,940 B, `loftin_books.glb` 9,728 B, `loftin_mug.glb` 9,592 B, `loftin_laptop.glb` 7,512 B). Total across 21 models is `4,394,576` B (4.19 MiB).
   - Wired `modelUrl` in `src/data/catalog.ts`, updated `prop_laptop` in `src/components/canvas/FurnitureItem.tsx` to pair `loftin_laptop.glb` with the tilted live `monitorTexture` screen overlay, and updated `public/models/README.md`.
