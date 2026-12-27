@@ -111,18 +111,20 @@ function resolveDeskActivity(
   surfaceId: string,
   placedItems?: readonly PlacedItem[],
 ): DeskActivity {
-  if (roomId !== 'starter_room') {
-    return 'typing';
-  }
   if (!placedItems) {
-    return 'desk_rest';
+    return roomId === 'starter_room' ? 'desk_rest' : 'typing';
   }
   const onSurface = placedItems.filter(
     (item) => item.layer === 'surface' && (item.surfaceId ?? 'desk_main') === surfaceId,
   );
   if (
     onSurface.some(
-      (item) => item.itemId === 'prop_laptop' || item.itemId === 'prop_monitor_uw',
+      (item) =>
+        item.itemId === 'prop_laptop' ||
+        item.itemId === 'prop_laptop_red' ||
+        item.itemId === 'prop_monitor_uw' ||
+        item.itemId === 'prop_monitor_studio' ||
+        item.itemId === 'prop_monitor_triple',
     )
   ) {
     return 'typing';
