@@ -34,13 +34,11 @@ export function FeedbackModal({
   if (!isOpen) return null;
 
   const isDark = isDarkAtmosphere(timeOfDay);
-  const cardClass = isDark
-    ? 'bg-[#1D212B]/96 border border-white/12 text-[#F3EFE6] shadow-2xl'
-    : 'bg-[#FBF9F6]/97 border border-black/8 text-[#2C2A29] shadow-2xl';
+  const cardClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
   const inputClass = isDark
-    ? 'bg-white/6 border border-white/12 text-[#F3EFE6] placeholder:text-[#8E8B86] focus:border-accent-primary'
-    : 'bg-white border border-black/10 text-[#2C2A29] placeholder:text-[#8E8B86] focus:border-accent-primary';
-  const mutedText = isDark ? 'text-[#B8B4AE]' : 'text-text-muted';
+    ? 'bg-white/8 border border-white/14 text-[#F3EFE6] placeholder:text-white/40 focus:border-accent-primary'
+    : 'bg-white/75 border border-black/10 text-[#2C2A29] placeholder:text-[#6E6A66] focus:border-accent-primary';
+  const mutedText = isDark ? 'text-white/62' : 'text-[#6A655E]';
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -71,9 +69,9 @@ export function FeedbackModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/38 p-4 backdrop-blur-xs"
     >
-      <div className={`animate-loftin-in relative w-full max-w-sm rounded-3xl p-5 ${cardClass}`}>
+      <div className={`animate-loftin-in studio-scroll relative max-h-[88vh] w-full max-w-sm overflow-y-auto rounded-[26px] p-5 ${cardClass}`}>
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MessageSquareHeart className="h-4 w-4 text-accent-primary" aria-hidden="true" />
