@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Beta-Ready Release (Spotify Embed Mini Player, Cloud Review Sync, Room Expansion, Break Rituals, Polaroids, Telemetry, Playwright E2E, Tauri Mini Window)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (14/14 files, 67/67 tests passed), `npx playwright test` (6/6 E2E smoke passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.24 MB)
+- **Active Phase:** Beta-Ready Release (Share Cards, Daily Focus Goal, Custom Pomodoro, Quiet Co-Working, Launch Polish, Spotify Embed)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (16/16 files, 72/72 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.24 MB)
 
 ---
 
@@ -40,6 +40,12 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Viral Retention Loop (`feat/retention-share-card-goal-coworking`)**:
+  - Added persisted `dailyGoalMinutes` (`15..480`, default `60`) in `DATA_CONTRACT.md`, `src/types/loftin.ts`, `src/store/useUserStore.ts`, and `profiles.settings` JSONB cloud sync in `src/services/cloudSync.ts`, plus `computeTodayFocusMinutes` in `src/lib/studyAnalytics.ts` (`src/lib/studyAnalytics.test.ts`).
+  - Added 100% offline HTML5 Canvas share card generator (`src/lib/shareCard.ts`, `src/lib/shareCard.test.ts`) for Session Receipts, Chapter Polaroids, and Study Profile summaries; wired PNG export buttons into `ReflectionModal.tsx` and `StudyProfileModal.tsx`.
+  - Extended Pomodoro in `StudyMethodSelector.tsx` and `TimerWidget.tsx` with `Custom` mode (`15-90` min focus, `3-30` min break).
+  - Added anonymous zero-chat Supabase Realtime presence counter (`src/services/coworkingPresence.ts`, `src/services/coworkingPresence.test.ts`) displayed calmly inside `TimerWidget.tsx` when `focusingPeers > 1`.
+  - Added E2E test 7 in `e2e/smoke.spec.ts` covering Custom Pomodoro, Daily Focus Goal, and the `Privacy & Credits` modal.
 - *2026-12-27:* Completed **Launch Polish, PWA Icons, OG Banner & Legal/Credits (`feat/launch-polish-og-pwa-legal`)**:
   - Generated PNG brand assets from `public/favicon.svg`: `public/icon-192.png`, `public/icon-512.png`, and 1200x630 Studio Glass `public/og-image.png`.
   - Updated `public/manifest.webmanifest` with raster PNG icons and updated `index.html` SEO/OG/Twitter metadata for all 7 study methods and `og:image`.
