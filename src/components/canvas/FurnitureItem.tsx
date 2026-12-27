@@ -566,7 +566,7 @@ function ProceduralMesh({
     case 'prop_deskmat':
       return (
         <mesh position={[0, 0.003, 0]} receiveShadow>
-          <boxGeometry args={[0.72, 0.006, 0.46]} />
+          <boxGeometry args={[0.62, 0.006, 0.4]} />
           <meshStandardMaterial color="#5C616B" roughness={0.92} metalness={0.02} flatShading={false} />
         </mesh>
       );
