@@ -5,6 +5,7 @@ import {
   STARTER_WINDOW_ID,
   getCatalogItem,
   isChairItemId,
+  isComputerItemId,
 } from '../../data/catalog.ts';
 import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
@@ -664,11 +665,7 @@ export function Room({
     selectedItem,
   ]);
 
-  const isMonitorItem = (itemId: string) =>
-    itemId === 'prop_monitor_uw' ||
-    itemId === 'prop_laptop' ||
-    itemId === 'prop_monitor_studio' ||
-    itemId === 'prop_monitor_triple';
+  const isMonitorItem = isComputerItemId;
 
   return (
     <group name="room-diorama">

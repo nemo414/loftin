@@ -1,3 +1,4 @@
+import { isComputerItemId } from '../data/catalog.ts';
 import type { PlacedItem, RoomThemeId } from '../types/loftin.ts';
 import type { SurfaceGridConfig } from './gridUtils.ts';
 
@@ -117,16 +118,7 @@ function resolveDeskActivity(
   const onSurface = placedItems.filter(
     (item) => item.layer === 'surface' && (item.surfaceId ?? 'desk_main') === surfaceId,
   );
-  if (
-    onSurface.some(
-      (item) =>
-        item.itemId === 'prop_laptop' ||
-        item.itemId === 'prop_laptop_red' ||
-        item.itemId === 'prop_monitor_uw' ||
-        item.itemId === 'prop_monitor_studio' ||
-        item.itemId === 'prop_monitor_triple',
-    )
-  ) {
+  if (onSurface.some((item) => isComputerItemId(item.itemId))) {
     return 'typing';
   }
   if (

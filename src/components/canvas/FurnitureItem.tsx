@@ -12,6 +12,51 @@ const WINDOW_GLASS_TINT: Record<TimeOfDay, { color: string; opacity: number }> =
   night: { color: '#4B6391', opacity: 0.2 },
 };
 
+interface LiveScreenOverlay {
+  pos: readonly [number, number, number];
+  rot?: readonly [number, number, number];
+  size: readonly [number, number];
+  intensity?: number;
+}
+
+const LIVE_MONITOR_SCREEN_OVERLAYS: Record<string, readonly LiveScreenOverlay[]> = {
+  prop_monitor_studio: [
+    { pos: [-0.0071, 0.2369, -0.1185], size: [0.635, 0.242], intensity: 0.92 },
+  ],
+  prop_monitor_triple: [
+    { pos: [-0.0111, 0.1855, -0.121], size: [0.338, 0.186], intensity: 0.92 },
+  ],
+  prop_monitor_single: [
+    { pos: [0.0, 0.255, -0.0962], size: [0.3437, 0.1928], intensity: 0.92 },
+  ],
+  prop_monitor_dual: [
+    { pos: [-0.1547, 0.235, -0.0923], rot: [0.0, 0.1047, 0], size: [0.2621, 0.1548], intensity: 0.92 },
+    { pos: [0.1547, 0.235, -0.0923], rot: [0.0, -0.1047, 0], size: [0.2621, 0.1548], intensity: 0.76 },
+  ],
+  prop_monitor_dev: [
+    { pos: [-0.105, 0.245, -0.0962], size: [0.3293, 0.1833], intensity: 0.92 },
+  ],
+  prop_monitor_hex: [
+    { pos: [0.0, 0.195, -0.1132], size: [0.2275, 0.1302], intensity: 0.92 },
+    { pos: [0.0, 0.362, -0.1132], size: [0.2275, 0.1302], intensity: 0.76 },
+    { pos: [-0.2636, 0.195, -0.0611], rot: [0.0, 0.384, 0], size: [0.2275, 0.1302], intensity: 0.76 },
+    { pos: [-0.2636, 0.362, -0.0611], rot: [0.0, 0.384, 0], size: [0.2275, 0.1302], intensity: 0.76 },
+    { pos: [0.2636, 0.195, -0.0611], rot: [0.0, -0.384, 0], size: [0.2275, 0.1302], intensity: 0.76 },
+    { pos: [0.2636, 0.362, -0.0611], rot: [0.0, -0.384, 0], size: [0.2275, 0.1302], intensity: 0.76 },
+  ],
+  prop_monitor_stacked_laptop: [
+    { pos: [0.0, 0.1003, -0.0206], rot: [-0.2793, 0.0, 0], size: [0.2803, 0.1492], intensity: 0.76 },
+    { pos: [0.0, 0.355, -0.0862], size: [0.3437, 0.1833], intensity: 0.92 },
+  ],
+  prop_monitor_tie: [
+    { pos: [0.0, 0.235, -0.0962], size: [0.3245, 0.1786], intensity: 0.92 },
+  ],
+  prop_monitor_dual_arm: [
+    { pos: [0.0, 0.435, -0.0412], size: [0.3821, 0.2071], intensity: 0.92 },
+    { pos: [0.0, 0.1735, 0.0959], rot: [-0.6632, 0.0, 0], size: [0.3821, 0.2023], intensity: 0.76 },
+  ],
+};
+
 interface FurnitureItemProps {
   itemId: string;
   position: [number, number, number];
@@ -1563,6 +1608,134 @@ function ProceduralMesh({
         </group>
       );
 
+    case 'prop_monitor_single':
+      return (
+        <group name="mesh-prop-monitor-single">
+          <mesh position={[0, 0.007, -0.11]} castShadow receiveShadow>
+            <boxGeometry args={[0.145, 0.014, 0.115]} />
+            <meshStandardMaterial color="#23262C" roughness={0.48} />
+          </mesh>
+          <mesh position={[0, 0.13, -0.148]} castShadow>
+            <boxGeometry args={[0.038, 0.24, 0.026]} />
+            <meshStandardMaterial color="#23262C" roughness={0.48} />
+          </mesh>
+          <mesh position={[0, 0.255, -0.11]} castShadow receiveShadow>
+            <boxGeometry args={[0.38, 0.225, 0.022]} />
+            <meshStandardMaterial color="#2B2F38" roughness={0.52} />
+          </mesh>
+        </group>
+      );
+
+    case 'prop_monitor_dual':
+      return (
+        <group name="mesh-prop-monitor-dual">
+          {([-0.156, 0.156] as const).map((mx, i) => (
+            <group key={i} position={[mx, 0, -0.105]} rotation={[0, i === 0 ? 0.1 : -0.1, 0]}>
+              <mesh position={[0, 0.007, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.125, 0.014, 0.105]} />
+                <meshStandardMaterial color="#C8CBD2" roughness={0.42} />
+              </mesh>
+              <mesh position={[0, 0.235, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.295, 0.185, 0.02]} />
+                <meshStandardMaterial color="#E5E7EB" roughness={0.45} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      );
+
+    case 'prop_monitor_dev':
+      return (
+        <group name="mesh-prop-monitor-dev">
+          <mesh position={[-0.105, 0.245, -0.11]} castShadow receiveShadow>
+            <boxGeometry args={[0.365, 0.215, 0.022]} />
+            <meshStandardMaterial color="#2D323C" roughness={0.52} />
+          </mesh>
+          <mesh position={[0.195, 0.25, -0.095]} rotation={[0, -0.14, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.195, 0.355, 0.022]} />
+            <meshStandardMaterial color="#2D323C" roughness={0.52} />
+          </mesh>
+        </group>
+      );
+
+    case 'prop_monitor_hex':
+      return (
+        <group name="mesh-prop-monitor-hex">
+          {(
+            [
+              { x: 0, z: -0.125, rotY: 0, c: '#2B2F38' },
+              { x: -0.268, z: -0.072, rotY: 0.384, c: '#D8DBE2' },
+              { x: 0.268, z: -0.072, rotY: -0.384, c: '#2B2F38' },
+            ] as const
+          ).map((col, idx) => (
+            <group key={idx} position={[col.x, 0, col.z]} rotation={[0, col.rotY, 0]}>
+              <mesh position={[0, 0.195, 0]} castShadow>
+                <boxGeometry args={[0.255, 0.155, 0.018]} />
+                <meshStandardMaterial color={col.c} roughness={0.5} />
+              </mesh>
+              <mesh position={[0, 0.362, 0]} castShadow>
+                <boxGeometry args={[0.255, 0.155, 0.018]} />
+                <meshStandardMaterial color={idx === 2 ? '#2B2F38' : '#E5E7EB'} roughness={0.48} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      );
+
+    case 'prop_monitor_stacked_laptop':
+      return (
+        <group name="mesh-prop-monitor-stacked-laptop">
+          <mesh position={[0, 0.007, 0.09]} castShadow receiveShadow>
+            <boxGeometry args={[0.31, 0.014, 0.19]} />
+            <meshStandardMaterial color="#343944" roughness={0.46} />
+          </mesh>
+          <mesh position={[0, 0.098, -0.028]} rotation={[-0.2793, 0, 0]} castShadow>
+            <boxGeometry args={[0.31, 0.175, 0.01]} />
+            <meshStandardMaterial color="#343944" roughness={0.46} />
+          </mesh>
+          <mesh position={[0, 0.355, -0.1]} castShadow receiveShadow>
+            <boxGeometry args={[0.38, 0.215, 0.022]} />
+            <meshStandardMaterial color="#282C35" roughness={0.5} />
+          </mesh>
+        </group>
+      );
+
+    case 'prop_monitor_tie':
+      return (
+        <group name="mesh-prop-monitor-tie">
+          <mesh position={[0, 0.235, -0.11]} castShadow receiveShadow>
+            <boxGeometry args={[0.36, 0.21, 0.022]} />
+            <meshStandardMaterial color="#282C35" roughness={0.52} />
+          </mesh>
+          <mesh position={[-0.295, 0.255, -0.085]} rotation={[0, 0.175, 0]} castShadow>
+            <boxGeometry args={[0.185, 0.36, 0.022]} />
+            <meshStandardMaterial color="#282C35" roughness={0.52} />
+          </mesh>
+          <mesh position={[0.295, 0.255, -0.085]} rotation={[0, -0.175, 0]} castShadow>
+            <boxGeometry args={[0.185, 0.36, 0.022]} />
+            <meshStandardMaterial color="#282C35" roughness={0.52} />
+          </mesh>
+        </group>
+      );
+
+    case 'prop_monitor_dual_arm':
+      return (
+        <group name="mesh-prop-monitor-dual-arm">
+          <mesh position={[-0.11, 0.04, -0.18]} castShadow>
+            <boxGeometry args={[0.1, 0.08, 0.09]} />
+            <meshStandardMaterial color="#1F2228" roughness={0.48} metalness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.435, -0.055]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 0.24, 0.022]} />
+            <meshStandardMaterial color="#24272E" roughness={0.48} />
+          </mesh>
+          <mesh position={[0, 0.165, 0.085]} rotation={[-0.6632, 0, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 0.235, 0.022]} />
+            <meshStandardMaterial color="#24272E" roughness={0.48} />
+          </mesh>
+        </group>
+      );
+
     default:
       return (
         <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
@@ -1624,41 +1797,29 @@ export function FurnitureItem({
         </group>
       );
     }
-    if (itemId === 'prop_monitor_studio' && catalogItem?.modelUrl) {
+    const screenOverlays = LIVE_MONITOR_SCREEN_OVERLAYS[itemId];
+    if (screenOverlays && catalogItem?.modelUrl) {
       return (
         <group>
           <GlbModel url={catalogItem.modelUrl} fallback={procedural} />
-          <mesh position={[-0.0071, 0.2369, -0.1185]}>
-            <planeGeometry args={[0.635, 0.242]} />
-            <meshStandardMaterial
-              color={monitorTexture ? '#FFFFFF' : '#262C3D'}
-              map={monitorTexture ?? undefined}
-              emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
-              emissiveMap={monitorTexture ?? undefined}
-              emissiveIntensity={monitorTexture ? 0.92 : 0.35}
-              roughness={0.28}
-              metalness={0.02}
-            />
-          </mesh>
-        </group>
-      );
-    }
-    if (itemId === 'prop_monitor_triple' && catalogItem?.modelUrl) {
-      return (
-        <group>
-          <GlbModel url={catalogItem.modelUrl} fallback={procedural} />
-          <mesh position={[-0.0111, 0.1855, -0.121]}>
-            <planeGeometry args={[0.338, 0.186]} />
-            <meshStandardMaterial
-              color={monitorTexture ? '#FFFFFF' : '#262C3D'}
-              map={monitorTexture ?? undefined}
-              emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
-              emissiveMap={monitorTexture ?? undefined}
-              emissiveIntensity={monitorTexture ? 0.92 : 0.35}
-              roughness={0.28}
-              metalness={0.02}
-            />
-          </mesh>
+          {screenOverlays.map((ov, idx) => (
+            <mesh
+              key={idx}
+              position={[ov.pos[0], ov.pos[1], ov.pos[2]]}
+              rotation={ov.rot ? [ov.rot[0], ov.rot[1], ov.rot[2]] : undefined}
+            >
+              <planeGeometry args={[ov.size[0], ov.size[1]]} />
+              <meshStandardMaterial
+                color={monitorTexture ? '#FFFFFF' : '#262C3D'}
+                map={monitorTexture ?? undefined}
+                emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
+                emissiveMap={monitorTexture ?? undefined}
+                emissiveIntensity={monitorTexture ? (ov.intensity ?? 0.92) : 0.35}
+                roughness={0.28}
+                metalness={0.02}
+              />
+            </mesh>
+          ))}
         </group>
       );
     }

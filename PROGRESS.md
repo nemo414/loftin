@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Beta-Ready Release (36 Draco GLB Assets, Pinterest Cozy Studio Pack, Retention Loop, Launch Polish, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 85/85 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,261,816` B (65 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 86/86 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,476,204` B (72 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Monitor Setup Collection (`feat/monitor-setup-collection`)**:
+  - Exported 7 beveled Draco level-6 `.glb` monitor rigs via headless Blender 5.3 with bottom resting at `Z = 0.0m`: `loftin_monitor_single.glb` (`15,060` B), `loftin_monitor_dual.glb` (`23,704` B), `loftin_monitor_dev.glb` (`32,124` B), `loftin_monitor_hex.glb` (`41,992` B, 3x2 curved 6-monitor command wall), `loftin_monitor_stacked_laptop.glb` (`15,228` B), `loftin_monitor_tie.glb` (`49,072` B, vertical+horizontal+vertical rig), and `loftin_monitor_dual_arm.glb` (`37,208` B, articulated dual gas-spring arm with brushed silver pivot discs and angled lower touch display). Total payload is `4,476,204` B across `72` models (`<= 8 MB` CI budget).
+  - Centralized `COMPUTER_ITEM_IDS` and `isComputerItemId` in `src/data/catalog.ts`, replaced duplicated monitor lists in `src/lib/deskInteraction.ts` and `src/components/canvas/Room.tsx`, and added data-driven `LIVE_MONITOR_SCREEN_OVERLAYS` plus procedural fallbacks in `src/components/canvas/FurnitureItem.tsx`.
+  - Added 7 custom 64x64 SVG thumbnails in `src/components/hud/ItemThumbnail.tsx`, typing activity tests in `src/lib/deskInteraction.test.ts`, desk-width fit and overflow tests in `src/lib/gridUtils.test.ts`, and updated `public/models/README.md`.
 - *2026-12-27:* Completed **Architectural Desk Collection (`feat/architectural-desk-collection`)**:
   - Exported 6 beveled Draco level-6 `.glb` desks via headless Blender 5.3 with exact tabletop height `Z = 0.744m` and bottom `Z = 0.0m`: `loftin_desk_compact.glb` (`18,484` B), `loftin_desk_exec_curve.glb` (`22,956` B), `loftin_desk_l_left.glb` (`28,096` B), `loftin_desk_l_right.glb` (`28,080` B), `loftin_desk_corner.glb` (`23,924` B), and `loftin_desk_command.glb` (`68,168` B, curved U-shaped cockpit workstation with dual PC-tower pedestals, telescoping silver lift columns, and built-in cup holder ring). Total payload is `4,261,816` B across `65` models (`<= 8 MB` CI budget).
   - Added optional `occupiedOffsets` on `CatalogItem` in `src/types/loftin.ts` and updated `getOccupiedCells`, `canPlaceItem`, and `Room.tsx` previews so non-rectangular L-shaped, corner, and U-shaped desks keep their open inner seating bays free for chairs across all 4 rotations (`0`, `90`, `180`, `270`).

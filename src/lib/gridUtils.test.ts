@@ -639,4 +639,67 @@ describe('gridUtils', () => {
       canPlaceItem({ ...mugOnRightWing, surfaceX: 2 }, [cmdDesk], undefined, 'starter_room'),
     ).toBe(false);
   });
+
+  it('fits monitor setup rigs onto compatible desk surface widths and blocks overflow', () => {
+    const compactDesk: PlacedItem = {
+      instanceId: 'd-compact',
+      itemId: 'furn_desk_compact',
+      layer: 'main',
+      gridX: 0,
+      gridZ: 0,
+      rotation: 0,
+    };
+    const stdDesk: PlacedItem = {
+      instanceId: 'd-std',
+      itemId: 'furn_desk_wood',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+    const execDesk: PlacedItem = {
+      instanceId: 'd-exec',
+      itemId: 'furn_desk_exec_curve',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+    const cmdDesk: PlacedItem = {
+      instanceId: 'd-cmd',
+      itemId: 'furn_desk_command',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+
+    const mkMon = (itemId: string, surfaceX: number): PlacedItem => ({
+      instanceId: `mon-${itemId}-${surfaceX}`,
+      itemId,
+      layer: 'surface',
+      surfaceId: DEFAULT_SURFACE_ID,
+      surfaceX,
+      surfaceZ: 0,
+      rotation: 0,
+    });
+
+    // [2, 2] setups fit on 5x3 compact desk
+    expect(canPlaceItem(mkMon('prop_monitor_single', 1), [compactDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mkMon('prop_monitor_stacked_laptop', 2), [compactDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mkMon('prop_monitor_single', 4), [compactDesk], undefined, 'starter_room')).toBe(false);
+
+    // [3, 2] setups fit centered on 7x3 desks
+    expect(canPlaceItem(mkMon('prop_monitor_dual', 2), [stdDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mkMon('prop_monitor_dev', 2), [stdDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mkMon('prop_monitor_dual_arm', 2), [stdDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mkMon('prop_monitor_dual_arm', 5), [stdDesk], undefined, 'starter_room')).toBe(false);
+
+    // [4, 2] setups fit on 7x3 standard / Command Cockpit and 9x3 Executive Curved, reject overflow on 5x3 compact
+    expect(canPlaceItem(mkMon('prop_monitor_hex', 1), [stdDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mkMon('prop_monitor_tie', 2), [cmdDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mkMon('prop_monitor_hex', 4), [execDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mkMon('prop_monitor_hex', 2), [compactDesk], undefined, 'starter_room')).toBe(false);
+    expect(canPlaceItem(mkMon('prop_monitor_tie', 2), [compactDesk], undefined, 'starter_room')).toBe(false);
+  });
 });

@@ -1189,6 +1189,131 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
+    // Monitor Setup Collection (7 Draco GLBs)
+    case 'prop_monitor_single':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="18" ry="3" fill="#000" opacity="0.14" />
+          <rect x="29" y="34" width="6" height="9" fill="#23262C" />
+          <rect x="22" y="42" width="20" height="3" rx="1.2" fill="#2B2F38" />
+          <rect x="13" y="13" width="38" height="23" rx="2.5" fill="#2B2F38" />
+          <rect x="16" y="16" width="32" height="17" rx="1.2" fill="#3D4C6E" />
+          <rect x="18" y="48" width="22" height="5" rx="1.2" fill="#3A3F4B" />
+          <rect x="43" y="48" width="6" height="5" rx="2.5" fill="#3A3F4B" />
+        </g>
+      );
+
+    case 'prop_monitor_stacked_laptop':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="18" ry="3" fill="#000" opacity="0.14" />
+          <rect x="29" y="25" width="6" height="10" fill="#23262C" />
+          <rect x="14" y="9" width="36" height="18" rx="2.2" fill="#282C35" />
+          <rect x="16.5" y="11.5" width="31" height="13" rx="1" fill="#46587C" />
+          <rect x="17" y="32" width="30" height="15" rx="2" fill="#343944" />
+          <rect x="19.5" y="34.5" width="25" height="10" rx="1" fill="#3D4A68" />
+          <polygon points="12,51 17,47 47,47 52,51" fill="#23262C" />
+        </g>
+      );
+
+    case 'prop_monitor_dual':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="22" ry="3" fill="#000" opacity="0.14" />
+          <rect x="16" y="35" width="4" height="8" fill="#B5BAC4" />
+          <rect x="44" y="35" width="4" height="8" fill="#B5BAC4" />
+          <rect x="11" y="42" width="14" height="2.8" rx="1" fill="#CFD3DC" />
+          <rect x="39" y="42" width="14" height="2.8" rx="1" fill="#CFD3DC" />
+          <rect x="6" y="19" width="24" height="17" rx="2.2" fill="#E5E7EB" />
+          <rect x="8.5" y="21.5" width="19" height="12" rx="1" fill="#465370" />
+          <rect x="34" y="19" width="24" height="17" rx="2.2" fill="#E5E7EB" />
+          <rect x="36.5" y="21.5" width="19" height="12" rx="1" fill="#52627C" />
+          <rect x="17" y="48" width="24" height="5" rx="1.2" fill="#2C303A" />
+          <rect x="44" y="48" width="6" height="5" rx="2.5" fill="#2C303A" />
+        </g>
+      );
+
+    case 'prop_monitor_dev':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="22" ry="3" fill="#000" opacity="0.14" />
+          <rect x="20" y="35" width="5" height="8" fill="#23262C" />
+          <rect x="46" y="40" width="4" height="5" fill="#23262C" />
+          <rect x="7" y="18" width="31" height="19" rx="2" fill="#2D323C" />
+          <rect x="9.5" y="20.5" width="26" height="14" rx="1" fill="#3D4E70" />
+          <rect x="41" y="10" width="16" height="31" rx="2" fill="#2D323C" />
+          <rect x="43.5" y="12.5" width="11" height="26" rx="1" fill="#1D2330" />
+          <line x1="45.5" y1="17" x2="52" y2="17" stroke="#E0A166" strokeWidth="1.5" />
+          <line x1="45.5" y1="21" x2="51" y2="21" stroke="#7EB385" strokeWidth="1.5" />
+          <line x1="45.5" y1="25" x2="53" y2="25" stroke="#B7C0CE" strokeWidth="1.5" />
+          <line x1="45.5" y1="29" x2="50" y2="29" stroke="#E0A166" strokeWidth="1.5" />
+          <rect x="13" y="48" width="22" height="4.8" rx="1.2" fill="#2B2F38" />
+          <rect x="38" y="48" width="5.5" height="4.8" rx="2.2" fill="#2B2F38" />
+        </g>
+      );
+
+    case 'prop_monitor_dual_arm':
+      return (
+        <g>
+          <ellipse cx="32" cy="54" rx="20" ry="3" fill="#000" opacity="0.16" />
+          {/* Heavy clamp & articulated gas-spring arms */}
+          <rect x="8" y="46" width="11" height="7" rx="1.5" fill="#1E2026" />
+          <line x1="13" y1="46" x2="21" y2="26" stroke="#363B45" strokeWidth="4.2" strokeLinecap="round" />
+          <line x1="21" y1="26" x2="32" y2="18" stroke="#363B45" strokeWidth="3.8" strokeLinecap="round" />
+          <line x1="15" y1="45" x2="27" y2="39" stroke="#2D313A" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="21" cy="26" r="3" fill="#C4CAD4" stroke="#22252C" strokeWidth="1" />
+          <circle cx="27" cy="39" r="3" fill="#C4CAD4" stroke="#22252C" strokeWidth="1" />
+          {/* Upper upright monitor */}
+          <rect x="24" y="8" width="32" height="19" rx="2" fill="#24272E" />
+          <rect x="26.5" y="10.5" width="27" height="14" rx="1" fill="#3B507A" />
+          {/* Lower angled cockpit display */}
+          <polygon points="22,49 28,33 56,33 50,49" fill="#24272E" />
+          <polygon points="25.5,47 30,35.5 52.5,35.5 48,47" fill="#2D3E63" />
+        </g>
+      );
+
+    case 'prop_monitor_tie':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="24" ry="3" fill="#000" opacity="0.14" />
+          <rect x="6" y="13" width="12" height="27" rx="1.8" fill="#282C35" />
+          <rect x="8" y="15" width="8" height="23" rx="0.8" fill="#1E2433" />
+          <line x1="9.5" y1="20" x2="14.5" y2="20" stroke="#E0A166" strokeWidth="1.4" />
+          <line x1="9.5" y1="25" x2="14" y2="25" stroke="#7EB385" strokeWidth="1.4" />
+          <rect x="20" y="19" width="24" height="16" rx="1.8" fill="#282C35" />
+          <rect x="22" y="21" width="20" height="12" rx="0.8" fill="#46587C" />
+          <rect x="29.5" y="35" width="5" height="7" fill="#1E2128" />
+          <rect x="46" y="13" width="12" height="27" rx="1.8" fill="#282C35" />
+          <rect x="48" y="15" width="8" height="23" rx="0.8" fill="#1E2433" />
+          <line x1="49.5" y1="20" x2="54.5" y2="20" stroke="#7EB385" strokeWidth="1.4" />
+          <line x1="49.5" y1="25" x2="54" y2="25" stroke="#E0A166" strokeWidth="1.4" />
+          <rect x="18" y="48" width="22" height="4.8" rx="1.2" fill="#2B2F38" />
+          <rect x="43" y="48" width="5.5" height="4.8" rx="2.2" fill="#2B2F38" />
+        </g>
+      );
+
+    case 'prop_monitor_hex':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="24" ry="3" fill="#000" opacity="0.16" />
+          <rect x="6" y="14" width="16" height="11" rx="1.5" fill="#E5E7EB" />
+          <rect x="7.5" y="15.5" width="13" height="8" rx="0.6" fill="#465572" />
+          <rect x="6" y="27" width="16" height="11" rx="1.5" fill="#E5E7EB" />
+          <rect x="7.5" y="28.5" width="13" height="8" rx="0.6" fill="#3B4A66" />
+          <rect x="24" y="12" width="16" height="11" rx="1.5" fill="#E5E7EB" />
+          <rect x="25.5" y="13.5" width="13" height="8" rx="0.6" fill="#526486" />
+          <rect x="24" y="25" width="16" height="11" rx="1.5" fill="#2B2F38" />
+          <rect x="25.5" y="26.5" width="13" height="8" rx="0.6" fill="#44577A" />
+          <rect x="42" y="14" width="16" height="11" rx="1.5" fill="#2B2F38" />
+          <rect x="43.5" y="15.5" width="13" height="8" rx="0.6" fill="#3F4F6D" />
+          <rect x="42" y="27" width="16" height="11" rx="1.5" fill="#2B2F38" />
+          <rect x="43.5" y="28.5" width="13" height="8" rx="0.6" fill="#37455F" />
+          <rect x="29.5" y="36" width="5" height="6.5" fill="#1D2026" />
+          <rect x="18" y="48" width="22" height="4.8" rx="1.2" fill="#2B2F38" />
+          <rect x="43" y="48" width="5.5" height="4.8" rx="2.2" fill="#2B2F38" />
+        </g>
+      );
+
     default:
       return (
         <g>

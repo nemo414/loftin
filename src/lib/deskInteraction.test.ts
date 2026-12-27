@@ -139,8 +139,19 @@ describe('detectCharacterDeskContact', () => {
       }).activity,
     ).toBe('typing');
 
-    // Theme monitors trigger typing, and removing them from a non-starter room rests hands.
-    for (const monId of ['prop_monitor_studio', 'prop_monitor_triple', 'prop_laptop_red'] as const) {
+    // Theme monitors and new monitor setup collection all trigger typing.
+    for (const monId of [
+      'prop_monitor_studio',
+      'prop_monitor_triple',
+      'prop_laptop_red',
+      'prop_monitor_single',
+      'prop_monitor_dual',
+      'prop_monitor_dev',
+      'prop_monitor_hex',
+      'prop_monitor_stacked_laptop',
+      'prop_monitor_tie',
+      'prop_monitor_dual_arm',
+    ] as const) {
       const items: PlacedItem[] = [
         STARTER_BASE_DESK,
         STARTER_BASE_CHAIR,
@@ -162,6 +173,7 @@ describe('detectCharacterDeskContact', () => {
           roomId: 'walnut_studio',
           placedItems: items,
         }).activity,
+        monId,
       ).toBe('typing');
     }
 

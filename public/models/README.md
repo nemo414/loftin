@@ -18,9 +18,9 @@ Loftin supports lazy-loaded **Draco-compressed `.glb`** models with automatic fa
 Only `.glb` files for items currently placed in `placedItems` are fetched at runtime. If a file is missing, Loftin automatically renders the procedural placeholder without blocking.
 
 ## Current Draco `.glb` Models
-Total payload: `4,261,816` bytes (`65` models, `<= 8 MB` total CI budget, per-file caps enforced).
+Total payload: `4,476,204` bytes (`72` models, `<= 8 MB` total CI budget, per-file caps enforced).
 
-Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs, alongside 6 architectural desks (compact, curved executive, left/right L-shaped, rounded corner, and curved U-shaped command cockpit).
+Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs, alongside 6 architectural desks (compact, curved executive, left/right L-shaped, rounded corner, and curved U-shaped command cockpit) and 7 monitor setups (single, dual, dev horizontal+vertical, 6-monitor command wall, stacked laptop+external, TIE-fighter triple, and articulated dual gas-spring arm).
 
 | File | Bytes | Role |
 | :--- | ---: | :--- |
@@ -40,8 +40,12 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_char_nyc.glb` | 51,792 | Peter avatar |
 | `loftin_plant_nyc.glb` | 50,492 | NYC Potted Plant (extracted) |
 | `loftin_pet_shiba.glb` | 50,036 | Kuro the Shiba Inu (`Pet_Body`, `Pet_Head`, `Pet_Tail`) |
+| `loftin_monitor_tie.glb` | 49,072 | TIE-Fighter Triple Rig (live screen overlay) |
 | `loftin_plant_monstera.glb` | 48,548 | Monstera Plant |
+| `loftin_monitor_hex.glb` | 41,992 | 6-Monitor Command Wall (live screen overlays) |
+| `loftin_monitor_dual_arm.glb` | 37,208 | Articulated Dual Arm Rig (live screen overlays) |
 | `loftin_chair_walnut.glb` | 32,784 | Studio Mesh Chair (extracted) |
+| `loftin_monitor_dev.glb` | 32,124 | Dev Horizontal + Vertical Rig (live screen overlay) |
 | `loftin_chair_ergo.glb` | 31,796 | Ergonomic Study Chair |
 | `loftin_shelf.glb` | 29,056 | White Bookshelf |
 | `loftin_desk_l_left.glb` | 28,096 | L-Shaped Desk (Right Wing) |
@@ -51,6 +55,7 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_wall_guitar.glb` | 26,176 | Wall Electric Guitar |
 | `loftin_dresser_nyc.glb` | 24,536 | NYC 4-Drawer Dresser (extracted) |
 | `loftin_desk_corner.glb` | 23,924 | Corner Rounded Desk |
+| `loftin_monitor_dual.glb` | 23,704 | Dual Studio Monitors (live screen overlays) |
 | `loftin_desk_exec_curve.glb` | 22,956 | Executive Curved Desk |
 | `loftin_wall_bookshelf_nyc.glb` | 22,240 | NYC Wall Book Tower (extracted) |
 | `loftin_sofa_cozy.glb` | 22,204 | Warm Lounge Sofa |
@@ -66,6 +71,8 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_stool.glb` | 16,444 | Terracotta Stool |
 | `loftin_wall_slats.glb` | 15,564 | Acoustic Wood Slats |
 | `loftin_togo_chair.glb` | 15,484 | Togo Lounge Chair |
+| `loftin_monitor_stacked_laptop.glb` | 15,228 | Laptop + External Monitor (live screen overlays) |
+| `loftin_monitor_single.glb` | 15,060 | Single Studio Monitor (live screen overlay) |
 | `loftin_podcast_mic.glb` | 13,968 | Studio Condenser Mic |
 | `loftin_monitor_uw.glb` | 13,260 | Ultrawide Monitor frame + mechanical keyboard (live screen overlay) |
 | `loftin_desk_walnut.glb` | 13,020 | Walnut Studio Desk (extracted) |
