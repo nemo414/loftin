@@ -148,6 +148,20 @@ export function computeDailyStreak(
   return streak;
 }
 
+export function computeTodayFocusMinutes(
+  logs: readonly StudySessionLog[],
+  nowMs: number = Date.now(),
+): number {
+  const todayKey = localDayKey(nowMs);
+  let total = 0;
+  for (const log of logs) {
+    if (localDayKey(log.completedAt) === todayKey) {
+      total += Math.max(0, log.durationMinutes);
+    }
+  }
+  return total;
+}
+
 export function exportReflectionsMarkdown(logs: readonly StudySessionLog[]): string {
   const notes = logs
     .filter((l) => l.reflectionNote && l.reflectionNote.trim().length > 0)
