@@ -1,4 +1,10 @@
-import type { CharacterId, RoomGridBounds, RoomLevel, RoomThemeId } from '../types/loftin.ts';
+import type { CharacterId, PlacedItem, RoomGridBounds, RoomLevel, RoomThemeId } from '../types/loftin.ts';
+import {
+  STARTER_CHAIR_ID,
+  STARTER_DESK_ID,
+  STARTER_NOTEBOOK_ID,
+  STARTER_WINDOW_ID,
+} from './catalog.ts';
 
 export interface RoomCameraOverride {
   position: readonly [number, number, number];
@@ -179,3 +185,64 @@ export const CHARACTER_LIST: readonly CharacterConfig[] = [
   CHARACTER_MODELS.anime_girl,
   CHARACTER_MODELS.nyc_guy,
 ];
+
+const DEFAULT_SURFACE_KEY = 'main_desk';
+
+export const DEFAULT_STARTER_ITEMS: readonly PlacedItem[] = [
+  { instanceId: 'starter_desk_1', itemId: STARTER_DESK_ID, layer: 'main', gridX: 2, gridZ: 0, rotation: 0 },
+  { instanceId: 'starter_chair_1', itemId: STARTER_CHAIR_ID, layer: 'main', gridX: 3, gridZ: 2, rotation: 0 },
+  { instanceId: 'starter_notebook_1', itemId: STARTER_NOTEBOOK_ID, layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 5, surfaceZ: 2, rotation: 0 },
+  { instanceId: 'starter_window_1', itemId: STARTER_WINDOW_ID, layer: 'wall', wallId: 'wall_back', wallX: 2, wallY: 1, rotation: 0 },
+];
+
+export const DEFAULT_ROOM_ITEMS: Record<RoomThemeId, readonly PlacedItem[]> = {
+  starter_room: DEFAULT_STARTER_ITEMS,
+  walnut_studio: [
+    { instanceId: 'walnut_desk_1', itemId: 'furn_desk_walnut', layer: 'main', gridX: 0, gridZ: 2, rotation: 90 },
+    { instanceId: 'walnut_chair_1', itemId: 'furn_chair_walnut', layer: 'main', gridX: 2, gridZ: 3, rotation: 90 },
+    { instanceId: 'walnut_credenza_1', itemId: 'furn_credenza_walnut', layer: 'main', gridX: 2, gridZ: 0, rotation: 0 },
+    { instanceId: 'walnut_alcove_1', itemId: 'furn_alcove_shelf', layer: 'main', gridX: 0, gridZ: 6, rotation: 90 },
+    { instanceId: 'walnut_plant_floor_1', itemId: 'furn_plant_terracotta', layer: 'main', gridX: 1, gridZ: 7, rotation: 0 },
+    { instanceId: 'walnut_rug_1', itemId: 'floor_rug_cream', layer: 'flooring', gridX: 2, gridZ: 3, rotation: 0 },
+    { instanceId: 'walnut_lamp_1', itemId: 'prop_lamp_walnut', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 0, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'walnut_clock_1', itemId: 'prop_clock_led', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 1, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'walnut_monitor_1', itemId: 'prop_monitor_studio', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 2, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'walnut_snake_plant_1', itemId: 'prop_plant_snake', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 5, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'walnut_mushroom_lamp_1', itemId: 'prop_lamp_mushroom', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 6, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'walnut_mug_1', itemId: 'prop_mug', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 6, surfaceZ: 2, rotation: 0 },
+    { instanceId: 'walnut_wall_shelf_1', itemId: 'wall_shelf_walnut', layer: 'wall', wallId: 'wall_left', wallX: 2, wallY: 2, rotation: 0 },
+  ],
+  nyc_apartment: [
+    { instanceId: 'nyc_desk_1', itemId: 'furn_desk_nyc', layer: 'main', gridX: 2, gridZ: 0, rotation: 0 },
+    { instanceId: 'nyc_chair_1', itemId: 'furn_chair_nyc', layer: 'main', gridX: 3, gridZ: 2, rotation: 0 },
+    { instanceId: 'nyc_dresser_1', itemId: 'furn_dresser_nyc', layer: 'main', gridX: 6, gridZ: 0, rotation: 0 },
+    { instanceId: 'nyc_bed_1', itemId: 'furn_bed_nyc', layer: 'main', gridX: 6, gridZ: 3, rotation: 0 },
+    { instanceId: 'nyc_bench_1', itemId: 'furn_bench_nyc', layer: 'main', gridX: 0, gridZ: 1, rotation: 90 },
+    { instanceId: 'nyc_armchair_1', itemId: 'furn_armchair_nyc', layer: 'main', gridX: 0, gridZ: 5, rotation: 90 },
+    { instanceId: 'nyc_laptop_red_1', itemId: 'prop_laptop_red', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 0, surfaceZ: 1, rotation: 0 },
+    { instanceId: 'nyc_monitor_triple_1', itemId: 'prop_monitor_triple', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 2, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'nyc_plant_1', itemId: 'prop_plant_nyc', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 5, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'nyc_bookshelf_wall_1', itemId: 'wall_bookshelf_nyc', layer: 'wall', wallId: 'wall_left', wallX: 0, wallY: 1, rotation: 0 },
+    { instanceId: 'nyc_sconce_1', itemId: 'wall_sconce_nyc', layer: 'wall', wallId: 'wall_left', wallX: 2, wallY: 2, rotation: 0 },
+    { instanceId: 'nyc_collage_1', itemId: 'wall_collage_nyc', layer: 'wall', wallId: 'wall_left', wallX: 5, wallY: 1, rotation: 0 },
+  ],
+  indo_kos_rain: [
+    { instanceId: 'kos_galon_1', itemId: 'furn_dispenser_galon', layer: 'main', gridX: 0, gridZ: 0, rotation: 0 },
+    { instanceId: 'kos_desk_1', itemId: 'furn_desk_kos', layer: 'main', gridX: 2, gridZ: 0, rotation: 0 },
+    { instanceId: 'kos_chair_1', itemId: 'furn_chair_kos', layer: 'main', gridX: 3, gridZ: 2, rotation: 0 },
+    { instanceId: 'kos_shelf_1', itemId: 'furn_shelf_kos', layer: 'main', gridX: 0, gridZ: 4, rotation: 90 },
+    { instanceId: 'kos_bed_1', itemId: 'furn_bed_kos', layer: 'main', gridX: 6, gridZ: 3, rotation: 0 },
+    { instanceId: 'kos_rug_1', itemId: 'floor_rug_pandan', layer: 'flooring', gridX: 2, gridZ: 2, rotation: 0 },
+    { instanceId: 'kos_deskmat_1', itemId: 'prop_deskmat', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 2, surfaceZ: 1, rotation: 0 },
+    { instanceId: 'kos_lamp_1', itemId: 'prop_lamp_kos', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 0, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'kos_clock_1', itemId: 'prop_clock_led', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 1, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'kos_laptop_1', itemId: 'prop_laptop', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 2, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'kos_fan_1', itemId: 'prop_fan_kos', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 6, surfaceZ: 0, rotation: 0 },
+    { instanceId: 'kos_mug_1', itemId: 'prop_mug', layer: 'surface', surfaceId: DEFAULT_SURFACE_KEY, surfaceX: 0, surfaceZ: 2, rotation: 0 },
+    { instanceId: 'kos_calendar_1', itemId: 'wall_calendar_kos', layer: 'wall', wallId: 'wall_left', wallX: 3, wallY: 2, rotation: 0 },
+  ],
+};
+
+export function getDefaultRoomItemIds(roomId: RoomThemeId): string[] {
+  return Array.from(new Set((DEFAULT_ROOM_ITEMS[roomId] ?? []).map((i) => i.itemId)));
+}
