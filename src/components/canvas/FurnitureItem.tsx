@@ -881,6 +881,138 @@ function ProceduralMesh({
         </group>
       );
 
+    case 'floor_rug_round':
+      return (
+        <mesh position={[0, 0.006, 0]} receiveShadow>
+          <cylinderGeometry args={[0.45, 0.45, 0.012, 24]} />
+          <meshStandardMaterial color="#D9CEBE" roughness={0.95} />
+        </mesh>
+      );
+
+    case 'furn_sofa_cozy':
+      return (
+        <group>
+          <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.38, 0.34, 0.82]} />
+            <meshStandardMaterial color="#7C5A46" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, 0.52, -0.28]} castShadow receiveShadow>
+            <boxGeometry args={[1.32, 0.36, 0.22]} />
+            <meshStandardMaterial color="#6D4E3D" roughness={0.76} />
+          </mesh>
+        </group>
+      );
+
+    case 'furn_togo_chair':
+      return (
+        <group>
+          <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.78, 0.28, 0.82]} />
+            <meshStandardMaterial color="#9A928C" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.42, -0.26]} rotation={[0.35, 0, 0]} castShadow>
+            <boxGeometry args={[0.74, 0.44, 0.22]} />
+            <meshStandardMaterial color="#8A827C" roughness={0.9} />
+          </mesh>
+        </group>
+      );
+
+    case 'furn_drawer_nightstand':
+      return (
+        <mesh position={[0, 0.26, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.42, 0.52, 0.4]} />
+          <meshStandardMaterial color="#ECE6DC" roughness={0.75} />
+        </mesh>
+      );
+
+    case 'furn_coffee_table':
+      return (
+        <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.9, 0.32, 0.44]} />
+          <meshStandardMaterial color="#3A3836" roughness={0.68} />
+        </mesh>
+      );
+
+    case 'furn_vinyl_stand':
+      return (
+        <mesh position={[0, 0.32, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.44, 0.64, 0.36]} />
+          <meshStandardMaterial color="#B58456" roughness={0.72} />
+        </mesh>
+      );
+
+    case 'prop_studio_speaker':
+      return (
+        <mesh position={[0, 0.105, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.145, 0.21, 0.17]} />
+          <meshStandardMaterial color="#313540" roughness={0.6} />
+        </mesh>
+      );
+
+    case 'prop_podcast_mic':
+      return (
+        <mesh position={[0, 0.12, 0]} castShadow>
+          <cylinderGeometry args={[0.032, 0.045, 0.24, 12]} />
+          <meshStandardMaterial color="#2B2E36" roughness={0.5} />
+        </mesh>
+      );
+
+    case 'prop_pc_tower':
+      return (
+        <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.21, 0.4, 0.42]} />
+          <meshStandardMaterial color="#252830" roughness={0.5} />
+        </mesh>
+      );
+
+    case 'prop_headphone_stand':
+      return (
+        <mesh position={[0, 0.11, 0]} castShadow>
+          <boxGeometry args={[0.18, 0.22, 0.12]} />
+          <meshStandardMaterial color="#C69D72" roughness={0.7} />
+        </mesh>
+      );
+
+    case 'wall_pegboard':
+      return (
+        <mesh position={[0, 0, 0.015]} castShadow>
+          <boxGeometry args={[0.78, 0.68, 0.03]} />
+          <meshStandardMaterial color="#C89A6C" roughness={0.76} />
+        </mesh>
+      );
+
+    case 'wall_slat_panel':
+      return (
+        <mesh position={[0, 0, 0.015]} castShadow>
+          <boxGeometry args={[0.86, 0.86, 0.03]} />
+          <meshStandardMaterial color="#A9784E" roughness={0.74} />
+        </mesh>
+      );
+
+    case 'wall_ac_unit':
+      return (
+        <mesh position={[0, 0, 0.095]} castShadow>
+          <boxGeometry args={[0.78, 0.24, 0.19]} />
+          <meshStandardMaterial color="#F2EFEA" roughness={0.48} />
+        </mesh>
+      );
+
+    case 'wall_floating_shelf':
+      return (
+        <mesh position={[0, -0.06, 0.095]} castShadow>
+          <boxGeometry args={[0.82, 0.04, 0.19]} />
+          <meshStandardMaterial color="#C69D72" roughness={0.7} />
+        </mesh>
+      );
+
+    case 'wall_gallery_art':
+      return (
+        <mesh position={[0, 0, 0.015]} castShadow>
+          <boxGeometry args={[0.76, 0.72, 0.025]} />
+          <meshStandardMaterial color="#E2B993" roughness={0.82} />
+        </mesh>
+      );
+
     default:
       return (
         <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
