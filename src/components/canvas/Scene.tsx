@@ -772,6 +772,7 @@ export function Scene({
           position={effectiveCharacterTransform.position}
           rotationY={effectiveCharacterTransform.rotationY}
           poseMode={effectiveCharacterTransform.poseMode}
+          wanderWhenStanding={effectiveCharacterTransform.poseMode === 'standing'}
           seatStyle={effectiveCharacterTransform.seatStyle}
           studyMethod={activeSession?.method ?? null}
           deskContact={deskContact}

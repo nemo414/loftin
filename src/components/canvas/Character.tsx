@@ -38,6 +38,12 @@ const _ikTargetL = new THREE.Vector3();
 const _ikTargetR = new THREE.Vector3();
 const _ikPoleL = new THREE.Vector3();
 const _ikPoleR = new THREE.Vector3();
+const _footTargetL = new THREE.Vector3();
+const _footTargetR = new THREE.Vector3();
+const _kneePoleL = new THREE.Vector3();
+const _kneePoleR = new THREE.Vector3();
+const _headLookEuler = new THREE.Euler();
+const _headLookQuat = new THREE.Quaternion();
 
 interface CharErrorBoundaryProps {
   fallback: ReactNode;
@@ -95,6 +101,7 @@ interface AnimatedGlbCharacterProps {
   deskContact: DeskContactInfo;
   styleOverride?: CharacterStyle;
   poseMode: 'seated' | 'standing';
+  wanderWhenStanding?: boolean;
   seatStyle: ChairSeatStyle;
   studyMethod?: StudyMethod | null;
   reactionClip?: AvatarReactionClip | null;
@@ -141,6 +148,7 @@ function AnimatedGlbCharacter({
   deskContact,
   styleOverride,
   poseMode,
+  wanderWhenStanding = false,
   seatStyle,
   studyMethod = null,
   reactionClip = null,
@@ -149,6 +157,18 @@ function AnimatedGlbCharacter({
   const gltf = useGLTF(modelUrl, '/draco/');
   const rootRef = useRef<THREE.Group>(null);
   const hasInitPoseRef = useRef(false);
+  const wanderRef = useRef({
+    phase: 'look' as 'walk' | 'look',
+    x: position[0],
+    z: position[2],
+    rotY: rotationY,
+    targetX: position[0],
+    targetZ: position[2],
+    timer: 1.6,
+    walkCycle: 0,
+    lookTime: 0,
+    waypointIdx: 0,
+  });
   const storeStyle = useUserStore((s) => s.characterStyle) ?? DEFAULT_CHARACTER_STYLE;
   const characterStyle = useMemo(
     () => normalizeCharacterStyle(styleOverride ?? storeStyle),
@@ -272,6 +292,12 @@ function AnimatedGlbCharacter({
     const upperArmR = clone.getObjectByName('J_Bip_R_UpperArm') ?? null;
     const lowerArmR = clone.getObjectByName('J_Bip_R_LowerArm') ?? null;
     const handR = clone.getObjectByName('J_Bip_R_Hand') ?? null;
+    const upperLegL = clone.getObjectByName('J_Bip_L_UpperLeg') ?? null;
+    const lowerLegL = clone.getObjectByName('J_Bip_L_LowerLeg') ?? null;
+    const footL = clone.getObjectByName('J_Bip_L_Foot') ?? null;
+    const upperLegR = clone.getObjectByName('J_Bip_R_UpperLeg') ?? null;
+    const lowerLegR = clone.getObjectByName('J_Bip_R_LowerLeg') ?? null;
+    const footR = clone.getObjectByName('J_Bip_R_Foot') ?? null;
 
     const isVroid = Boolean(headBone || clone.getObjectByName('Char_Face') || clone.getObjectByName('Face'));
     let blushMat: THREE.MeshStandardMaterial | null = null;
@@ -388,6 +414,12 @@ function AnimatedGlbCharacter({
       upperArmR,
       lowerArmR,
       handR,
+      upperLegL,
+      lowerLegL,
+      footL,
+      upperLegR,
+      lowerLegR,
+      footR,
       torsoBaseX,
       torsoBaseY,
       armLocalX,
@@ -557,21 +589,158 @@ function AnimatedGlbCharacter({
     if (rig.hasSkeletalClips && rig.mixer) {
       rig.mixer.update(dt);
       if (rootRef.current) {
-        rootRef.current.position.y =
-          state === 'Celebrate'
-            ? position[1] + Math.abs(Math.sin(t * 5.5)) * 0.04
-            : position[1];
+        if (poseMode === 'standing' && wanderWhenStanding) {
+          const w = wanderRef.current;
+          const waypoints: readonly [number, number][] = [
+            [position[0] - 0.85, position[2] + 0.55],
+            [position[0] + 0.75, position[2] + 0.65],
+            [position[0] + 0.65, position[2] - 0.55],
+            [position[0] - 0.75, position[2] - 0.45],
+            [position[0], position[2] + 0.15],
+          ];
 
-        if (
-          poseMode === 'seated' &&
-          state !== 'Celebrate' &&
+          if (w.phase === 'look') {
+            w.timer -= dt;
+            w.lookTime += dt;
+            if (w.timer <= 0) {
+              w.waypointIdx = (w.waypointIdx + 1) % waypoints.length;
+              const [nx, nz] = waypoints[w.waypointIdx]!;
+              w.targetX = nx;
+              w.targetZ = nz;
+              w.phase = 'walk';
+            }
+          } else {
+            const dx = w.targetX - w.x;
+            const dz = w.targetZ - w.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.08) {
+              w.phase = 'look';
+              w.timer = 2.6 + (w.waypointIdx % 3) * 0.45;
+              w.lookTime = 0;
+            } else {
+              const targetRotY = Math.atan2(dz, -dx);
+              let diff = targetRotY - w.rotY;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              w.rotY += diff * Math.min(1, dt * 5.2);
+              const speed = 0.58;
+              const step = Math.min(dist, speed * dt);
+              w.x += (dx / dist) * step;
+              w.z += (dz / dist) * step;
+              w.walkCycle += dt * 6.4;
+            }
+          }
+
+          const walkBounce =
+            w.phase === 'walk' ? Math.abs(Math.sin(w.walkCycle)) * 0.024 : 0;
+          rootRef.current.position.set(w.x, position[1] + walkBounce, w.z);
+          rootRef.current.rotation.y = w.rotY;
+          rootRef.current.updateMatrixWorld(true);
+
+          // Curious look-around (celengak-celenguk) searching for a chair
+          if (rig.headBone) {
+            const yaw =
+              w.phase === 'look'
+                ? Math.sin(w.lookTime * 2.1) * 0.55
+                : Math.sin(w.walkCycle * 0.35) * 0.16;
+            const tilt =
+              w.phase === 'look' ? Math.sin(w.lookTime * 1.05) * 0.07 : 0;
+            _headLookEuler.set(0, yaw, tilt, 'YXZ');
+            _headLookQuat.setFromEuler(_headLookEuler);
+            rig.headBone.quaternion.multiply(_headLookQuat);
+            rig.headBone.updateMatrixWorld(true);
+          }
+
+          // 2-bone leg walk cycle while wandering
+          if (
+            w.phase === 'walk' &&
+            rig.upperLegL &&
+            rig.lowerLegL &&
+            rig.footL &&
+            rig.upperLegR &&
+            rig.lowerLegR &&
+            rig.footR
+          ) {
+            const stride = Math.sin(w.walkCycle) * 0.19;
+            const liftL = Math.max(0, Math.cos(w.walkCycle)) * 0.075;
+            const liftR = Math.max(0, -Math.cos(w.walkCycle)) * 0.075;
+            _footTargetL.set(-stride, 0.06 + liftL, 0.095);
+            _footTargetR.set(stride, 0.06 + liftR, -0.095);
+            _kneePoleL.set(-0.45, 0.45, 0.095);
+            _kneePoleR.set(-0.45, 0.45, -0.095);
+            rootRef.current.localToWorld(_footTargetL);
+            rootRef.current.localToWorld(_footTargetR);
+            rootRef.current.localToWorld(_kneePoleL);
+            rootRef.current.localToWorld(_kneePoleR);
+            solveTwoBoneArmIK(
+              rig.upperLegL,
+              rig.lowerLegL,
+              rig.footL,
+              _footTargetL,
+              _kneePoleL,
+            );
+            solveTwoBoneArmIK(
+              rig.upperLegR,
+              rig.lowerLegR,
+              rig.footR,
+              _footTargetR,
+              _kneePoleR,
+            );
+          }
+        } else {
+          // Sync seated/studio transform and reset wander origin for next time
+          wanderRef.current.x = position[0];
+          wanderRef.current.z = position[2];
+          wanderRef.current.rotY = rotationY;
+          rootRef.current.position.set(
+            position[0],
+            state === 'Celebrate'
+              ? position[1] + Math.abs(Math.sin(t * 5.5)) * 0.04
+              : position[1],
+            position[2],
+          );
+          rootRef.current.rotation.y = rotationY;
+        }
+
+        const hasArmBones = Boolean(
           rig.upperArmL &&
-          rig.lowerArmL &&
-          rig.handL &&
-          rig.upperArmR &&
-          rig.lowerArmR &&
-          rig.handR
-        ) {
+            rig.lowerArmL &&
+            rig.handL &&
+            rig.upperArmR &&
+            rig.lowerArmR &&
+            rig.handR,
+        );
+
+        if (poseMode === 'standing' && state !== 'Celebrate' && hasArmBones) {
+          // Relaxed hands tucked casually into pockets / at hips (never zombie T-pose)
+          rootRef.current.updateMatrixWorld(true);
+          const sway =
+            wanderWhenStanding && wanderRef.current.phase === 'walk'
+              ? Math.sin(wanderRef.current.walkCycle) * 0.022
+              : Math.sin(t * 1.4) * 0.006;
+          _ikTargetL.set(-0.04 + sway, 0.87, 0.165);
+          _ikTargetR.set(-0.04 - sway, 0.87, -0.165);
+          _ikPoleL.set(0.12, 1.04, 0.34);
+          _ikPoleR.set(0.12, 1.04, -0.34);
+          rootRef.current.localToWorld(_ikTargetL);
+          rootRef.current.localToWorld(_ikTargetR);
+          rootRef.current.localToWorld(_ikPoleL);
+          rootRef.current.localToWorld(_ikPoleR);
+          solveTwoBoneArmIK(
+            rig.upperArmL!,
+            rig.lowerArmL!,
+            rig.handL!,
+            _ikTargetL,
+            _ikPoleL,
+          );
+          solveTwoBoneArmIK(
+            rig.upperArmR!,
+            rig.lowerArmR!,
+            rig.handR!,
+            _ikTargetR,
+            _ikPoleR,
+          );
+        } else if (poseMode === 'seated' && state !== 'Celebrate' && hasArmBones) {
           rootRef.current.updateMatrixWorld(true);
           if (deskContact.isAtDesk && deskContact.deskSurfaceY !== null) {
             const handY = deskContact.deskSurfaceY - position[1] + 0.032;
@@ -602,16 +771,16 @@ function AnimatedGlbCharacter({
           rootRef.current.localToWorld(_ikPoleR);
 
           solveTwoBoneArmIK(
-            rig.upperArmL,
-            rig.lowerArmL,
-            rig.handL,
+            rig.upperArmL!,
+            rig.lowerArmL!,
+            rig.handL!,
             _ikTargetL,
             _ikPoleL,
           );
           solveTwoBoneArmIK(
-            rig.upperArmR,
-            rig.lowerArmR,
-            rig.handR,
+            rig.upperArmR!,
+            rig.lowerArmR!,
+            rig.handR!,
             _ikTargetR,
             _ikPoleR,
           );
@@ -701,6 +870,7 @@ interface CharacterProps {
   deskContact?: DeskContactInfo;
   styleOverride?: CharacterStyle;
   poseMode?: 'seated' | 'standing';
+  wanderWhenStanding?: boolean;
   seatStyle?: ChairSeatStyle;
   studyMethod?: StudyMethod | null;
   reactionClip?: AvatarReactionClip | null;
@@ -715,6 +885,7 @@ export function Character({
   deskContact = DEFAULT_DESK_CONTACT,
   styleOverride,
   poseMode = 'seated',
+  wanderWhenStanding = false,
   seatStyle = 'task',
   studyMethod = null,
   reactionClip = null,
@@ -733,6 +904,7 @@ export function Character({
           deskContact={deskContact}
           styleOverride={styleOverride}
           poseMode={poseMode}
+          wanderWhenStanding={wanderWhenStanding}
           seatStyle={seatStyle}
           studyMethod={studyMethod}
           reactionClip={reactionClip}
