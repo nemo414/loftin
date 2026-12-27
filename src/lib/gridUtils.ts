@@ -912,6 +912,88 @@ export const ROOM_SURFACE_GRIDS: Record<RoomThemeId, readonly SurfaceGridConfig[
   ],
 };
 
+interface DeskSurfaceWingSpec {
+  suffix: string;
+  labelSuffix?: string;
+  cols: number;
+  rows: number;
+  cellSize: number;
+  localOffset: readonly [number, number, number];
+}
+
+const DESK_SURFACE_LAYOUTS: Record<string, readonly DeskSurfaceWingSpec[]> = {
+  furn_desk_wood: [
+    { suffix: '', cols: 7, rows: 3, cellSize: 0.21, localOffset: [0, 0.744, -0.05] },
+  ],
+  furn_desk_nyc: [
+    { suffix: '', cols: 7, rows: 3, cellSize: 0.21, localOffset: [0, 0.744, -0.05] },
+  ],
+  furn_desk_kos: [
+    { suffix: '', cols: 7, rows: 3, cellSize: 0.21, localOffset: [0, 0.744, -0.05] },
+  ],
+  furn_desk_walnut: [
+    { suffix: '', cols: 7, rows: 3, cellSize: 0.24, localOffset: [0, 0.744, -0.05] },
+  ],
+  furn_desk_compact: [
+    { suffix: '', cols: 5, rows: 3, cellSize: 0.19, localOffset: [0, 0.744, -0.08] },
+  ],
+  furn_desk_exec_curve: [
+    { suffix: '', cols: 9, rows: 3, cellSize: 0.21, localOffset: [0, 0.744, -0.05] },
+  ],
+  furn_desk_l_left: [
+    { suffix: '', cols: 7, rows: 3, cellSize: 0.21, localOffset: [-0.22, 0.744, -0.32] },
+    {
+      suffix: 'wing_r',
+      labelSuffix: 'Right Wing',
+      cols: 2,
+      rows: 3,
+      cellSize: 0.21,
+      localOffset: [0.74, 0.744, 0.32],
+    },
+  ],
+  furn_desk_l_right: [
+    { suffix: '', cols: 7, rows: 3, cellSize: 0.21, localOffset: [0.22, 0.744, -0.32] },
+    {
+      suffix: 'wing_l',
+      labelSuffix: 'Left Wing',
+      cols: 2,
+      rows: 3,
+      cellSize: 0.21,
+      localOffset: [-0.74, 0.744, 0.32],
+    },
+  ],
+  furn_desk_corner: [
+    { suffix: '', cols: 7, rows: 3, cellSize: 0.2, localOffset: [0, 0.744, -0.36] },
+    {
+      suffix: 'wing_l',
+      labelSuffix: 'Left Wing',
+      cols: 2,
+      rows: 3,
+      cellSize: 0.2,
+      localOffset: [-0.48, 0.744, 0.36],
+    },
+  ],
+  furn_desk_command: [
+    { suffix: '', cols: 7, rows: 3, cellSize: 0.2, localOffset: [0, 0.744, -0.3] },
+    {
+      suffix: 'wing_l',
+      labelSuffix: 'Left Wing',
+      cols: 2,
+      rows: 2,
+      cellSize: 0.21,
+      localOffset: [-0.74, 0.744, 0.34],
+    },
+    {
+      suffix: 'wing_r',
+      labelSuffix: 'Right Wing',
+      cols: 2,
+      rows: 2,
+      cellSize: 0.21,
+      localOffset: [0.74, 0.744, 0.34],
+    },
+  ],
+};
+
 export function getSurfaceGridsForRoom(
   roomId: RoomThemeId,
   placedItems?: readonly PlacedItem[],
@@ -926,7 +1008,8 @@ export function getSurfaceGridsForRoom(
     if (desks.length === 0) {
       return [];
     }
-    return desks.map((desk, idx) => {
+    const surfaces: SurfaceGridConfig[] = [];
+    desks.forEach((desk, deskIdx) => {
       const cat = getCatalogItem(desk.itemId);
       const footprint = cat?.footprint ?? [3, 2];
       const [dx, dz] = getFootprintWorldCenter(
@@ -936,19 +1019,33 @@ export function getSurfaceGridsForRoom(
         desk.rotation,
       );
       const rotRad = (desk.rotation * Math.PI) / 180;
-      // Desk tabletop sits at local (0, 0.744, -0.05) inside its floor footprint.
-      const originX = dx + -0.05 * Math.sin(rotRad);
-      const originZ = dz + -0.05 * Math.cos(rotRad);
-      return {
-        id: idx === 0 ? DEFAULT_SURFACE_ID : `desk_${desk.instanceId}`,
-        label: cat?.name ?? 'Study Desk',
-        cols: 7,
-        rows: 3,
-        cellSize: footprint[0] >= 4 ? 0.24 : 0.21,
-        origin: [originX, 0.744, originZ],
-        rotationY: rotRad,
-      };
+      const cos = Math.cos(rotRad);
+      const sin = Math.sin(rotRad);
+      const baseId = deskIdx === 0 ? DEFAULT_SURFACE_ID : `desk_${desk.instanceId}`;
+      const baseLabel = cat?.name ?? 'Study Desk';
+      const wings = DESK_SURFACE_LAYOUTS[desk.itemId] ?? [
+        {
+          suffix: '',
+          cols: 7,
+          rows: 3,
+          cellSize: footprint[0] >= 4 ? 0.24 : 0.21,
+          localOffset: [0, 0.744, -0.05] as const,
+        },
+      ];
+      for (const wing of wings) {
+        const [lx, ly, lz] = wing.localOffset;
+        surfaces.push({
+          id: wing.suffix ? `${baseId}_${wing.suffix}` : baseId,
+          label: wing.labelSuffix ? `${baseLabel} (${wing.labelSuffix})` : baseLabel,
+          cols: wing.cols,
+          rows: wing.rows,
+          cellSize: wing.cellSize,
+          origin: [dx + lx * cos + lz * sin, ly, dz - lx * sin + lz * cos],
+          rotationY: rotRad,
+        });
+      }
     });
+    return surfaces;
   }
   return ROOM_SURFACE_GRIDS[roomId] ?? ROOM_SURFACE_GRIDS.starter_room;
 }
@@ -1064,7 +1161,23 @@ export function getOccupiedCells(
   gridZ: number,
   footprint: readonly [number, number],
   rotation: RotationDeg,
+  occupiedOffsets?: readonly (readonly [number, number])[],
 ): GridCell[] {
+  if (occupiedOffsets && occupiedOffsets.length > 0) {
+    const [w, d] = footprint;
+    return occupiedOffsets.map(([ox, oz]) => {
+      if (rotation === 90) {
+        return { gridX: gridX + oz, gridZ: gridZ + (w - 1 - ox) };
+      }
+      if (rotation === 180) {
+        return { gridX: gridX + (w - 1 - ox), gridZ: gridZ + (d - 1 - oz) };
+      }
+      if (rotation === 270) {
+        return { gridX: gridX + (d - 1 - oz), gridZ: gridZ + ox };
+      }
+      return { gridX: gridX + ox, gridZ: gridZ + oz };
+    });
+  }
   const [w, d] = getRotatedFootprint(footprint, rotation);
   const cells: GridCell[] = [];
   for (let dx = 0; dx < w; dx++) {
@@ -1237,6 +1350,7 @@ export function canPlaceItem(
     candidate.gridZ,
     catalogItem.footprint,
     candidate.rotation,
+    catalogItem.occupiedOffsets,
   );
 
   if (!candidateCells.every((cell) => isCellInBounds(cell, maxCols, maxRows))) {
@@ -1258,6 +1372,7 @@ export function canPlaceItem(
       item.gridZ,
       otherCatalog.footprint,
       item.rotation,
+      otherCatalog.occupiedOffsets,
     )) {
       occupiedKeys.add(`${cell.gridX},${cell.gridZ}`);
     }
