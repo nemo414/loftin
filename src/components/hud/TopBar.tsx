@@ -14,6 +14,7 @@ import {
   Moon,
   PencilRuler,
   Pin,
+  Plus,
   Shield,
   ShieldCheck,
   ShoppingBag,
@@ -73,6 +74,7 @@ interface TopBarProps {
   onOpenCredits: () => void;
   onOpenAvatarStudio: () => void;
   onOpenShop: () => void;
+  onOpenCoinStore: () => void;
   onToggleEditMode: () => void;
 }
 
@@ -89,6 +91,7 @@ export function TopBar({
   onOpenCredits,
   onOpenAvatarStudio,
   onOpenShop,
+  onOpenCoinStore,
   onToggleEditMode,
 }: TopBarProps) {
   const coins = useUserStore((s) => s.coins);
@@ -212,6 +215,17 @@ export function TopBar({
                   <span className="rounded-full bg-accent-secondary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent-secondary">
                     Admin
                   </span>
+                )}
+                {!isLockingIn && (
+                  <button
+                    type="button"
+                    onClick={onOpenCoinStore}
+                    title="Coin Store & Loftin Pro"
+                    aria-label="Open Coin Store"
+                    className="ml-0.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-accent-primary/18 text-accent-primary transition-colors hover:bg-accent-primary hover:text-white"
+                  >
+                    <Plus className="h-3 w-3" aria-hidden="true" />
+                  </button>
                 )}
               </div>
 
