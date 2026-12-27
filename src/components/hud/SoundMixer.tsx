@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   BatteryCharging,
+  Bell,
   CloudRain,
   Flower2,
   Grid3x3,
@@ -14,6 +15,11 @@ import {
 } from 'lucide-react';
 import { PIXEL_MODE_ITEM_ID } from '../../data/catalog.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
+import {
+  getNotificationPermission,
+  isNotificationSupported,
+  requestNotificationPermission,
+} from '../../services/notifications.ts';
 import {
   selectIsLockingIn,
   useSessionStore,
@@ -280,10 +286,13 @@ export function SoundMixer({
 }: SoundMixerProps) {
   const batterySaver = useUserStore((s) => s.batterySaver);
   const toggleBatterySaver = useUserStore((s) => s.toggleBatterySaver);
+  const notificationsEnabled = useUserStore((s) => s.notificationsEnabled);
+  const setNotificationsEnabled = useUserStore((s) => s.setNotificationsEnabled);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
   const renderStyle = useUserStore((s) => s.renderStyle);
   const setRenderStyle = useUserStore((s) => s.setRenderStyle);
   const isLockingIn = useSessionStore(selectIsLockingIn);
+  const [notifHint, setNotifHint] = useState<string | null>(null);
 
   const [volumes, setVolumes] = useState<ChannelVolumes>({
     lofi: 0,
@@ -504,6 +513,65 @@ export function SoundMixer({
           <span
             className={`block h-4 w-4 translate-y-0.5 rounded-full bg-white shadow-xs transition-transform ${
               batterySaver ? 'translate-x-4.5' : 'translate-x-0.5'
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Desktop Notifications */}
+      <div className={`mt-2 flex items-center justify-between gap-3 rounded-xl p-2.5 ${cardBgClass}`}>
+        <div className="flex items-center gap-2">
+          <Bell
+            className={`h-4 w-4 ${notificationsEnabled ? 'text-accent-secondary' : mutedTextClass}`}
+            aria-hidden="true"
+          />
+          <div>
+            <p className="text-xs font-semibold leading-tight">Desktop Notifications</p>
+            <p className={`text-[10px] ${mutedTextClass}`}>
+              {notifHint ??
+                (!isNotificationSupported()
+                  ? 'Not supported in this browser'
+                  : getNotificationPermission() === 'denied'
+                    ? 'Blocked in browser settings'
+                    : 'Alert when tab is hidden')}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={notificationsEnabled}
+          aria-label="Toggle desktop notifications"
+          onClick={async () => {
+            if (notificationsEnabled) {
+              setNotificationsEnabled(false);
+              setNotifHint(null);
+              return;
+            }
+            const perm = await requestNotificationPermission();
+            if (perm === 'granted') {
+              setNotificationsEnabled(true);
+              setNotifHint('Enabled for hidden tabs');
+            } else if (perm === 'denied') {
+              setNotificationsEnabled(false);
+              setNotifHint('Blocked in browser settings');
+            } else {
+              setNotificationsEnabled(false);
+              setNotifHint('Not supported here');
+            }
+          }}
+          className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
+            notificationsEnabled
+              ? 'bg-accent-secondary'
+              : isDark
+                ? 'bg-white/20'
+                : 'bg-black/15'
+          }`}
+        >
+          <span
+            className={`block h-4 w-4 translate-y-0.5 rounded-full bg-white shadow-xs transition-transform ${
+              notificationsEnabled ? 'translate-x-4.5' : 'translate-x-0.5'
             }`}
           />
         </button>
