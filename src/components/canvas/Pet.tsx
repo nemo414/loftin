@@ -7,6 +7,7 @@ import { playPetPurrChime } from '../../lib/soundEffects.ts';
 export type PetMood = 'sleep' | 'awake' | 'celebrate';
 
 const PET_CAT_GLB_URL = '/models/loftin_pet_cat.glb';
+const PET_SHIBA_GLB_URL = '/models/loftin_pet_shiba.glb';
 
 interface PetErrorBoundaryProps {
   fallback: ReactNode;
@@ -84,18 +85,22 @@ function PetSparkles({ burstUntil }: { burstUntil: number }) {
   );
 }
 
-function AnimatedGlbPersianCat({
+function AnimatedGlbPet({
+  url,
+  groupName,
   mood,
   position,
   rotationY,
   onPet,
 }: {
+  url: string;
+  groupName: string;
   mood: PetMood;
   position: readonly [number, number, number];
   rotationY: number;
   onPet: () => void;
 }) {
-  const gltf = useGLTF(PET_CAT_GLB_URL, '/draco/');
+  const gltf = useGLTF(url, '/draco/');
   const [burstUntil, setBurstUntil] = useState(0);
 
   const rig = useMemo(() => {
@@ -169,7 +174,7 @@ function AnimatedGlbPersianCat({
 
   return (
     <group
-      name="room-pet-cat"
+      name={groupName}
       position={[position[0], position[1], position[2]]}
       rotation={[0, rotationY, 0]}
       onClick={handleClick}
@@ -387,7 +392,9 @@ export function Pet({
   const petName = petId === 'pet_shiba' ? 'Kuro' : 'Mochi';
   const notify = () => onPetted?.(petName);
 
-  if (petId === 'pet_cat') {
+  if (petId === 'pet_cat' || petId === 'pet_shiba') {
+    const modelUrl = petId === 'pet_shiba' ? PET_SHIBA_GLB_URL : PET_CAT_GLB_URL;
+    const groupName = petId === 'pet_shiba' ? 'room-pet-shiba' : 'room-pet-cat';
     return (
       <PetErrorBoundary
         fallback={
@@ -411,7 +418,9 @@ export function Pet({
             />
           }
         >
-          <AnimatedGlbPersianCat
+          <AnimatedGlbPet
+            url={modelUrl}
+            groupName={groupName}
             mood={mood}
             position={position}
             rotationY={rotationY}
