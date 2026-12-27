@@ -42,6 +42,7 @@ export const useUserStore = create<UserStore>()(
       atmosphereLock: null,
       focusCamera: 'lockin',
       batterySaver: false,
+      notificationsEnabled: false,
       renderStyle: 'flat3d',
       activeWeather: null,
       activePetId: DEFAULT_PET_ID,
@@ -101,6 +102,10 @@ export const useUserStore = create<UserStore>()(
 
       toggleBatterySaver() {
         set((state) => ({ batterySaver: !state.batterySaver }));
+      },
+
+      setNotificationsEnabled(enabled: boolean) {
+        set({ notificationsEnabled: enabled });
       },
 
       setRenderStyle(style: RenderStyle) {
@@ -195,6 +200,7 @@ export const useUserStore = create<UserStore>()(
         atmosphereLock: state.atmosphereLock,
         focusCamera: state.focusCamera,
         batterySaver: state.batterySaver,
+        notificationsEnabled: state.notificationsEnabled,
         renderStyle: state.renderStyle,
         activeWeather: state.activeWeather,
         activePetId: state.activePetId,

@@ -56,6 +56,18 @@ create table if not exists public.tasks (
   rewarded_at timestamptz
 );
 
+create table if not exists public.review_topics (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  stage_index smallint not null default 0 check (stage_index between 0 and 4),
+  next_review_at timestamptz,
+  last_reviewed_at timestamptz,
+  completed_reviews integer not null default 0 check (completed_reviews >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.monthly_catalog (
   month_key text primary key, -- e.g. '2027-01'
   item_id text not null,
@@ -71,6 +83,7 @@ alter table public.user_inventory enable row level security;
 alter table public.room_layouts enable row level security;
 alter table public.study_sessions enable row level security;
 alter table public.tasks enable row level security;
+alter table public.review_topics enable row level security;
 alter table public.monthly_catalog enable row level security;
 
 -- Policies: Users can only access their own records
@@ -81,6 +94,7 @@ create policy "inventory_own_select" on public.user_inventory for select using (
 create policy "layouts_own_all" on public.room_layouts for all using (auth.uid() = user_id);
 create policy "sessions_own_select" on public.study_sessions for select using (auth.uid() = user_id);
 create policy "tasks_own_all" on public.tasks for all using (auth.uid() = user_id);
+create policy "review_topics_own_all" on public.review_topics for all using (auth.uid() = user_id);
 create policy "monthly_catalog_public_read" on public.monthly_catalog for select using (true);
 
 -- Server-Validated Economy RPC: Complete Study Session

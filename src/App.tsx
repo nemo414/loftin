@@ -25,13 +25,16 @@ import { getUnlockedChapterIds } from './lib/progression.ts';
 import { playCompletionChime } from './lib/soundEffects.ts';
 import { getTimeOfDayFromDate, isDarkAtmosphere } from './lib/timeOfDay.ts';
 import {
+  deleteReviewTopicFromCloud,
   flushCloudSyncQueue,
   isCloudHydrating,
   pullAndMergeCloudState,
   pushProfileToCloud,
+  pushReviewTopicToCloud,
   pushRoomLayoutToCloud,
   pushSessionToCloud,
 } from './services/cloudSync.ts';
+import { sendStudyNotification } from './services/notifications.ts';
 import { useAuthStore } from './store/useAuthStore.ts';
 import { useRoomStore } from './store/useRoomStore.ts';
 import {
@@ -157,6 +160,11 @@ export function App() {
       useRoomStore.getState().setCameraMode(useUserStore.getState().focusCamera);
     } else if (currentPhase === 'reflection' && prevPhase === 'focus') {
       playCompletionChime();
+      sendStudyNotification(
+        'Loftin · Focus Complete',
+        'Sesi fokus selesai. Catat refleksi singkat dan klaim koinmu!',
+        useUserStore.getState().notificationsEnabled,
+      );
     } else if (
       (currentPhase === 'break' || currentPhase === null) &&
       (prevPhase === 'focus' || prevPhase === 'reflection')
@@ -164,7 +172,12 @@ export function App() {
       useRoomStore.getState().setCameraMode('isometric');
     } else if (currentPhase === null && prevPhase === 'break') {
       playCompletionChime();
-      showToast('Break complete — ready when you are!');
+      showToast('Break complete, ready when you are!');
+      sendStudyNotification(
+        'Loftin · Break Complete',
+        'Istirahat selesai, siap lanjut belajar lagi?',
+        useUserStore.getState().notificationsEnabled,
+      );
     }
   }, [active?.phase, showToast]);
 
@@ -182,6 +195,12 @@ export function App() {
 
     let profileTimer: number | null = null;
     let roomTimer: number | null = null;
+    let prevReviewSnapshot = new Map(
+      useSessionStore.getState().reviewTopics.map((topic) => [
+        topic.id,
+        `${topic.title}|${topic.stageIndex}|${topic.nextReviewAt ?? 'done'}|${topic.completedReviews}`,
+      ]),
+    );
 
     const unsubUser = useUserStore.subscribe(() => {
       if (isCloudHydrating()) return;
@@ -201,6 +220,25 @@ export function App() {
       }, 1200);
     });
 
+    const unsubSession = useSessionStore.subscribe((state) => {
+      const nextSnapshot = new Map<string, string>();
+      for (const topic of state.reviewTopics) {
+        const sig = `${topic.title}|${topic.stageIndex}|${topic.nextReviewAt ?? 'done'}|${topic.completedReviews}`;
+        nextSnapshot.set(topic.id, sig);
+        if (!isCloudHydrating() && prevReviewSnapshot.get(topic.id) !== sig) {
+          void pushReviewTopicToCloud(userId, topic);
+        }
+      }
+      if (!isCloudHydrating()) {
+        for (const oldId of prevReviewSnapshot.keys()) {
+          if (!nextSnapshot.has(oldId)) {
+            void deleteReviewTopicFromCloud(userId, oldId);
+          }
+        }
+      }
+      prevReviewSnapshot = nextSnapshot;
+    });
+
     const handleOnline = () => {
       void flushCloudSyncQueue(userId);
     };
@@ -209,6 +247,7 @@ export function App() {
     return () => {
       unsubUser();
       unsubRoom();
+      unsubSession();
       if (profileTimer !== null) window.clearTimeout(profileTimer);
       if (roomTimer !== null) window.clearTimeout(roomTimer);
       window.removeEventListener('online', handleOnline);

@@ -92,9 +92,11 @@ export interface StorageAdapter {
 }
 ```
 Default implementation wraps `window.localStorage` with `try/catch` safety. Zustand `persist` uses this adapter under keys:
-- `loftin-user-v1` (coins, ownedItemIds, equippedChairId, atmosphereLock, focusCamera, batterySaver, renderStyle)
+- `loftin-user-v1` (coins, ownedItemIds, equippedChairId, atmosphereLock, focusCamera, batterySaver, renderStyle, notificationsEnabled)
 - `loftin-room-v1` (placedItems)
 - `loftin-session-v1` (active, tasks, sessionLogs, reviewTopics)
+
+Cloud sync (`src/services/cloudSync.ts`, `supabase/schema.sql`) mirrors `reviewTopics` into `public.review_topics` with RLS per `user_id` and offline retry via `loftin-sync-queue-v1`.
 
 ## 4. Store Schemas
 ```ts
@@ -161,12 +163,14 @@ export interface UserStore {
   atmosphereLock: TimeOfDay | null;   // null = follow device clock
   focusCamera: CameraMode;            // default 'lockin'
   batterySaver: boolean;
+  notificationsEnabled: boolean;
   renderStyle: 'flat3d' | 'pixel';    // MVP ships 'flat3d' only
   addCoins(amount: number): void;
   buyItem(itemId: string): boolean;   // false if owned or too poor
   setAtmosphereLock(time: TimeOfDay | null): void;
   setFocusCamera(mode: CameraMode): void;
   toggleBatterySaver(): void;
+  setNotificationsEnabled(enabled: boolean): void;
 }
 
 export interface RoomStore {

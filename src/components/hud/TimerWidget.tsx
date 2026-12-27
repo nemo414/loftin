@@ -19,7 +19,9 @@ import {
   getNextInterleavingIndex,
 } from '../../lib/studyMethods.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
+import { sendStudyNotification } from '../../services/notifications.ts';
 import { MAX_FLOWTIME_MS, useSessionStore } from '../../store/useSessionStore.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
 import type { SpacedReviewTopic, StudyMethod, TimeOfDay } from '../../types/loftin.ts';
 import { InterleavingOverlay } from './InterleavingOverlay.tsx';
 import { Sq3rStepperOverlay } from './Sq3rStepperOverlay.tsx';
@@ -56,6 +58,7 @@ export function TimerWidget({
 }: TimerWidgetProps) {
   const active = useSessionStore((s) => s.active);
   const reviewTopics = useSessionStore((s) => s.reviewTopics);
+  const notificationsEnabled = useUserStore((s) => s.notificationsEnabled);
   const startSession = useSessionStore((s) => s.startSession);
   const finishFocus = useSessionStore((s) => s.finishFocus);
   const abortSession = useSessionStore((s) => s.abortSession);
@@ -174,7 +177,9 @@ export function TimerWidget({
           const nextTopic = inter.topics[nextIdx] ?? 'topik berikutnya';
           markInterleavingBlockReady();
           playSoftSwitchChime();
-          onNotify?.(`Blok selesai! Waktunya beralih ke ${nextTopic}`);
+          const msg = `Blok selesai! Waktunya beralih ke ${nextTopic}`;
+          onNotify?.(msg);
+          sendStudyNotification('Loftin · Interleaving', msg, notificationsEnabled);
         }
         return;
       }
@@ -189,7 +194,9 @@ export function TimerWidget({
         ) {
           sq3rNotifiedStepRef.current = sq3r.stepStartedAt;
           playSoftSwitchChime();
-          onNotify?.('Survey selesai, lanjut ke tahap Question');
+          const msg = 'Survey selesai, lanjut ke tahap Question';
+          onNotify?.(msg);
+          sendStudyNotification('Loftin · SQ3R', msg, notificationsEnabled);
         } else if (
           sq3r.step === 'read' &&
           stepElapsed >= sq3r.readMs &&
@@ -198,7 +205,9 @@ export function TimerWidget({
           sq3rNotifiedStepRef.current = sq3r.stepStartedAt;
           playSoftSwitchChime();
           setSq3rStep('recite');
-          onNotify?.('Waktu membaca selesai, saatnya Recite!');
+          const msg = 'Waktu membaca selesai, saatnya Recite!';
+          onNotify?.(msg);
+          sendStudyNotification('Loftin · SQ3R', msg, notificationsEnabled);
         }
         return;
       }
@@ -223,7 +232,7 @@ export function TimerWidget({
         finishFocus();
       }
     }
-  }, [active, finishFocus, markInterleavingBlockReady, now, onNotify, setSq3rStep]);
+  }, [active, finishFocus, markInterleavingBlockReady, notificationsEnabled, now, onNotify, setSq3rStep]);
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
