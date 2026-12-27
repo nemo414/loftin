@@ -1,26 +1,39 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { DEFAULT_FLOOR_ID, DEFAULT_WALL_ID } from '../../data/catalog.ts';
 import {
   CELL_SIZE,
   computeWallSegmentsWithCutouts,
   type WallOpening,
 } from '../../lib/gridUtils.ts';
+import {
+  createFloorFinishTexture,
+  createWallFinishTexture,
+  createWorldUvBoxGeometry,
+  getFloorFinishSpec,
+  getWallFinishSpec,
+} from '../../lib/surfaceFinishes.ts';
 import type { RoomGridBounds } from '../../types/loftin.ts';
 
 interface StarterRoomProps {
   bounds?: RoomGridBounds;
   openings?: readonly WallOpening[];
+  floorFinishId?: string;
+  wallFinishId?: string;
   onPrepare?: (scene: THREE.Group) => void;
 }
 
 /**
  * Default Starter Room (Loftin Minimal Study Room).
  * Clean expandable architectural shell (8x8 -> 10x10 -> 12x12) anchored at (-2.0, -2.0).
- * The Wooden Desk, Wooden Chair, Study Notebook, and Wooden Window are movable grid items.
+ * Supports customizable procedural wood/parquet/marble floors and architectural/marble walls
+ * with world-space UV mapping that stays seamless across dynamic window cutouts.
  */
 export function StarterRoom({
   bounds = { cols: 8, rows: 8 },
   openings = [],
+  floorFinishId = DEFAULT_FLOOR_ID,
+  wallFinishId = DEFAULT_WALL_ID,
   onPrepare,
 }: StarterRoomProps) {
   const rootRef = useRef<THREE.Group>(null);
@@ -38,10 +51,23 @@ export function StarterRoom({
   const maxX = -2.0 + floorW;
   const maxZ = -2.0 + floorD;
 
-  const seamPositions = useMemo(
-    () => Array.from({ length: Math.max(0, bounds.cols - 1) }, (_, idx) => -2.0 + (idx + 1) * CELL_SIZE),
-    [bounds.cols],
-  );
+  const floorSpec = useMemo(() => getFloorFinishSpec(floorFinishId), [floorFinishId]);
+  const wallSpec = useMemo(() => getWallFinishSpec(wallFinishId), [wallFinishId]);
+
+  const floorTexture = useMemo(() => createFloorFinishTexture(floorSpec.id), [floorSpec.id]);
+  const wallTexture = useMemo(() => createWallFinishTexture(wallSpec.id), [wallSpec.id]);
+
+  useEffect(() => {
+    return () => {
+      floorTexture?.dispose();
+    };
+  }, [floorTexture]);
+
+  useEffect(() => {
+    return () => {
+      wallTexture?.dispose();
+    };
+  }, [wallTexture]);
 
   const leftSegments = useMemo(() => {
     const leftOpenings = openings.filter((o) => o.wallId === 'wall_left');
@@ -53,31 +79,102 @@ export function StarterRoom({
     return computeWallSegmentsWithCutouts(-2.0, maxX, 0, 2.7, backOpenings);
   }, [maxX, openings]);
 
+  const floorGeometry = useMemo(
+    () =>
+      createWorldUvBoxGeometry(
+        floorW,
+        0.1,
+        floorD,
+        centerX,
+        -0.05,
+        centerZ,
+        floorSpec.tilesPerMeter,
+      ),
+    [floorW, floorD, centerX, centerZ, floorSpec.tilesPerMeter],
+  );
+
+  useEffect(() => {
+    return () => {
+      floorGeometry.dispose();
+    };
+  }, [floorGeometry]);
+
+  const leftGeometries = useMemo(
+    () =>
+      leftSegments.map((seg) =>
+        createWorldUvBoxGeometry(
+          0.16,
+          seg.height,
+          seg.width,
+          -2.08,
+          seg.yCenter,
+          seg.uCenter,
+          wallSpec.tilesPerMeter,
+        ),
+      ),
+    [leftSegments, wallSpec.tilesPerMeter],
+  );
+
+  useEffect(() => {
+    return () => {
+      for (const geo of leftGeometries) geo.dispose();
+    };
+  }, [leftGeometries]);
+
+  const backGeometries = useMemo(
+    () =>
+      backSegments.map((seg) =>
+        createWorldUvBoxGeometry(
+          seg.width,
+          seg.height,
+          0.16,
+          seg.uCenter,
+          seg.yCenter,
+          -2.08,
+          wallSpec.tilesPerMeter,
+        ),
+      ),
+    [backSegments, wallSpec.tilesPerMeter],
+  );
+
+  useEffect(() => {
+    return () => {
+      for (const geo of backGeometries) geo.dispose();
+    };
+  }, [backGeometries]);
+
   return (
     <group ref={rootRef} name="starter-room-root">
-      {/* Warm Light Oak Floor Slab anchored at (-2.0, -2.0) */}
-      <mesh position={[centerX, -0.05, centerZ]} receiveShadow>
-        <boxGeometry args={[floorW, 0.1, floorD]} />
-        <meshStandardMaterial color="#D4B28C" roughness={0.72} metalness={0.02} />
+      {/* Customizable Floor Slab anchored at (-2.0, -2.0) */}
+      <mesh
+        position={[centerX, -0.05, centerZ]}
+        geometry={floorGeometry}
+        receiveShadow
+      >
+        <meshStandardMaterial
+          key={`floor-mat-${floorSpec.id}`}
+          color={floorTexture ? '#FFFFFF' : floorSpec.fallbackColor}
+          map={floorTexture ?? undefined}
+          roughness={floorSpec.roughness}
+          metalness={floorSpec.metalness}
+        />
       </mesh>
-
-      {/* Subtle Floor Plank Seams matching 0.5m grid */}
-      {seamPositions.map((x) => (
-        <mesh key={x} position={[x, 0.002, centerZ]} receiveShadow>
-          <boxGeometry args={[0.012, 0.002, Math.max(0.1, floorD - 0.04)]} />
-          <meshStandardMaterial color="#BA956E" roughness={0.85} />
-        </mesh>
-      ))}
 
       {/* Left Wall (-X) split dynamically around any movable window opening */}
       {leftSegments.map((seg, idx) => (
         <mesh
           key={`left-${idx}`}
           position={[-2.08, seg.yCenter, seg.uCenter]}
+          geometry={leftGeometries[idx]}
           receiveShadow
         >
-          <boxGeometry args={[0.16, seg.height, seg.width]} />
-          <meshStandardMaterial color="#F2EAE0" roughness={0.88} />
+          <meshStandardMaterial
+            key={`wall-left-mat-${wallSpec.id}`}
+            color={wallTexture ? '#FFFFFF' : wallSpec.fallbackColor}
+            map={wallTexture ?? undefined}
+            roughness={wallSpec.roughness}
+            metalness={wallSpec.metalness}
+          />
         </mesh>
       ))}
 
@@ -86,21 +183,27 @@ export function StarterRoom({
         <mesh
           key={`back-${idx}`}
           position={[seg.uCenter, seg.yCenter, -2.08]}
+          geometry={backGeometries[idx]}
           receiveShadow
         >
-          <boxGeometry args={[seg.width, seg.height, 0.16]} />
-          <meshStandardMaterial color="#EDE4D8" roughness={0.88} />
+          <meshStandardMaterial
+            key={`wall-back-mat-${wallSpec.id}`}
+            color={wallTexture ? '#FAF6F0' : wallSpec.fallbackColor}
+            map={wallTexture ?? undefined}
+            roughness={wallSpec.roughness}
+            metalness={wallSpec.metalness}
+          />
         </mesh>
       ))}
 
-      {/* Clean Baseboards */}
+      {/* Clean Baseboards tinted to complement active wall finish */}
       <mesh position={[-1.985, 0.055, centerZ]} receiveShadow>
         <boxGeometry args={[0.03, 0.11, floorD]} />
-        <meshStandardMaterial color="#DFD3C3" roughness={0.8} />
+        <meshStandardMaterial color={wallSpec.baseboardColor} roughness={0.78} />
       </mesh>
       <mesh position={[centerX, 0.055, -1.985]} receiveShadow>
         <boxGeometry args={[floorW, 0.11, 0.03]} />
-        <meshStandardMaterial color="#DFD3C3" roughness={0.8} />
+        <meshStandardMaterial color={wallSpec.baseboardColor} roughness={0.78} />
       </mesh>
     </group>
   );
