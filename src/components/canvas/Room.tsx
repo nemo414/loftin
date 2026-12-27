@@ -8,6 +8,7 @@ import {
   isWindowItemId,
 } from '../../data/catalog.ts';
 import {
+  CELL_SIZE,
   DEFAULT_SURFACE_ID,
   canPlaceItem,
   getFootprintWorldCenter,
@@ -20,9 +21,8 @@ import {
   getWallGridsForRoom,
   getWallOpeningsForRoom,
   gridToWorld,
-  isNoBlockZone,
-  isReservedMainCell,
-  isWallCellBlocked,
+  worldToGrid,
+  worldToWallCell,
 } from '../../lib/gridUtils.ts';
 import {
   CLOCK_CANVAS_H,
@@ -32,7 +32,7 @@ import {
   drawDeskClockCanvas,
   drawMonitorCanvas,
 } from '../../lib/liveScreenTextures.ts';
-import { useRoomStore } from '../../store/useRoomStore.ts';
+import { selectActiveRoomSlot, useRoomStore } from '../../store/useRoomStore.ts';
 import { useSessionStore } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { PlacedItem, RoomThemeId, RotationDeg, TimeOfDay, WallId } from '../../types/loftin.ts';
@@ -121,6 +121,7 @@ export function Room({
 
   const isEditMode = useRoomStore((s) => s.isEditMode);
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
+  const activeSlot = useRoomStore(selectActiveRoomSlot);
   const activeSession = useSessionStore((s) => s.active);
   const tasks = useSessionStore((s) => s.tasks);
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
@@ -130,33 +131,91 @@ export function Room({
   const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const effectiveRoomId = previewRoomId ?? activeRoomId;
   const equippedChairId = useUserStore((s) => s.equippedChairId);
+  const effectiveGridSize = Math.max(
+    activeSlot.gridSize,
+    starterRoomTier === 2 ? 12 : starterRoomTier === 1 ? 10 : 8,
+  );
   const placedItems = useMemo(
     () => placedItemsByRoom[effectiveRoomId] ?? [],
     [effectiveRoomId, placedItemsByRoom],
   );
   const roomBounds = useMemo(
-    () => getRoomGridBounds(effectiveRoomId, starterRoomTier),
-    [effectiveRoomId, starterRoomTier],
+    () => getRoomGridBounds(effectiveRoomId, effectiveGridSize),
+    [effectiveRoomId, effectiveGridSize],
   );
-  const gridCells = useMemo(
-    () =>
-      Array.from({ length: roomBounds.cols * roomBounds.rows }, (_, index) => ({
-        gridX: index % roomBounds.cols,
-        gridZ: Math.floor(index / roomBounds.cols),
-      })),
-    [roomBounds.cols, roomBounds.rows],
-  );
+  const floorGridLineGeometry = useMemo(() => {
+    const positions: number[] = [];
+    const minX = -2.0;
+    const minZ = -2.0;
+    const maxX = minX + roomBounds.cols * CELL_SIZE;
+    const maxZ = minZ + roomBounds.rows * CELL_SIZE;
+    const y = 0.014;
+    for (let x = 0; x <= roomBounds.cols; x++) {
+      const wx = minX + x * CELL_SIZE;
+      positions.push(wx, y, minZ, wx, y, maxZ);
+    }
+    for (let z = 0; z <= roomBounds.rows; z++) {
+      const wz = minZ + z * CELL_SIZE;
+      positions.push(minX, y, wz, maxX, y, wz);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    return geo;
+  }, [roomBounds.cols, roomBounds.rows]);
+
+  useEffect(() => {
+    return () => {
+      floorGridLineGeometry.dispose();
+    };
+  }, [floorGridLineGeometry]);
+
   const surfaceGrids = useMemo(
     () => getSurfaceGridsForRoom(effectiveRoomId, placedItems),
     [effectiveRoomId, placedItems],
   );
   const wallGrids = useMemo(
-    () => getWallGridsForRoom(effectiveRoomId, starterRoomTier),
-    [effectiveRoomId, starterRoomTier],
+    () => getWallGridsForRoom(effectiveRoomId, effectiveGridSize),
+    [effectiveRoomId, effectiveGridSize],
   );
+  const wallGridLineGeometries = useMemo(() => {
+    return wallGrids.map((wall) => {
+      const positions: number[] = [];
+      const uMin = -2.0;
+      const uMax = uMin + wall.cols * wall.cellSize;
+      const yMin = wall.baseY - wall.cellSize / 2;
+      const yMax = yMin + wall.rows * wall.cellSize;
+      const offset = wall.wallOffset + 0.012;
+      for (let x = 0; x <= wall.cols; x++) {
+        const u = uMin + x * wall.cellSize;
+        if (wall.id === 'wall_back') {
+          positions.push(u, yMin, offset, u, yMax, offset);
+        } else {
+          positions.push(offset, yMin, u, offset, yMax, u);
+        }
+      }
+      for (let y = 0; y <= wall.rows; y++) {
+        const wy = yMin + y * wall.cellSize;
+        if (wall.id === 'wall_back') {
+          positions.push(uMin, wy, offset, uMax, wy, offset);
+        } else {
+          positions.push(offset, wy, uMin, offset, wy, uMax);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      return geo;
+    });
+  }, [wallGrids]);
+
+  useEffect(() => {
+    return () => {
+      for (const geo of wallGridLineGeometries) geo.dispose();
+    };
+  }, [wallGridLineGeometries]);
+
   const wallOpenings = useMemo(
-    () => getWallOpeningsForRoom(effectiveRoomId, placedItems, starterRoomTier),
-    [effectiveRoomId, placedItems, starterRoomTier],
+    () => getWallOpeningsForRoom(effectiveRoomId, placedItems, effectiveGridSize),
+    [effectiveRoomId, placedItems, effectiveGridSize],
   );
   const isErgoChairEquipped = equippedChairId === ERGONOMIC_CHAIR_ID;
 
@@ -766,7 +825,7 @@ export function Room({
               ? { itemId: selectedCatalog.id, footprint: selectedCatalog.footprint }
               : null;
         if (!ghostItem) return null;
-        const wall = getWallGrid(effectiveRoomId, hoveredWallCell.wallId, starterRoomTier);
+        const wall = getWallGrid(effectiveRoomId, hoveredWallCell.wallId, effectiveGridSize);
         const [wx, wy, wz] = getWallCellWorldCenter(
           wall,
           hoveredWallCell.wallX,
@@ -818,7 +877,7 @@ export function Room({
             ) {
               return null;
             }
-            const wall = getWallGrid(effectiveRoomId, placed.wallId, starterRoomTier);
+            const wall = getWallGrid(effectiveRoomId, placed.wallId, effectiveGridSize);
             const [wx, wy, wz] = getWallCellWorldCenter(
               wall,
               placed.wallX,
@@ -899,76 +958,94 @@ export function Room({
         })}
       </group>
 
-      {/* Edit Room Dynamic Grid Overlay + No-Block Zone + Slot Markers */}
+      {/* Edit Room Dynamic Grid Overlay (Single-Mesh Line Grid + Raycast Plane for 50x50 60FPS) */}
       {isEditMode && (
         <group name="edit-grid-overlay">
-          {gridCells.map((cell) => {
-            const [wx, wz] = gridToWorld(cell.gridX, cell.gridZ);
-            const key = `${cell.gridX},${cell.gridZ}`;
-            const isPreview = previewState?.keys.has(key) ?? false;
-            const noBlock = isNoBlockZone(cell, effectiveRoomId);
-            const reserved = isReservedMainCell(cell, effectiveRoomId);
+          {/* 1-Draw-Call Floor Grid Lines */}
+          <lineSegments geometry={floorGridLineGeometry}>
+            <lineBasicMaterial color="#FFFFFF" transparent opacity={0.22} depthWrite={false} />
+          </lineSegments>
 
-            let color = '#FFFFFF';
-            let opacity = 0.08;
-            if (isPreview) {
-              color = previewState?.valid ? '#7A9A7E' : '#C84B31';
-              opacity = 0.55;
-            } else if (noBlock) {
-              color = '#C84B31';
-              opacity = 0.42;
-            } else if (reserved) {
-              color = '#6E6A66';
-              opacity = 0.22;
-            }
+          {/* 1-Mesh Interactive Floor Raycast Plane */}
+          <mesh
+            position={[
+              -2.0 + (roomBounds.cols * CELL_SIZE) / 2,
+              0.016,
+              -2.0 + (roomBounds.rows * CELL_SIZE) / 2,
+            ]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            onPointerMove={(e) => {
+              e.stopPropagation();
+              const cell = worldToGrid(e.point.x, e.point.z, roomBounds);
+              setHoveredCell((prev) => {
+                if (!cell) return null;
+                if (prev && prev.gridX === cell.gridX && prev.gridZ === cell.gridZ) return prev;
+                return cell;
+              });
+            }}
+            onPointerOut={() => {
+              setHoveredCell(null);
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              const cell = worldToGrid(e.point.x, e.point.z, roomBounds);
+              if (!cell) return;
+              if (pendingItemId || isMovingSelected) {
+                onPlaceOnCell(cell.gridX, cell.gridZ);
+              } else {
+                const rug = placedItems.find((item) => {
+                  if (item.layer !== 'flooring') return false;
+                  if (item.gridX === undefined || item.gridZ === undefined) return false;
+                  const cat = getCatalogItem(item.itemId);
+                  if (!cat) return false;
+                  return getOccupiedCells(
+                    item.gridX,
+                    item.gridZ,
+                    cat.footprint,
+                    item.rotation,
+                  ).some((c) => c.gridX === cell.gridX && c.gridZ === cell.gridZ);
+                });
+                onSelectInstance(rug ? rug.instanceId : null);
+              }
+            }}
+          >
+            <planeGeometry args={[roomBounds.cols * CELL_SIZE, roomBounds.rows * CELL_SIZE]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
 
+          {/* Dynamic Preview Cell Highlights (only active footprint cells) */}
+          {previewState &&
+            Array.from(previewState.keys).map((key) => {
+              const [gx, gz] = key.split(',').map(Number);
+              if (gx < 0 || gx >= roomBounds.cols || gz < 0 || gz >= roomBounds.rows) return null;
+              const [wx, wz] = gridToWorld(gx, gz);
+              return (
+                <mesh
+                  key={`preview-${key}`}
+                  position={[wx, 0.019, wz]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                >
+                  <planeGeometry args={[0.46, 0.46]} />
+                  <meshBasicMaterial
+                    color={previewState.valid ? '#4E6E5D' : '#C84B31'}
+                    transparent
+                    opacity={0.55}
+                    depthWrite={false}
+                  />
+                </mesh>
+              );
+            })}
+
+          {/* Single Hovered Cell Indicator when not previewing a multi-cell placement */}
+          {hoveredCell && !previewState && (() => {
+            const [wx, wz] = gridToWorld(hoveredCell.gridX, hoveredCell.gridZ);
             return (
-              <mesh
-                key={key}
-                position={[wx, 0.018, wz]}
-                rotation={[-Math.PI / 2, 0, 0]}
-                onPointerOver={(e) => {
-                  e.stopPropagation();
-                  setHoveredCell(cell);
-                }}
-                onPointerOut={() => {
-                  setHoveredCell((prev) =>
-                    prev && prev.gridX === cell.gridX && prev.gridZ === cell.gridZ
-                      ? null
-                      : prev,
-                  );
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (pendingItemId || isMovingSelected) {
-                    onPlaceOnCell(cell.gridX, cell.gridZ);
-                  } else {
-                    const rug = placedItems.find((item) => {
-                      if (item.layer !== 'flooring') return false;
-                      if (item.gridX === undefined || item.gridZ === undefined) return false;
-                      const cat = getCatalogItem(item.itemId);
-                      if (!cat) return false;
-                      return getOccupiedCells(
-                        item.gridX,
-                        item.gridZ,
-                        cat.footprint,
-                        item.rotation,
-                      ).some((c) => c.gridX === cell.gridX && c.gridZ === cell.gridZ);
-                    });
-                    onSelectInstance(rug ? rug.instanceId : null);
-                  }
-                }}
-              >
+              <mesh position={[wx, 0.018, wz]} rotation={[-Math.PI / 2, 0, 0]}>
                 <planeGeometry args={[0.46, 0.46]} />
-                <meshBasicMaterial
-                  color={color}
-                  transparent
-                  opacity={opacity}
-                  depthWrite={false}
-                />
+                <meshBasicMaterial color="#FFFFFF" transparent opacity={0.18} depthWrite={false} />
               </mesh>
             );
-          })}
+          })()}
 
           {/* Nested Desk Sub-Grid Overlay (e.g., 7x3 tiles on top of desk) */}
           {surfaceGrids.map((surface) => {
@@ -1062,99 +1139,113 @@ export function Room({
             );
           })}
 
-          {/* 2D Wall Grid Overlay (8x4 on Back Wall & Left Wall) */}
-          {wallGrids.map((wall) => {
-            const cells: { wallX: number; wallY: number }[] = [];
-            for (let y = 0; y < wall.rows; y++) {
-              for (let x = 0; x < wall.cols; x++) {
-                cells.push({ wallX: x, wallY: y });
-              }
-            }
+          {/* 2D Wall Grid Overlay (Single LineGrid + Single Raycast Plane per Wall for 50x4 60FPS) */}
+          {wallGrids.map((wall, wallIdx) => {
             const isWallActive =
               pendingCatalog?.layer === 'wall' ||
               (isMovingSelected && selectedCatalog?.layer === 'wall');
+            const wallWidth = wall.cols * wall.cellSize;
+            const wallHeight = wall.rows * wall.cellSize;
+            const uCenter = -2.0 + wallWidth / 2;
+            const yCenter = wall.baseY - wall.cellSize / 2 + wallHeight / 2;
+            const nudge = 0.014;
+            const planePos: [number, number, number] =
+              wall.id === 'wall_back'
+                ? [uCenter, yCenter, wall.wallOffset + nudge]
+                : [wall.wallOffset + nudge, yCenter, uCenter];
 
             return (
               <group key={wall.id} name={`wall-grid-${wall.id}`}>
-                {cells.map(({ wallX, wallY }) => {
-                  const blocked = isWallCellBlocked(wall, wallX, wallY);
-                  if (blocked && !isWallActive) return null;
+                <lineSegments geometry={wallGridLineGeometries[wallIdx]}>
+                  <lineBasicMaterial
+                    color="#FFFFFF"
+                    transparent
+                    opacity={isWallActive ? 0.32 : 0.14}
+                    depthWrite={false}
+                  />
+                </lineSegments>
 
-                  const [wx, wy, wz] = getWallCellWorldCenter(wall, wallX, wallY);
-                  const key = `${wallX},${wallY}`;
-                  const isPreview =
-                    wallPreviewState?.wallId === wall.id &&
-                    wallPreviewState.keys.has(key);
-
-                  let color = '#FFFFFF';
-                  let opacity = isWallActive ? 0.2 : 0.06;
-                  if (isPreview) {
-                    color = wallPreviewState?.valid ? '#7A9A7E' : '#C84B31';
-                    opacity = 0.6;
-                  } else if (blocked) {
-                    color = '#C84B31';
-                    opacity = 0.2;
-                  }
-
-                  const tileSize = wall.cellSize - 0.04;
-                  const nudge = 0.012;
-                  return (
-                    <mesh
-                      key={`${wall.id}-${key}`}
-                      position={[
-                        wall.id === 'wall_left' ? wx + nudge : wx,
-                        wy,
-                        wall.id === 'wall_back' ? wz + nudge : wz,
-                      ]}
-                      rotation={[0, wall.rotationY, 0]}
-                      onPointerOver={(e) => {
-                        e.stopPropagation();
-                        setHoveredWallCell({ wallId: wall.id, wallX, wallY });
-                      }}
-                      onPointerOut={() => {
-                        setHoveredWallCell((prev) =>
-                          prev &&
-                          prev.wallId === wall.id &&
-                          prev.wallX === wallX &&
-                          prev.wallY === wallY
-                            ? null
-                            : prev,
+                <mesh
+                  position={planePos}
+                  rotation={[0, wall.rotationY, 0]}
+                  onPointerMove={(e) => {
+                    e.stopPropagation();
+                    const hit = worldToWallCell(wall, e.point.x, e.point.y, e.point.z);
+                    setHoveredWallCell((prev) => {
+                      if (!hit) return null;
+                      if (
+                        prev &&
+                        prev.wallId === wall.id &&
+                        prev.wallX === hit.wallX &&
+                        prev.wallY === hit.wallY
+                      ) {
+                        return prev;
+                      }
+                      return { wallId: wall.id, wallX: hit.wallX, wallY: hit.wallY };
+                    });
+                  }}
+                  onPointerOut={() => {
+                    setHoveredWallCell((prev) => (prev && prev.wallId === wall.id ? null : prev));
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const hit = worldToWallCell(wall, e.point.x, e.point.y, e.point.z);
+                    if (!hit) return;
+                    if (isWallActive) {
+                      onPlaceOnWall(wall.id, hit.wallX, hit.wallY);
+                    } else {
+                      const wallItem = placedItems.find((item) => {
+                        if (item.layer !== 'wall') return false;
+                        if (item.wallId !== wall.id) return false;
+                        if (item.wallX === undefined || item.wallY === undefined) return false;
+                        const cat = getCatalogItem(item.itemId);
+                        if (!cat) return false;
+                        const [w, h] = cat.footprint;
+                        return (
+                          hit.wallX >= item.wallX &&
+                          hit.wallX < item.wallX + w &&
+                          hit.wallY >= item.wallY &&
+                          hit.wallY < item.wallY + h
                         );
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (isWallActive) {
-                          onPlaceOnWall(wall.id, wallX, wallY);
-                        } else {
-                          const wallItem = placedItems.find((item) => {
-                            if (item.layer !== 'wall') return false;
-                            if (item.wallId !== wall.id) return false;
-                            if (item.wallX === undefined || item.wallY === undefined) return false;
-                            const cat = getCatalogItem(item.itemId);
-                            if (!cat) return false;
-                            const [w, h] = cat.footprint;
-                            return (
-                              wallX >= item.wallX &&
-                              wallX < item.wallX + w &&
-                              wallY >= item.wallY &&
-                              wallY < item.wallY + h
-                            );
-                          });
-                          onSelectInstance(wallItem ? wallItem.instanceId : null);
-                        }
-                      }}
-                    >
-                      <planeGeometry args={[tileSize, tileSize]} />
-                      <meshBasicMaterial
-                        color={color}
-                        transparent
-                        opacity={opacity}
-                        side={THREE.DoubleSide}
-                        depthWrite={false}
-                      />
-                    </mesh>
-                  );
-                })}
+                      });
+                      onSelectInstance(wallItem ? wallItem.instanceId : null);
+                    }
+                  }}
+                >
+                  <planeGeometry args={[wallWidth, wallHeight]} />
+                  <meshBasicMaterial transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} />
+                </mesh>
+
+                {wallPreviewState &&
+                  wallPreviewState.wallId === wall.id &&
+                  Array.from(wallPreviewState.keys).map((key) => {
+                    const [wxIdx, wyIdx] = key.split(',').map(Number);
+                    if (wxIdx < 0 || wxIdx >= wall.cols || wyIdx < 0 || wyIdx >= wall.rows) {
+                      return null;
+                    }
+                    const [wx, wy, wz] = getWallCellWorldCenter(wall, wxIdx, wyIdx);
+                    const tileSize = wall.cellSize - 0.04;
+                    return (
+                      <mesh
+                        key={`wall-preview-${wall.id}-${key}`}
+                        position={[
+                          wall.id === 'wall_left' ? wx + nudge : wx,
+                          wy,
+                          wall.id === 'wall_back' ? wz + nudge : wz,
+                        ]}
+                        rotation={[0, wall.rotationY, 0]}
+                      >
+                        <planeGeometry args={[tileSize, tileSize]} />
+                        <meshBasicMaterial
+                          color={wallPreviewState.valid ? '#4E6E5D' : '#C84B31'}
+                          transparent
+                          opacity={0.58}
+                          side={THREE.DoubleSide}
+                          depthWrite={false}
+                        />
+                      </mesh>
+                    );
+                  })}
               </group>
             );
           })}

@@ -5,10 +5,14 @@ import {
   getDynamicChairTransform,
   getSurfaceGridsForRoom,
 } from '../lib/gridUtils.ts';
+import { useAuthStore } from './useAuthStore.ts';
+import { useUserStore } from './useUserStore.ts';
 import {
   DEFAULT_ROOM_ITEMS,
+  DEFAULT_ROOM_SLOT_ID,
   DEFAULT_STARTER_ITEMS,
   migratePersistedRoomState,
+  selectActiveRoomSlot,
   useRoomStore,
 } from './useRoomStore.ts';
 
@@ -97,5 +101,64 @@ describe('useRoomStore edit actions', () => {
 
     useRoomStore.getState().setRoomItems(snapshot, 'starter_room');
     expect(useRoomStore.getState().placedItemsByRoom.starter_room).toEqual(snapshot);
+  });
+
+  it('enforces 2-slot Free cap, supports CRUD, and supports 50x50 expansion placement', () => {
+    useAuthStore.setState({ currentUser: null });
+    useUserStore.setState({
+      coins: 50000,
+      isPro: false,
+      extraRoomSlots: 0,
+      maxUnlockedGridSize: 8,
+    });
+    useRoomStore.setState({
+      rooms: [
+        {
+          id: DEFAULT_ROOM_SLOT_ID,
+          name: 'My Study Room',
+          gridSize: 8,
+          floorFinishId: 'floor_oak_default',
+          wallFinishId: 'wall_plaster_default',
+          timeAtmosphereOverride: null,
+          placedItems: DEFAULT_STARTER_ITEMS.map((i) => ({ ...i })),
+          petConfig: { enabled: false, name: 'Mochi', coatId: 'cream_calico' },
+          updatedAt: Date.now(),
+        },
+      ],
+      activeRoomSlotId: DEFAULT_ROOM_SLOT_ID,
+      placedItemsByRoom: { starter_room: DEFAULT_STARTER_ITEMS.map((i) => ({ ...i })) },
+    });
+
+    // Cannot delete the last remaining room slot
+    expect(useRoomStore.getState().deleteRoomSlot(DEFAULT_ROOM_SLOT_ID)).toBe(false);
+
+    // Create 2nd Free slot succeeds; 3rd Free slot is rejected by cap
+    const second = useRoomStore.getState().createRoomSlot('Midnight Atelier');
+    expect(second).not.toBeNull();
+    expect(useRoomStore.getState().rooms).toHaveLength(2);
+    expect(useRoomStore.getState().createRoomSlot('Third Room')).toBeNull();
+
+    // Rename and switch works
+    expect(useRoomStore.getState().renameRoomSlot(second!.id, 'Warm Loft')).toBe(true);
+    expect(selectActiveRoomSlot(useRoomStore.getState()).name).toBe('Warm Loft');
+    expect(useRoomStore.getState().switchRoomSlot(DEFAULT_ROOM_SLOT_ID)).toBe(true);
+
+    // Unlock 50x50 and place an item at far corner (48, 48)
+    expect(useUserStore.getState().unlockGridSize(50)).toBe(true);
+    expect(useRoomStore.getState().setActiveRoomGridSize(50)).toBe(true);
+    expect(selectActiveRoomSlot(useRoomStore.getState()).gridSize).toBe(50);
+    const placedFar = useRoomStore.getState().placeItem({
+      instanceId: 'far_stool_50',
+      itemId: 'furn_stool',
+      layer: 'main',
+      gridX: 48,
+      gridZ: 48,
+      rotation: 0,
+    });
+    expect(placedFar).toBe(true);
+
+    // Delete 2nd slot succeeds and leaves 1 room
+    expect(useRoomStore.getState().deleteRoomSlot(second!.id)).toBe(true);
+    expect(useRoomStore.getState().rooms).toHaveLength(1);
   });
 });

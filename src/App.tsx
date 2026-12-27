@@ -5,6 +5,7 @@ import type { PetMood } from './components/canvas/Pet.tsx';
 import { Scene } from './components/canvas/Scene.tsx';
 import { AuthModal } from './components/hud/AuthModal.tsx';
 import { AvatarStudioModal } from './components/hud/AvatarStudioModal.tsx';
+import { CoinStoreModal } from './components/hud/CoinStoreModal.tsx';
 import { FeedbackModal } from './components/hud/FeedbackModal.tsx';
 import { ItemThumbnail } from './components/hud/ItemThumbnail.tsx';
 import { LegalCreditsModal } from './components/hud/LegalCreditsModal.tsx';
@@ -92,6 +93,7 @@ export function App() {
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
   const [isAvatarStudioOpen, setIsAvatarStudioOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
+  const [isCoinStoreOpen, setIsCoinStoreOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
   const [isCelebrating, setIsCelebrating] = useState(false);
   const [isCoffeeSteaming, setIsCoffeeSteaming] = useState(false);
@@ -156,6 +158,7 @@ export function App() {
     if (currentPhase === 'focus') {
       setIsShopOpen(false);
       setIsAvatarStudioOpen(false);
+      setIsCoinStoreOpen(false);
       setPendingItemId(null);
       setSelectedInstanceId(null);
       setIsMovingSelected(false);
@@ -403,6 +406,7 @@ export function App() {
       } else if (event.key === 'Escape' && !isEditMode) {
         setIsShopOpen(false);
         setIsAvatarStudioOpen(false);
+        setIsCoinStoreOpen(false);
         setIsProfileOpen(false);
         setIsAuthOpen(false);
         setIsFeedbackOpen(false);
@@ -628,7 +632,12 @@ export function App() {
         }}
         onPetted={(petName) => showToast(`${petName} purrs happily!`)}
         isOverlayPaused={
-          isProfileOpen || isAuthOpen || isFeedbackOpen || isCreditsOpen || isAvatarStudioOpen
+          isProfileOpen ||
+          isAuthOpen ||
+          isFeedbackOpen ||
+          isCreditsOpen ||
+          isAvatarStudioOpen ||
+          isCoinStoreOpen
         }
         isLiveModalOpen={isShopOpen}
       />
@@ -652,6 +661,7 @@ export function App() {
         onOpenCredits={() => setIsCreditsOpen(true)}
         onOpenAvatarStudio={() => setIsAvatarStudioOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
+        onOpenCoinStore={() => setIsCoinStoreOpen(true)}
         onToggleEditMode={handleToggleEditMode}
       />
 
@@ -989,6 +999,12 @@ export function App() {
         onNotify={showToast}
       />
 
+      <CoinStoreModal
+        isOpen={isCoinStoreOpen}
+        onClose={() => setIsCoinStoreOpen(false)}
+        onNotify={showToast}
+      />
+
       <AuthModal
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
@@ -1013,6 +1029,7 @@ export function App() {
         !isEditMode &&
         !isShopOpen &&
         !isAvatarStudioOpen &&
+        !isCoinStoreOpen &&
         !isProfileOpen &&
         !isAuthOpen &&
         !isFeedbackOpen &&

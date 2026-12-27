@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_THEMES } from '../../data/rooms.ts';
 import { detectCharacterDeskContact } from '../../lib/deskInteraction.ts';
 import {
+  CELL_SIZE,
   getDynamicChairTransform,
   getFootprintWorldCenter,
   getSurfaceGridsForRoom,
 } from '../../lib/gridUtils.ts';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { captureError, trackStudyEvent } from '../../services/telemetry.ts';
-import { useRoomStore } from '../../store/useRoomStore.ts';
+import { selectActiveRoomSlot, useRoomStore } from '../../store/useRoomStore.ts';
 import {
   selectIsLockingIn,
   useSessionStore,
@@ -62,9 +63,10 @@ const DUST_MOTES: readonly { x: number; y: number; z: number; phase: number }[] 
 
 interface SkyBackdropProps {
   timeOfDay: TimeOfDay;
+  domeRadius?: number;
 }
 
-function SkyBackdrop({ timeOfDay }: SkyBackdropProps) {
+function SkyBackdrop({ timeOfDay, domeRadius = 48 }: SkyBackdropProps) {
   const topColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].skyTop));
   const horizonColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].skyHorizon));
   const bottomColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].skyBottom));
@@ -225,7 +227,7 @@ function SkyBackdrop({ timeOfDay }: SkyBackdropProps) {
   return (
     <group name="sky-backdrop">
       <mesh material={skyMaterial}>
-        <sphereGeometry args={[42, 32, 24]} />
+        <sphereGeometry args={[domeRadius, 32, 24]} />
       </mesh>
 
       {/* Warm sun disc */}
@@ -319,13 +321,21 @@ function SkyBackdrop({ timeOfDay }: SkyBackdropProps) {
 interface AtmosphereLightsProps {
   timeOfDay: TimeOfDay;
   batterySaver: boolean;
+  gridSize: number;
+  targetRef: MutableRefObject<THREE.Vector3>;
 }
 
-function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
+function AtmosphereLights({
+  timeOfDay,
+  batterySaver,
+  gridSize,
+  targetRef,
+}: AtmosphereLightsProps) {
   const { scene } = useThree();
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const sunRef = useRef<THREE.DirectionalLight>(null);
+  const sunTargetObjRef = useRef(new THREE.Object3D());
 
   const bgTargetRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].bgColor));
   const hemiSkyRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].hemiSkyColor));
@@ -338,6 +348,14 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
     if (!scene.background) {
       scene.background = new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].bgColor);
     }
+    const targetObj = sunTargetObjRef.current;
+    scene.add(targetObj);
+    if (sunRef.current) {
+      sunRef.current.target = targetObj;
+    }
+    return () => {
+      scene.remove(targetObj);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene]);
 
@@ -381,17 +399,36 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
         preset.sunIntensity,
         t,
       );
-      sunPosRef.current.set(
-        timeOfDay === 'morning' ? -0.8 : timeOfDay === 'afternoon' ? 0.85 : 0.35,
-        timeOfDay === 'noon' ? 4.8 : 2.9,
-        -4.2,
-      );
+
+      // On large rooms (>= 20x20), anchor the directional shadow frustum to the panned camera target
+      const floorSpan = gridSize * CELL_SIZE;
+      const anchorX = gridSize >= 20 ? targetRef.current.x : -2.0 + floorSpan / 2;
+      const anchorZ = gridSize >= 20 ? targetRef.current.z : -2.0 + floorSpan / 2;
+      sunTargetObjRef.current.position.set(anchorX, 0, anchorZ);
+      sunTargetObjRef.current.updateMatrixWorld();
+
+      const offsetX = timeOfDay === 'morning' ? -0.8 : timeOfDay === 'afternoon' ? 0.85 : 0.35;
+      const offsetY = timeOfDay === 'noon' ? 5.2 : 3.6;
+      const offsetZ = -4.6;
+      sunPosRef.current.set(anchorX + offsetX, offsetY, anchorZ + offsetZ);
       sunRef.current.position.lerp(sunPosRef.current, t);
+
+      const shadowHalf = gridSize >= 20 ? 7.2 : Math.max(3.8, floorSpan * 0.65);
+      const cam = sunRef.current.shadow.camera;
+      if (Math.abs(cam.right - shadowHalf) > 0.05) {
+        cam.left = -shadowHalf;
+        cam.right = shadowHalf;
+        cam.top = shadowHalf;
+        cam.bottom = -shadowHalf;
+        cam.far = Math.max(25, shadowHalf * 4.2);
+        cam.updateProjectionMatrix();
+      }
     }
   });
 
   const initial = TIME_OF_DAY_PRESETS[timeOfDay];
   const shadowSize = batterySaver ? 512 : 1024;
+  const initialHalf = gridSize >= 20 ? 7.2 : Math.max(3.8, gridSize * CELL_SIZE * 0.65);
 
   return (
     <>
@@ -412,12 +449,12 @@ function AtmosphereLights({ timeOfDay, batterySaver }: AtmosphereLightsProps) {
         castShadow
         shadow-mapSize={[shadowSize, shadowSize]}
         shadow-radius={3}
-        shadow-camera-left={-3.8}
-        shadow-camera-right={3.8}
-        shadow-camera-top={3.8}
-        shadow-camera-bottom={-3.8}
+        shadow-camera-left={-initialHalf}
+        shadow-camera-right={initialHalf}
+        shadow-camera-top={initialHalf}
+        shadow-camera-bottom={-initialHalf}
         shadow-camera-near={0.5}
-        shadow-camera-far={25}
+        shadow-camera-far={Math.max(25, initialHalf * 4.2)}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
       />
@@ -528,15 +565,26 @@ export function Scene({
 }: SceneProps) {
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
+  const activeSlot = useRoomStore(selectActiveRoomSlot);
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const batterySaver = useUserStore((s) => s.batterySaver);
   const renderStyle = useUserStore((s) => s.renderStyle);
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
+  const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const effectiveRoomId = previewRoomId ?? activeRoomId;
   const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'vroid_student';
   const roomTheme = ROOM_THEMES[effectiveRoomId] ?? ROOM_THEMES.starter_room;
+  const activeGridSize = Math.max(
+    activeSlot.gridSize,
+    starterRoomTier === 2 ? 12 : starterRoomTier === 1 ? 10 : 8,
+  );
+  const floorSpan = activeGridSize * CELL_SIZE;
+  const roomCenterX = -2.0 + floorSpan / 2;
+  const roomCenterZ = -2.0 + floorSpan / 2;
+  const cameraTargetRef = useRef(new THREE.Vector3(roomCenterX, 0.85, roomCenterZ));
+  const effectivePetId = activeSlot.petConfig.enabled ? (activePetId ?? 'pet_cat') : activePetId;
 
   const [webglLost, setWebglLost] = useState(false);
 
@@ -658,10 +706,15 @@ export function Scene({
             scale={6}
           />
         </Environment>
-        <SkyBackdrop timeOfDay={timeOfDay} />
+        <SkyBackdrop timeOfDay={timeOfDay} domeRadius={Math.max(48, floorSpan * 3.5)} />
         <WeatherEffects weather={activeWeather} />
-        <AtmosphereLights timeOfDay={timeOfDay} batterySaver={batterySaver} />
-        <CameraRig cameraMode={cameraMode} />
+        <AtmosphereLights
+          timeOfDay={timeOfDay}
+          batterySaver={batterySaver}
+          gridSize={activeGridSize}
+          targetRef={cameraTargetRef}
+        />
+        <CameraRig cameraMode={cameraMode} targetRef={cameraTargetRef} />
         <Room
           timeOfDay={timeOfDay}
           previewRoomId={previewRoomId}
@@ -676,15 +729,15 @@ export function Scene({
           onSelectInstance={onSelectInstance}
         />
         <ContactShadows
-          position={[0, 0.003, 0]}
+          position={[roomCenterX, 0.003, roomCenterZ]}
           opacity={0.28}
-          scale={5.2}
+          scale={Math.min(18, Math.max(5.2, floorSpan * 1.25))}
           blur={2.2}
           far={2.2}
           frames={1}
           resolution={256}
         />
-        {/* Per-Room Point Lights — zero light leak between Walnut Studio and NYC Apartment */}
+        {/* Per-Room Point Lights */}
         {roomTheme.lights.map((light) => (
           <pointLight
             key={`${effectiveRoomId}-${light.id}`}
@@ -703,7 +756,9 @@ export function Scene({
           deskContact={deskContact}
         />
         <Pet
-          petId={activePetId}
+          petId={effectivePetId}
+          petName={activeSlot.petConfig.name}
+          coatId={activeSlot.petConfig.coatId}
           mood={petMood}
           position={effectivePetPosition}
           rotationY={roomTheme.petRotationY}
