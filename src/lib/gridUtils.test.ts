@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHAIR_ANCHOR_CONFIGS,
   DEFAULT_SURFACE_ID,
+  getChairAnchorConfig,
   WINDOW_OPENING_HEIGHT,
   WINDOW_OPENING_WIDTH,
   canPlaceItem,
@@ -813,6 +815,22 @@ describe('gridUtils', () => {
     ]);
     expect(both?.position[0]).toBeCloseTo(0.0, 3);
     expect(both?.position[2]).toBeCloseTo(-1.05, 3);
+    expect(both?.seatStyle).toBe('executive');
+  });
+
+  it('resolves ChairAnchorConfig across task, executive, and lounge chairs', () => {
+    expect(getChairAnchorConfig('furn_chair_wood').style).toBe('task');
+    expect(getChairAnchorConfig('furn_chair_boss').style).toBe('executive');
+    expect(getChairAnchorConfig('furn_chair_papasan').style).toBe('lounge');
+    expect(getChairAnchorConfig('furn_togo_chair').style).toBe('lounge');
+    expect(Object.keys(CHAIR_ANCHOR_CONFIGS).length).toBeGreaterThanOrEqual(14);
+
+    // Lounge-only room seats character in lounge style
+    const loungeTransform = getDynamicChairTransform([
+      { instanceId: 'egg-1', itemId: 'furn_chair_egg', layer: 'main', gridX: 4, gridZ: 4, rotation: 0 },
+    ]);
+    expect(loungeTransform).not.toBeNull();
+    expect(loungeTransform?.seatStyle).toBe('lounge');
   });
 });
 

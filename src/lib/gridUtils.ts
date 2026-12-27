@@ -7,6 +7,8 @@ import {
   isWindowItemId,
 } from '../data/catalog.ts';
 import type {
+  ChairAnchorConfig,
+  ChairSeatStyle,
   PlacedItem,
   RoomGridBounds,
   RoomThemeId,
@@ -538,32 +540,79 @@ export function migrateLegacyWallSlot(slotId?: string): {
   }
 }
 
-export function getChairTuckOffset(itemId: string): number {
+export const REN_SEAT_COMPENSATION = {
+  yAdjust: -0.015,
+  zAdjust: 0.02,
+} as const;
+
+export const CHAIR_ANCHOR_CONFIGS: Record<string, ChairAnchorConfig> = {
+  furn_chair_wood: { offset: [0, 0, -0.12], style: 'task' },
+  furn_chair_walnut: { offset: [0, 0, -0.12], style: 'task' },
+  furn_chair_nyc: { offset: [0, 0, -0.12], style: 'task' },
+  furn_chair_kos: { offset: [0, 0, -0.12], style: 'task' },
+  furn_chair_eames: { offset: [0, 0, -0.12], style: 'task' },
+  furn_chair_retro_office: { offset: [0, 0, -0.12], style: 'task' },
+  furn_chair_ergo: { offset: [0, 0, -0.12], style: 'task' },
+  furn_chair_boss: { offset: [0, 0.01, -0.55], style: 'executive' },
+  furn_chair_walnut_tuft: { offset: [0, 0.01, -0.12], style: 'executive' },
+  furn_chair_exec_cream: { offset: [0, 0.01, -0.12], style: 'executive' },
+  furn_chair_papasan: { offset: [0, -0.02, -0.08], style: 'lounge' },
+  furn_chair_egg: { offset: [0, 0.0, -0.1], style: 'lounge' },
+  furn_chair_ball: { offset: [0, -0.01, -0.08], style: 'lounge' },
+  furn_armchair_nyc: { offset: [0, -0.01, -0.08], style: 'lounge' },
+  furn_togo_chair: { offset: [0, -0.04, -0.06], style: 'lounge' },
+};
+
+export function getChairAnchorConfig(itemId: string): ChairAnchorConfig {
+  const catalogAnchor = getCatalogItem(itemId)?.seatAnchor;
+  if (catalogAnchor) return catalogAnchor;
+  const preset = CHAIR_ANCHOR_CONFIGS[itemId];
+  if (preset) return preset;
   const footprint = getCatalogItem(itemId)?.footprint ?? [1, 1];
-  return footprint[1] >= 2 ? 0.55 : 0.12;
+  return {
+    offset: [0, 0, footprint[1] >= 2 ? -0.55 : -0.12],
+    style: footprint[1] >= 2 ? 'executive' : 'task',
+  };
+}
+
+export function getChairTuckOffset(itemId: string): number {
+  const anchor = getChairAnchorConfig(itemId);
+  return Math.abs(anchor.offset[2]);
 }
 
 export function getDynamicChairTransform(
   placedItems: readonly PlacedItem[],
-): { position: [number, number, number]; rotationY: number } | null {
+): { position: [number, number, number]; rotationY: number; seatStyle: ChairSeatStyle; chairItemId: string } | null {
   const chairs = placedItems.filter(
     (item) =>
-      isChairItemId(item.itemId) &&
+      (isChairItemId(item.itemId) || Boolean(CHAIR_ANCHOR_CONFIGS[item.itemId])) &&
       item.gridX !== undefined &&
       item.gridZ !== undefined,
   );
   if (chairs.length === 0) {
     return null;
   }
-  const chair = chairs.find((c) => c.itemId !== STARTER_CHAIR_ID) ?? chairs[0]!;
+  const deskChair = chairs.find((c) => isChairItemId(c.itemId) && c.itemId !== STARTER_CHAIR_ID);
+  const starterChair = chairs.find((c) => c.itemId === STARTER_CHAIR_ID);
+  const chair = deskChair ?? starterChair ?? chairs[0]!;
   const footprint = getCatalogItem(chair.itemId)?.footprint ?? [1, 1];
   const [cx, cz] = getFootprintWorldCenter(chair.gridX!, chair.gridZ!, footprint, chair.rotation);
   const rad = (chair.rotation * Math.PI) / 180;
-  const tuck = getChairTuckOffset(chair.itemId);
-  // Tuck chair seat along local -Z (chair forward direction)
+  const anchor = getChairAnchorConfig(chair.itemId);
+  const localX = anchor.offset[0];
+  const localY = Math.max(0, anchor.offset[1] + REN_SEAT_COMPENSATION.yAdjust);
+  const localZ = anchor.offset[2] + (anchor.style === 'lounge' ? REN_SEAT_COMPENSATION.zAdjust : 0);
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
   return {
-    position: [cx - tuck * Math.sin(rad), 0, cz - tuck * Math.cos(rad)],
+    position: [
+      cx + localX * cos + localZ * sin,
+      localY,
+      cz - localX * sin + localZ * cos,
+    ],
     rotationY: rad - Math.PI / 2,
+    seatStyle: anchor.style,
+    chairItemId: chair.itemId,
   };
 }
 

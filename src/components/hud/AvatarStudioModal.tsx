@@ -26,7 +26,7 @@ import {
   OUTFIT_TONES,
   type AvatarStudioTab,
 } from '../../data/avatarCatalog.ts';
-import { CHARACTER_LIST, CHARACTER_MODELS } from '../../data/rooms.ts';
+import { CHARACTER_LIST } from '../../data/rooms.ts';
 import { DEFAULT_DESK_CONTACT } from '../../lib/deskInteraction.ts';
 import {
   DEFAULT_CHARACTER_STYLE,
@@ -40,7 +40,7 @@ import type {
   CharacterStyle,
   SavedOutfit,
 } from '../../types/loftin.ts';
-import { Character } from '../canvas/Character.tsx';
+import { Character, type AvatarReactionClip } from '../canvas/Character.tsx';
 
 const STUDIO_TABS: readonly {
   id: AvatarStudioTab;
@@ -292,6 +292,8 @@ export function AvatarStudioModal({
   );
   const [spinAngle, setSpinAngle] = useState(0);
   const [isCelebratingPreview, setIsCelebratingPreview] = useState(false);
+  const [reactionClip, setReactionClip] = useState<AvatarReactionClip | null>(null);
+  const [reactionNonce, setReactionNonce] = useState(0);
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [newOutfitName, setNewOutfitName] = useState('');
 
@@ -340,20 +342,25 @@ export function AvatarStudioModal({
 
   if (!isOpen) return null;
 
-  const triggerJoyBounce = () => {
+  const triggerJoyBounce = (clip: AvatarReactionClip = 'Stand_React_Outfit') => {
     setIsCelebratingPreview(true);
+    setReactionClip(clip);
+    setReactionNonce((n) => n + 1);
     if (celebrateTimerRef.current !== null) {
       window.clearTimeout(celebrateTimerRef.current);
     }
     celebrateTimerRef.current = window.setTimeout(() => {
       setIsCelebratingPreview(false);
+      setReactionClip(null);
       celebrateTimerRef.current = null;
-    }, 950);
+    }, 1150);
   };
 
   const patchDraftStyle = (patch: Partial<CharacterStyle>, bounce = false) => {
     setDraftStyle((prev) => ({ ...prev, ...patch }));
-    if (bounce) triggerJoyBounce();
+    if (bounce) {
+      triggerJoyBounce(patch.hatId !== undefined ? 'Stand_React_Hat' : 'Stand_React_Outfit');
+    }
   };
 
   const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -451,7 +458,7 @@ export function AvatarStudioModal({
             camera={{ position: [0, 1.12, 4.75], fov: 32 }}
             gl={{ antialias: true, alpha: true }}
           >
-            <StageCameraRig isStanding={Boolean(CHARACTER_MODELS[draftCharacterId].standModelUrl)} />
+            <StageCameraRig isStanding />
             <ambientLight intensity={0.92} color="#FFF4E6" />
             <hemisphereLight args={['#FFF6EA', '#D4A57E', 0.65]} />
             <directionalLight
@@ -465,7 +472,7 @@ export function AvatarStudioModal({
             <directionalLight position={[-2.2, 2.2, -1.8]} intensity={0.55} color="#FFD8B2" />
 
             <group position={[0, 0, 0]} rotation={[0, spinAngle, 0]}>
-              <StudioPedestal showStool={!CHARACTER_MODELS[draftCharacterId].standModelUrl} />
+              <StudioPedestal showStool={false} />
               <Character
                 characterId={draftCharacterId}
                 state={isCelebratingPreview ? 'Celebrate' : 'Sit_Break'}
@@ -474,6 +481,8 @@ export function AvatarStudioModal({
                 deskContact={NO_DESK_STAGE_CONTACT}
                 styleOverride={draftStyle}
                 poseMode="standing"
+                reactionClip={reactionClip}
+                reactionNonce={reactionNonce}
               />
             </group>
           </Canvas>

@@ -106,6 +106,7 @@ function AnimatedGlbPet({
 }) {
   const gltf = useGLTF(url, '/draco/');
   const [burstUntil, setBurstUntil] = useState(0);
+  const activePetActionRef = useRef<THREE.AnimationAction | null>(null);
 
   const rig = useMemo(() => {
     const clone = gltf.scene.clone(true);
@@ -139,22 +140,56 @@ function AnimatedGlbPet({
     const body = clone.getObjectByName('Pet_Body') ?? null;
     const head = clone.getObjectByName('Pet_Head') ?? null;
     const tail = clone.getObjectByName('Pet_Tail') ?? null;
+    const hasClips = gltf.animations.length > 0;
+    const mixer = hasClips ? new THREE.AnimationMixer(clone) : null;
+    const actions = new Map<string, THREE.AnimationAction>();
+    if (mixer) {
+      for (const clip of gltf.animations) {
+        actions.set(clip.name, mixer.clipAction(clip));
+      }
+    }
     return {
       scene: clone,
       body,
       head,
       tail,
+      hasClips,
+      mixer,
+      actions,
       coatMats,
       clonedMats,
       headBaseY: head ? head.position.y : 0.255,
     };
-  }, [gltf.scene]);
+  }, [gltf.animations, gltf.scene]);
 
   useEffect(() => {
     return () => {
+      rig.mixer?.stopAllAction();
       for (const m of rig.clonedMats) m.dispose();
     };
   }, [rig]);
+
+  const targetPetClip =
+    Date.now() < burstUntil || mood === 'celebrate'
+      ? 'Pet_Happy'
+      : mood === 'sleep'
+        ? 'Pet_Sleep_Curled'
+        : 'Pet_Idle_Sit';
+
+  useEffect(() => {
+    if (!rig.hasClips || !rig.mixer) return;
+    const next =
+      rig.actions.get(targetPetClip) ??
+      rig.actions.get('Pet_Idle_Sit') ??
+      Array.from(rig.actions.values())[0];
+    if (!next) return;
+    const prev = activePetActionRef.current;
+    if (prev && prev !== next) {
+      prev.fadeOut(0.2);
+    }
+    next.reset().fadeIn(prev ? 0.2 : 0.01).play();
+    activePetActionRef.current = next;
+  }, [rig, targetPetClip, burstUntil]);
 
   useEffect(() => {
     const variant = getPetCoatVariant(coatId);
@@ -169,7 +204,11 @@ function AnimatedGlbPet({
     }
   }, [coatId, rig]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
+    if (rig.hasClips && rig.mixer) {
+      rig.mixer.update(Math.min(delta, 0.1));
+      return;
+    }
     const t = clock.elapsedTime;
     const isPetted = Date.now() < burstUntil;
     const effectiveMood: PetMood = isPetted ? 'celebrate' : mood;
