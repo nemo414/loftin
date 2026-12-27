@@ -163,7 +163,8 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         activeRoomId: safeActiveRoomId,
         activeCharacterId:
           cloudProfile?.active_character_id === 'nyc_guy' ||
-          cloudProfile?.active_character_id === 'anime_girl'
+          cloudProfile?.active_character_id === 'anime_girl' ||
+          cloudProfile?.active_character_id === 'vroid_student'
             ? (cloudProfile.active_character_id as CharacterId)
             : localUser.activeCharacterId,
         roomPreset:

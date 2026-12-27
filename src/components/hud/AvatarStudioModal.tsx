@@ -557,7 +557,8 @@ export function AvatarStudioModal({
                           >
                             <p className="truncate text-[12px] font-bold">{outfit.name}</p>
                             <p className="truncate text-[10px] text-[#7A6F65]">
-                              {outfit.characterId === 'anime_girl' ? 'Anime Girl' : 'NYC Guy'}
+                              {CHARACTER_LIST.find((c) => c.id === outfit.characterId)?.name ??
+                                'Avatar'}
                             </p>
                           </button>
                           <button

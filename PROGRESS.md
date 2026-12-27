@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Beta-Ready Release (36 Draco GLB Assets, Pinterest Cozy Studio Pack, Retention Loop, Launch Polish, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (20/20 files, 94/94 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,812,372` B (90 models, `<= 8 MB` CI cap), 26 floor & wall surface finishes, full-screen 3D Avatar Styling Studio (makeup, hats, neckwear, 360 turntable, favorite outfits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (20/20 files, 94/94 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `5,126,804` B (91 models including `loftin_char_vroid.glb` `314,432` B, `<= 8 MB` CI cap), 26 floor & wall surface finishes, full-screen 3D Avatar Styling Studio, `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 

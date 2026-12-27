@@ -184,7 +184,7 @@ function AnimatedGlbCharacter({
     const armR = clone.getObjectByName('Char_ArmR') ?? null;
 
     // Supplement facial features for minimalist GLB models missing brows/nose/mouth (e.g., Peter / nyc_guy)
-    if (head && !clone.getObjectByName('Char_Mouth')) {
+    if (head && !clone.getObjectByName('Char_Mouth') && !clone.getObjectByName('Char_Face')) {
       for (const eyeName of [
         'Char_EyeWhite_L',
         'Char_EyeWhite_R',
