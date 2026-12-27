@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Beta-Ready Release (36 Draco GLB Assets, Pinterest Cozy Studio Pack, Retention Loop, Launch Polish, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 82/82 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,072,108` B (59 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 85/85 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,261,816` B (65 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Architectural Desk Collection (`feat/architectural-desk-collection`)**:
+  - Exported 6 beveled Draco level-6 `.glb` desks via headless Blender 5.3 with exact tabletop height `Z = 0.744m` and bottom `Z = 0.0m`: `loftin_desk_compact.glb` (`18,484` B), `loftin_desk_exec_curve.glb` (`22,956` B), `loftin_desk_l_left.glb` (`28,096` B), `loftin_desk_l_right.glb` (`28,080` B), `loftin_desk_corner.glb` (`23,924` B), and `loftin_desk_command.glb` (`68,168` B, curved U-shaped cockpit workstation with dual PC-tower pedestals, telescoping silver lift columns, and built-in cup holder ring). Total payload is `4,261,816` B across `65` models (`<= 8 MB` CI budget).
+  - Added optional `occupiedOffsets` on `CatalogItem` in `src/types/loftin.ts` and updated `getOccupiedCells`, `canPlaceItem`, and `Room.tsx` previews so non-rectangular L-shaped, corner, and U-shaped desks keep their open inner seating bays free for chairs across all 4 rotations (`0`, `90`, `180`, `270`).
+  - Added `DESK_SURFACE_LAYOUTS` in `src/lib/gridUtils.ts` to emit world-rotated multi-wing desk sub-grids (2 wings for L-shaped and corner desks, 3 wings for the Command Cockpit desk), registered all 6 desks in `src/data/catalog.ts`, added procedural fallbacks in `src/components/canvas/FurnitureItem.tsx`, custom 64x64 SVG thumbnails in `src/components/hud/ItemThumbnail.tsx`, and unit tests in `src/lib/gridUtils.test.ts` and `src/lib/deskInteraction.test.ts`.
 - *2026-12-27:* Completed **Modular Room Theme Furniture Extraction (`feat/modular-room-theme-furniture`)**:
   - Stripped baked furniture from `public/models/loftin_studio.glb` (`253,028` B, down from `874,156` B), `public/models/loftin_room_nyc.glb` (`682,176` B, down from `1,854,044` B), and `src/components/canvas/IndoKosRoom.tsx`, keeping only pure architectural shells (floors, walls, windows, brick pillar, radiator).
   - Extracted 23 standalone Draco level-6 GLBs (11 Walnut Studio + 12 NYC Apartment) plus 9 procedural/animated Kamar Kos Hujan items (total `59` GLBs = `4,072,108` B, shrinking total payload by `541,644` B while keeping every asset under CI per-file caps).

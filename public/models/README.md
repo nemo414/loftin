@@ -18,9 +18,9 @@ Loftin supports lazy-loaded **Draco-compressed `.glb`** models with automatic fa
 Only `.glb` files for items currently placed in `placedItems` are fetched at runtime. If a file is missing, Loftin automatically renders the procedural placeholder without blocking.
 
 ## Current Draco `.glb` Models
-Total payload: `4,072,108` bytes (`59` models, `<= 8 MB` total CI budget, per-file caps enforced).
+Total payload: `4,261,816` bytes (`65` models, `<= 8 MB` total CI budget, per-file caps enforced).
 
-Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs.
+Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs, alongside 6 architectural desks (compact, curved executive, left/right L-shaped, rounded corner, and curved U-shaped command cockpit).
 
 | File | Bytes | Role |
 | :--- | ---: | :--- |
@@ -34,6 +34,7 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_armchair_nyc.glb` | 153,468 | Modern Lounge Armchair (extracted) |
 | `loftin_wall_shelf_walnut.glb` | 141,668 | LED Floating Shelves with ivy (extracted) |
 | `loftin_coffee_station.glb` | 121,824 | Coffee Station desk prop |
+| `loftin_desk_command.glb` | 68,168 | Command Cockpit curved U-shaped desk |
 | `loftin_rug_cream.glb` | 61,140 | Cream Woven Rug (extracted) |
 | `loftin_monitor_triple.glb` | 54,500 | Triple Monitor Rig (extracted, live screen overlay) |
 | `loftin_char_nyc.glb` | 51,792 | Peter avatar |
@@ -43,16 +44,21 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_chair_walnut.glb` | 32,784 | Studio Mesh Chair (extracted) |
 | `loftin_chair_ergo.glb` | 31,796 | Ergonomic Study Chair |
 | `loftin_shelf.glb` | 29,056 | White Bookshelf |
+| `loftin_desk_l_left.glb` | 28,096 | L-Shaped Desk (Right Wing) |
+| `loftin_desk_l_right.glb` | 28,080 | L-Shaped Desk (Left Wing) |
 | `loftin_bed_mod.glb` | 26,704 | Minimalist Bed |
 | `loftin_vinyl_stand.glb` | 26,564 | Vinyl Record Stand |
 | `loftin_wall_guitar.glb` | 26,176 | Wall Electric Guitar |
 | `loftin_dresser_nyc.glb` | 24,536 | NYC 4-Drawer Dresser (extracted) |
+| `loftin_desk_corner.glb` | 23,924 | Corner Rounded Desk |
+| `loftin_desk_exec_curve.glb` | 22,956 | Executive Curved Desk |
 | `loftin_wall_bookshelf_nyc.glb` | 22,240 | NYC Wall Book Tower (extracted) |
 | `loftin_sofa_cozy.glb` | 22,204 | Warm Lounge Sofa |
 | `loftin_wall_collage_nyc.glb` | 21,856 | NYC Note Collage (extracted) |
 | `loftin_wall_gallery.glb` | 19,916 | Gallery Art Grid |
 | `loftin_cactus.glb` | 19,004 | Mini Cactus |
 | `loftin_pc_tower.glb` | 18,648 | Warm RGB PC Tower |
+| `loftin_desk_compact.glb` | 18,484 | Compact Study Desk |
 | `loftin_bench_nyc.glb` | 18,336 | NYC Side Bench (extracted) |
 | `loftin_desk_nyc.glb` | 18,016 | NYC Steel Study Desk (extracted) |
 | `loftin_headphone_stand.glb` | 17,008 | Headphone & Pen Dock |

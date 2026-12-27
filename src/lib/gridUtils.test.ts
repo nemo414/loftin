@@ -502,4 +502,141 @@ describe('gridUtils', () => {
     expect(canPlaceItem(clockAt9, [], undefined, 'starter_room', { cols: 8, rows: 8 })).toBe(false);
     expect(canPlaceItem(clockAt9, [], undefined, 'starter_room', { cols: 10, rows: 10 })).toBe(true);
   });
+
+  it('handles non-rectangular occupiedOffsets across rotations and inner bay chair seating', () => {
+    // furn_desk_l_left: [4, 3] with right return wing only at [3, 2]
+    const lOffsets = [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [3, 2],
+    ] as const;
+
+    // 0 deg: wing at (3, 2)
+    expect(getOccupiedCells(0, 0, [4, 3], 0, lOffsets)).toContainEqual({ gridX: 3, gridZ: 2 });
+    expect(getOccupiedCells(0, 0, [4, 3], 0, lOffsets)).not.toContainEqual({ gridX: 1, gridZ: 2 });
+    // 90 deg: [ox, oz] -> [oz, W - 1 - ox] => (3, 2) -> (2, 0)
+    expect(getOccupiedCells(0, 0, [4, 3], 90, lOffsets)).toContainEqual({ gridX: 2, gridZ: 0 });
+    expect(getOccupiedCells(0, 0, [4, 3], 90, lOffsets)).not.toContainEqual({ gridX: 2, gridZ: 2 });
+    // 180 deg: [ox, oz] -> [W - 1 - ox, D - 1 - oz] => (3, 2) -> (0, 0)
+    expect(getOccupiedCells(0, 0, [4, 3], 180, lOffsets)).toContainEqual({ gridX: 0, gridZ: 0 });
+    expect(getOccupiedCells(0, 0, [4, 3], 180, lOffsets)).not.toContainEqual({ gridX: 2, gridZ: 0 });
+    // 270 deg: [ox, oz] -> [D - 1 - oz, ox] => (3, 2) -> (0, 3)
+    expect(getOccupiedCells(0, 0, [4, 3], 270, lOffsets)).toContainEqual({ gridX: 0, gridZ: 3 });
+    expect(getOccupiedCells(0, 0, [4, 3], 270, lOffsets)).not.toContainEqual({ gridX: 0, gridZ: 1 });
+
+    const lDesk: PlacedItem = {
+      instanceId: 'l-desk-1',
+      itemId: 'furn_desk_l_left',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+    const chairInBay: PlacedItem = {
+      instanceId: 'chair-bay',
+      itemId: 'furn_chair_wood',
+      layer: 'main',
+      gridX: 3,
+      gridZ: 2,
+      rotation: 0,
+    };
+    const chairOnWing: PlacedItem = { ...chairInBay, gridX: 5, gridZ: 2 };
+    expect(canPlaceItem(chairInBay, [lDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(chairOnWing, [lDesk], undefined, 'starter_room')).toBe(false);
+
+    // Command Cockpit Desk: U-shaped with open bay at (1,2) & (2,2), wings at (0,2) & (3,2)
+    const cmdDesk: PlacedItem = {
+      instanceId: 'cmd-1',
+      itemId: 'furn_desk_command',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+    expect(canPlaceItem({ ...chairInBay, gridX: 3, gridZ: 2 }, [cmdDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem({ ...chairInBay, gridX: 4, gridZ: 2 }, [cmdDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem({ ...chairInBay, gridX: 2, gridZ: 2 }, [cmdDesk], undefined, 'starter_room')).toBe(false);
+    expect(canPlaceItem({ ...chairInBay, gridX: 5, gridZ: 2 }, [cmdDesk], undefined, 'starter_room')).toBe(false);
+  });
+
+  it('emits multi-wing surface sub-grids and supports prop placement on desk wings', () => {
+    const lDeskLeft: PlacedItem = {
+      instanceId: 'l-left',
+      itemId: 'furn_desk_l_left',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+    const lSurfaces = getSurfaceGridsForRoom('starter_room', [lDeskLeft]);
+    expect(lSurfaces.map((s) => s.id)).toEqual([DEFAULT_SURFACE_ID, `${DEFAULT_SURFACE_ID}_wing_r`]);
+
+    const lDeskRight: PlacedItem = {
+      instanceId: 'l-right',
+      itemId: 'furn_desk_l_right',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+    expect(getSurfaceGridsForRoom('starter_room', [lDeskRight]).map((s) => s.id)).toEqual([
+      DEFAULT_SURFACE_ID,
+      `${DEFAULT_SURFACE_ID}_wing_l`,
+    ]);
+
+    const cornerDesk: PlacedItem = {
+      instanceId: 'corner-1',
+      itemId: 'furn_desk_corner',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+    expect(getSurfaceGridsForRoom('starter_room', [cornerDesk]).map((s) => s.id)).toEqual([
+      DEFAULT_SURFACE_ID,
+      `${DEFAULT_SURFACE_ID}_wing_l`,
+    ]);
+
+    const cmdDesk: PlacedItem = {
+      instanceId: 'cmd-1',
+      itemId: 'furn_desk_command',
+      layer: 'main',
+      gridX: 2,
+      gridZ: 0,
+      rotation: 0,
+    };
+    expect(getSurfaceGridsForRoom('starter_room', [cmdDesk]).map((s) => s.id)).toEqual([
+      DEFAULT_SURFACE_ID,
+      `${DEFAULT_SURFACE_ID}_wing_l`,
+      `${DEFAULT_SURFACE_ID}_wing_r`,
+    ]);
+
+    const mugOnRightWing: PlacedItem = {
+      instanceId: 'mug-r',
+      itemId: 'prop_mug',
+      layer: 'surface',
+      surfaceId: `${DEFAULT_SURFACE_ID}_wing_r`,
+      surfaceX: 1,
+      surfaceZ: 1,
+      rotation: 0,
+    };
+    const mugOnLeftWing: PlacedItem = {
+      ...mugOnRightWing,
+      instanceId: 'mug-l',
+      surfaceId: `${DEFAULT_SURFACE_ID}_wing_l`,
+    };
+    expect(canPlaceItem(mugOnRightWing, [lDeskLeft], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mugOnLeftWing, [lDeskLeft], undefined, 'starter_room')).toBe(false);
+    expect(canPlaceItem(mugOnRightWing, [cmdDesk], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(mugOnLeftWing, [cmdDesk], undefined, 'starter_room')).toBe(true);
+    expect(
+      canPlaceItem({ ...mugOnRightWing, surfaceX: 2 }, [cmdDesk], undefined, 'starter_room'),
+    ).toBe(false);
+  });
 });
