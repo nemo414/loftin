@@ -59,6 +59,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 30,
     footprint: [1, 1],
     color: '#D96B43',
+    modelUrl: '/models/loftin_mug.glb',
   },
   {
     id: 'prop_books',
@@ -67,6 +68,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 40,
     footprint: [1, 1],
     color: '#7A9A7E',
+    modelUrl: '/models/loftin_books.glb',
   },
   {
     id: 'prop_cactus',
@@ -75,6 +77,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 45,
     footprint: [1, 1],
     color: '#6C946B',
+    modelUrl: '/models/loftin_cactus.glb',
   },
   {
     id: 'wall_poster_1',
@@ -107,6 +110,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 100,
     footprint: [1, 1],
     color: '#E6A756',
+    modelUrl: '/models/loftin_desk_lamp.glb',
   },
   {
     id: 'floor_rug_1',
@@ -132,6 +136,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 150,
     footprint: [1, 1],
     color: '#D96B43',
+    modelUrl: '/models/loftin_stool.glb',
   },
   {
     id: LAPTOP_ITEM_ID,
@@ -148,6 +153,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 180,
     footprint: [1, 2],
     color: '#C85A38',
+    modelUrl: '/models/loftin_wall_guitar.glb',
   },
   {
     id: 'furn_plant_lg',
@@ -156,6 +162,7 @@ export const CATALOG: readonly CatalogItem[] = [
     price: 200,
     footprint: [1, 1],
     color: '#5B825E',
+    modelUrl: '/models/loftin_plant_monstera.glb',
   },
   {
     id: 'furn_chair_ergo',
