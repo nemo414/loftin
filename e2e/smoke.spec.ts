@@ -85,4 +85,38 @@ test.describe('Loftin critical user flows', () => {
     );
     expect(hasOverflow).toBe(false);
   });
+
+  test('6. Sound mixer switches cleanly between Ambience and Spotify tabs without external load', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Sound and battery' }).click();
+
+    const mixer = page.getByRole('complementary', {
+      name: 'Ambient sound mixer and Spotify player',
+    });
+    await expect(mixer).toBeVisible();
+    await expect(mixer.getByRole('tab', { name: 'Ambience' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(mixer.locator('iframe')).toHaveCount(0);
+
+    await mixer.getByRole('tab', { name: 'Spotify' }).click();
+    await expect(mixer.getByRole('tab', { name: 'Spotify' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(mixer.getByText('Focus Playlists')).toBeVisible();
+    await expect(mixer.getByRole('button', { name: 'Lo-Fi Beats' })).toBeVisible();
+    await expect(mixer.locator('iframe')).toHaveCount(0);
+
+    await mixer.getByLabel('Spotify playlist or track link').fill('https://evil.example/bad');
+    await mixer.getByRole('button', { name: 'Load' }).click();
+    await expect(mixer.getByRole('alert')).toBeVisible();
+    await expect(mixer.locator('iframe')).toHaveCount(0);
+
+    await mixer.getByRole('tab', { name: 'Ambience' }).click();
+    await expect(mixer.getByText('Cozy Lofi Chords')).toBeVisible();
+  });
 });
