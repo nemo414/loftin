@@ -3,6 +3,7 @@ import {
   BatteryCharging,
   Bell,
   CloudRain,
+  Disc3,
   Flower2,
   Grid3x3,
   Music2,
@@ -14,6 +15,13 @@ import {
   X,
 } from 'lucide-react';
 import { PIXEL_MODE_ITEM_ID } from '../../data/catalog.ts';
+import {
+  buildSpotifyEmbedUrl,
+  loadSavedSpotifyLinks,
+  removeCustomSpotifyLink,
+  saveCustomSpotifyLink,
+  type SpotifyTrackRef,
+} from '../../lib/spotify.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import {
   getNotificationPermission,
@@ -26,6 +34,7 @@ import {
 } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
+import { SpotifyPanel } from './SpotifyPanel.tsx';
 
 type SoundChannelId = 'lofi' | 'rain' | 'brown' | 'white' | 'snow' | 'petals';
 
@@ -293,6 +302,11 @@ export function SoundMixer({
   const setRenderStyle = useUserStore((s) => s.setRenderStyle);
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const [notifHint, setNotifHint] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'ambience' | 'spotify'>('ambience');
+  const [activeSpotify, setActiveSpotify] = useState<SpotifyTrackRef | null>(null);
+  const [savedSpotifyLinks, setSavedSpotifyLinks] = useState<SpotifyTrackRef[]>(() =>
+    loadSavedSpotifyLinks(),
+  );
 
   const [volumes, setVolumes] = useState<ChannelVolumes>({
     lofi: 0,
@@ -312,8 +326,8 @@ export function SoundMixer({
   );
 
   useEffect(() => {
-    onActiveChange?.(hasActiveSound);
-  }, [hasActiveSound, onActiveChange]);
+    onActiveChange?.(hasActiveSound || activeSpotify !== null);
+  }, [hasActiveSound, activeSpotify, onActiveChange]);
 
   // Apply volume updates smoothly and suspend AudioContext when silent.
   useEffect(() => {
@@ -359,7 +373,7 @@ export function SoundMixer({
     };
   }, []);
 
-  if (!isOpen) return null;
+  if (!isOpen && !activeSpotify) return null;
 
   const isDark = isDarkAtmosphere(timeOfDay);
   const glassClass = isDark ? 'studio-glass-dark' : 'studio-glass-light';
@@ -383,42 +397,107 @@ export function SoundMixer({
     setVolumes((prev) => ({ ...prev, ...presetVolumes }));
   };
 
+  const handleSaveCustomLink = (track: SpotifyTrackRef) => {
+    setSavedSpotifyLinks(saveCustomSpotifyLink(track));
+  };
+
+  const handleRemoveCustomLink = (uri: string) => {
+    setSavedSpotifyLinks(removeCustomSpotifyLink(uri));
+  };
+
   const activeFps = batterySaver || isLockingIn ? 28 : 60;
+  const isSpotifyVisible = isOpen && activeTab === 'spotify';
 
   return (
     <aside
-      aria-label="Ambient sound mixer and performance settings"
-      className={`animate-loftin-in pointer-events-auto fixed right-3 top-14 z-30 w-76 max-w-[calc(100vw-1.5rem)] rounded-[24px] p-4 sm:right-4 sm:top-16 ${glassClass}`}
+      aria-label={isOpen ? 'Ambient sound mixer and Spotify player' : undefined}
+      aria-hidden={!isOpen || undefined}
+      className={
+        isOpen
+          ? `animate-loftin-in studio-scroll pointer-events-auto fixed right-3 top-14 z-30 max-h-[calc(100vh-4.5rem)] w-76 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[24px] p-4 sm:right-4 sm:top-16 ${glassClass}`
+          : 'pointer-events-none fixed -left-[9999px] top-0 h-[152px] w-76 opacity-0'
+      }
     >
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Volume2 className="h-4 w-4 text-accent-primary" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">Ambient Sound</h2>
-        </div>
-
-        <div className="flex items-center gap-1">
-          {hasActiveSound && (
-            <button
-              type="button"
-              onClick={muteAll}
-              className={`flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${mutedTextClass} ${hoverItemClass}`}
+      {isOpen && (
+        <div key="mixer-ui">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div
+              role="tablist"
+              aria-label="Audio source"
+              className={`flex items-center gap-0.5 rounded-full p-0.5 ${cardBgClass}`}
             >
-              <VolumeX className="h-3 w-3" aria-hidden="true" />
-              <span>Mute</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close sound mixer"
-            className={`cursor-pointer rounded-full p-1 ${mutedTextClass} ${hoverItemClass}`}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'ambience'}
+                onClick={() => setActiveTab('ambience')}
+                className={`flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  activeTab === 'ambience'
+                    ? isDark
+                      ? 'bg-white text-[#181C24] shadow-xs'
+                      : 'bg-[#242220] text-[#FAF8F4] shadow-xs'
+                    : `${mutedTextClass} ${hoverItemClass}`
+                }`}
+              >
+                <Volume2 className="h-3 w-3" aria-hidden="true" />
+                <span>Ambience</span>
+                {hasActiveSound && activeTab !== 'ambience' && (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-accent-secondary"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'spotify'}
+                onClick={() => setActiveTab('spotify')}
+                className={`flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  activeTab === 'spotify'
+                    ? isDark
+                      ? 'bg-white text-[#181C24] shadow-xs'
+                      : 'bg-[#242220] text-[#FAF8F4] shadow-xs'
+                    : `${mutedTextClass} ${hoverItemClass}`
+                }`}
+              >
+                <Disc3 className="h-3 w-3" aria-hidden="true" />
+                <span>Spotify</span>
+                {activeSpotify && (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            </div>
 
-      {/* Quick Atmosphere Presets */}
+            <div className="flex shrink-0 items-center gap-1">
+              {hasActiveSound && (
+                <button
+                  type="button"
+                  onClick={muteAll}
+                  title="Mute ambient sounds"
+                  aria-label="Mute ambient sounds"
+                  className={`cursor-pointer rounded-full p-1 ${mutedTextClass} ${hoverItemClass}`}
+                >
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close sound mixer"
+                className={`cursor-pointer rounded-full p-1 ${mutedTextClass} ${hoverItemClass}`}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {activeTab === 'ambience' ? (
+            <>
+              {/* Quick Atmosphere Presets */}
       <div className="mb-2.5 flex flex-wrap gap-1.5">
         {SOUND_PRESETS.map((preset) => (
           <button
@@ -610,6 +689,44 @@ export function SoundMixer({
               }`}
             />
           </button>
+        </div>
+      )}
+            </>
+          ) : (
+            <SpotifyPanel
+              activeTrack={activeSpotify}
+              savedLinks={savedSpotifyLinks}
+              isDark={isDark}
+              onSelectTrack={setActiveSpotify}
+              onSaveCustomLink={handleSaveCustomLink}
+              onRemoveCustomLink={handleRemoveCustomLink}
+              onStop={() => setActiveSpotify(null)}
+            />
+          )}
+        </div>
+      )}
+
+      {activeSpotify && (
+        <div
+          key="spotify-embed"
+          className={
+            isSpotifyVisible
+              ? 'mt-2.5 h-[152px] w-full overflow-hidden rounded-2xl'
+              : !isOpen
+                ? 'h-[152px] w-full'
+                : 'pointer-events-none h-0 overflow-hidden opacity-0'
+          }
+        >
+          <iframe
+            title="Spotify Study Player"
+            src={buildSpotifyEmbedUrl(activeSpotify, true)}
+            width="100%"
+            height="152"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="block border-0"
+          />
         </div>
       )}
     </aside>
