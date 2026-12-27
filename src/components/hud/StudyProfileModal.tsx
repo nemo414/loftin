@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, BarChart3, Clock, Coins, Download, Flame, Lock, Sparkles, X } from 'lucide-react';
+import { Award, BarChart3, Clock, Coins, Download, Flame, Lock, Share2, Sparkles, Target, X } from 'lucide-react';
 import {
   JOURNEY_CHAPTERS,
   ROOM_LEVEL_NAMES,
@@ -8,10 +8,16 @@ import {
   getUnlockedChapterIds,
 } from '../../lib/progression.ts';
 import {
+  buildChapterShareCardData,
+  buildSummaryShareCardData,
+  downloadShareCardPng,
+} from '../../lib/shareCard.ts';
+import {
   MIN_PROFILE_SESSIONS,
   STUDY_METHOD_LABELS,
   analyzeStudySessions,
   computeDailyStreak,
+  computeTodayFocusMinutes,
   exportReflectionsMarkdown,
 } from '../../lib/studyAnalytics.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
@@ -103,6 +109,8 @@ function PolaroidArtwork({ chapterId }: PolaroidArtworkProps) {
   }
 }
 
+const DAILY_GOAL_PRESETS = [30, 60, 90, 120, 180] as const;
+
 export function StudyProfileModal({
   isOpen,
   onClose,
@@ -111,12 +119,16 @@ export function StudyProfileModal({
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
   const ownedCount = useUserStore((s) => s.ownedItemIds.length);
   const studyArc = useUserStore((s) => s.studyArc) ?? 'exam';
+  const dailyGoalMinutes = useUserStore((s) => s.dailyGoalMinutes) ?? 60;
+  const setDailyGoalMinutes = useUserStore((s) => s.setDailyGoalMinutes);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
   const summary = analyzeStudySessions(sessionLogs);
   const streak = computeDailyStreak(sessionLogs);
+  const todayMinutes = computeTodayFocusMinutes(sessionLogs);
+  const goalPct = Math.min(100, Math.round((todayMinutes / Math.max(15, dailyGoalMinutes)) * 100));
   const roomLevel = computeRoomLevel(summary.totalMinutes, ownedCount);
   const unlockedChapters = getUnlockedChapterIds(summary.totalMinutes);
   const activeArcMeta = STUDY_ARCS.find((a) => a.id === studyArc) ?? STUDY_ARCS[0];
@@ -149,19 +161,78 @@ export function StudyProfileModal({
       className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
     >
       <div className={`animate-loftin-in studio-scroll max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-[26px] p-5 ${glassClass}`}>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-accent-primary" aria-hidden="true" />
             <h2 className="text-base font-semibold">Study Profile</h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close study profile"
-            className={`cursor-pointer rounded-full p-1 ${mutedTextClass} ${hoverItemClass}`}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                downloadShareCardPng(
+                  buildSummaryShareCardData({
+                    totalSessions: summary.totalSessions,
+                    totalMinutes: summary.totalMinutes,
+                    todayMinutes,
+                    dailyGoalMinutes,
+                    streakDays: streak,
+                    topMethod: summary.topMethod,
+                    roomLevel,
+                  }),
+                  'loftin-study-summary.png',
+                )
+              }
+              className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-colors ${cardBgClass} ${hoverItemClass}`}
+            >
+              <Share2 className="h-3 w-3 text-accent-primary" aria-hidden="true" />
+              <span>Share Summary</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close study profile"
+              className={`cursor-pointer rounded-full p-1 ${mutedTextClass} ${hoverItemClass}`}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Daily Focus Goal */}
+        <div className={`mb-4 rounded-xl p-3 ${cardBgClass}`}>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold">
+              <Target className="h-3.5 w-3.5 text-accent-secondary" aria-hidden="true" />
+              <span>Daily Focus Goal</span>
+            </div>
+            <span className="font-mono text-[11px] tabular-nums">
+              {todayMinutes}m / {dailyGoalMinutes}m ({goalPct}%)
+            </span>
+          </div>
+          <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+            <div
+              className="h-full rounded-full bg-accent-secondary transition-all"
+              style={{ width: `${goalPct}%` }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {DAILY_GOAL_PRESETS.map((goal) => (
+              <button
+                key={goal}
+                type="button"
+                onClick={() => setDailyGoalMinutes(goal)}
+                aria-pressed={dailyGoalMinutes === goal}
+                className={`cursor-pointer rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium transition-colors ${
+                  dailyGoalMinutes === goal
+                    ? 'bg-accent-secondary text-white'
+                    : `${mutedTextClass} ${hoverItemClass}`
+                }`}
+              >
+                {goal}m
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Summary KPIs */}
@@ -326,14 +397,37 @@ export function StudyProfileModal({
                       {activeArcMeta.label} · {hrs}h Milestone
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedChapterId(null)}
-                    aria-label="Close polaroid preview"
-                    className="cursor-pointer rounded-full p-1 text-[#6A655E] hover:bg-black/8"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadShareCardPng(
+                          buildChapterShareCardData({
+                            chapterTitle: chapter.title,
+                            caption: chapter.caption,
+                            arcLabel: activeArcMeta.label,
+                            requiredHours: hrs,
+                            totalMinutes: summary.totalMinutes,
+                            roomLevel,
+                            streakDays: streak,
+                          }),
+                          `loftin-chapter-${hrs}h.png`,
+                        )
+                      }
+                      className="flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#242220] px-2.5 text-[10px] font-semibold text-[#FAF8F4] hover:opacity-90"
+                    >
+                      <Download className="h-3 w-3" aria-hidden="true" />
+                      <span>Download PNG</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChapterId(null)}
+                      aria-label="Close polaroid preview"
+                      className="cursor-pointer rounded-full p-1 text-[#6A655E] hover:bg-black/8"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
