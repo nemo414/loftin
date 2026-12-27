@@ -17,37 +17,56 @@ Loftin supports lazy-loaded **Draco-compressed `.glb`** models with automatic fa
 
 Only `.glb` files for items currently placed in `placedItems` are fetched at runtime. If a file is missing, Loftin automatically renders the procedural placeholder without blocking.
 
-## Current Draco `.glb` Hero Models
-Total payload: `4,613,932` bytes (`36` models, `<= 8 MB` total CI budget, per-file caps enforced).
+## Current Draco `.glb` Models
+Total payload: `4,072,108` bytes (`59` models, `<= 8 MB` total CI budget, per-file caps enforced).
+
+Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs.
 
 | File | Bytes | Role |
 | :--- | ---: | :--- |
-| `loftin_room_nyc.glb` | 1,854,044 | NYC Winter Apartment shell |
-| `loftin_character.glb` | 958,820 | Yuki avatar |
-| `loftin_studio.glb` | 874,156 | Warm Walnut Studio shell |
+| `loftin_character.glb` | 958,780 | Yuki avatar |
+| `loftin_room_nyc.glb` | 682,176 | NYC Winter Apartment architectural shell |
+| `loftin_studio.glb` | 253,028 | Warm Walnut Studio architectural shell |
+| `loftin_credenza_walnut.glb` | 237,200 | Walnut Book Credenza (extracted) |
 | `loftin_pet_cat.glb` | 215,152 | Mochi the Persian Cat (`Pet_Body`, `Pet_Head`, `Pet_Tail`) |
+| `loftin_alcove_shelf.glb` | 181,012 | Slatted Alcove Shelf (extracted) |
+| `loftin_monitor_studio.glb` | 166,476 | Studio Curved Monitor + keyboard (extracted, live screen overlay) |
+| `loftin_armchair_nyc.glb` | 153,468 | Modern Lounge Armchair (extracted) |
+| `loftin_wall_shelf_walnut.glb` | 141,668 | LED Floating Shelves with ivy (extracted) |
 | `loftin_coffee_station.glb` | 121,824 | Coffee Station desk prop |
-| `loftin_char_nyc.glb` | 51,932 | Peter avatar |
+| `loftin_rug_cream.glb` | 61,140 | Cream Woven Rug (extracted) |
+| `loftin_monitor_triple.glb` | 54,500 | Triple Monitor Rig (extracted, live screen overlay) |
+| `loftin_char_nyc.glb` | 51,792 | Peter avatar |
+| `loftin_plant_nyc.glb` | 50,492 | NYC Potted Plant (extracted) |
 | `loftin_pet_shiba.glb` | 50,036 | Kuro the Shiba Inu (`Pet_Body`, `Pet_Head`, `Pet_Tail`) |
 | `loftin_plant_monstera.glb` | 48,548 | Monstera Plant |
+| `loftin_chair_walnut.glb` | 32,784 | Studio Mesh Chair (extracted) |
 | `loftin_chair_ergo.glb` | 31,796 | Ergonomic Study Chair |
 | `loftin_shelf.glb` | 29,056 | White Bookshelf |
 | `loftin_bed_mod.glb` | 26,704 | Minimalist Bed |
 | `loftin_vinyl_stand.glb` | 26,564 | Vinyl Record Stand |
 | `loftin_wall_guitar.glb` | 26,176 | Wall Electric Guitar |
+| `loftin_dresser_nyc.glb` | 24,536 | NYC 4-Drawer Dresser (extracted) |
+| `loftin_wall_bookshelf_nyc.glb` | 22,240 | NYC Wall Book Tower (extracted) |
 | `loftin_sofa_cozy.glb` | 22,204 | Warm Lounge Sofa |
+| `loftin_wall_collage_nyc.glb` | 21,856 | NYC Note Collage (extracted) |
 | `loftin_wall_gallery.glb` | 19,916 | Gallery Art Grid |
 | `loftin_cactus.glb` | 19,004 | Mini Cactus |
 | `loftin_pc_tower.glb` | 18,648 | Warm RGB PC Tower |
+| `loftin_bench_nyc.glb` | 18,336 | NYC Side Bench (extracted) |
+| `loftin_desk_nyc.glb` | 18,016 | NYC Steel Study Desk (extracted) |
 | `loftin_headphone_stand.glb` | 17,008 | Headphone & Pen Dock |
+| `loftin_chair_nyc.glb` | 16,640 | NYC Task Chair (extracted) |
 | `loftin_stool.glb` | 16,444 | Terracotta Stool |
 | `loftin_wall_slats.glb` | 15,564 | Acoustic Wood Slats |
 | `loftin_togo_chair.glb` | 15,484 | Togo Lounge Chair |
 | `loftin_podcast_mic.glb` | 13,968 | Studio Condenser Mic |
 | `loftin_monitor_uw.glb` | 13,260 | Ultrawide Monitor frame + mechanical keyboard (live screen overlay) |
+| `loftin_desk_walnut.glb` | 13,020 | Walnut Studio Desk (extracted) |
 | `loftin_wall_shelf.glb` | 12,776 | Floating Plant Shelf |
 | `loftin_cat_bed.glb` | 12,732 | Boucle Cat Bed |
 | `loftin_wall_pegboard.glb` | 12,720 | Wooden Pegboard |
+| `loftin_bed_nyc.glb` | 12,360 | NYC Loft Bed (extracted) |
 | `loftin_desk_lamp.glb` | 11,940 | Warm Mushroom Desk Lamp |
 | `loftin_side_cabinet.glb` | 10,836 | 2-Drawer Side Cabinet |
 | `loftin_books.glb` | 9,728 | Book Stack |
@@ -57,4 +76,10 @@ Total payload: `4,613,932` bytes (`36` models, `<= 8 MB` total CI budget, per-fi
 | `loftin_rug_round.glb` | 8,408 | Round Woven Rug |
 | `loftin_laptop.glb` | 7,512 | Study Laptop (live screen overlay) |
 | `loftin_wall_ac.glb` | 6,560 | Minimalist Wall AC |
+| `loftin_lamp_mushroom.glb` | 6,496 | Amber Mushroom Lamp (extracted) |
 | `loftin_floor_lamp.glb` | 6,120 | Arched Brass Lamp |
+| `loftin_plant_terracotta.glb` | 4,488 | Corner Leaf Plant (extracted) |
+| `loftin_plant_snake.glb` | 4,208 | Potted Snake Plant (extracted) |
+| `loftin_wall_sconce_nyc.glb` | 3,828 | Warm Brass Wall Sconce (extracted) |
+| `loftin_laptop_red.glb` | 3,496 | Creator Red Laptop (extracted) |
+| `loftin_lamp_walnut.glb` | 3,092 | Walnut Globe Desk Lamp (extracted) |
