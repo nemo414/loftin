@@ -194,6 +194,7 @@ export interface UserStore {
   atmosphereLock: TimeOfDay | null; // null = follow device clock
   focusCamera: CameraMode; // default 'lockin'
   batterySaver: boolean;
+  notificationsEnabled: boolean;
   renderStyle: RenderStyle;
   activeWeather: WeatherType | null;
   activePetId: string | null;
@@ -210,6 +211,7 @@ export interface UserStore {
   setAtmosphereLock(time: TimeOfDay | null): void;
   setFocusCamera(mode: CameraMode): void;
   toggleBatterySaver(): void;
+  setNotificationsEnabled(enabled: boolean): void;
   setRenderStyle(style: RenderStyle): void;
   setActiveWeather(weather: WeatherType | null): void;
   setActivePetId(petId: string | null): void;
