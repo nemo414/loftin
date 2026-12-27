@@ -1,9 +1,12 @@
+import { useState } from 'react';
+
 interface ItemThumbnailProps {
   itemId: string;
   accentColor: string;
   isDark?: boolean;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'boxed' | 'bare';
+  footprint?: string;
 }
 
 function renderArtwork(itemId: string, accentColor: string) {
@@ -1849,23 +1852,45 @@ export function ItemThumbnail({
   isDark = false,
   size = 'md',
   variant = 'boxed',
+  footprint,
 }: ItemThumbnailProps) {
+  const [failedItemId, setFailedItemId] = useState<string | null>(null);
   const sizeClass = THUMBNAIL_SIZE_CLASSES[size];
   const surfaceClass =
     variant === 'bare'
       ? ''
       : isDark
-        ? 'overflow-hidden rounded-xl border border-white/12 bg-white/8'
-        : 'overflow-hidden rounded-xl border border-black/8 bg-white/65';
+        ? 'overflow-hidden rounded-xl border border-white/12 bg-[#2B2723]/70'
+        : 'overflow-hidden rounded-xl border border-[#DFD8CA] bg-[#EFEAE0]';
+
+  const showFallback = failedItemId === itemId;
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center ${sizeClass} ${surfaceClass}`}
+      className={`relative flex shrink-0 items-center justify-center ${sizeClass} ${surfaceClass}`}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 64 64" className="h-full w-full">
-        {renderArtwork(itemId, accentColor)}
-      </svg>
+      {showFallback ? (
+        <svg viewBox="0 0 64 64" className="h-full w-full">
+          {renderArtwork(itemId, accentColor)}
+        </svg>
+      ) : (
+        <img
+          key={itemId}
+          src={`/thumbnails/items/${itemId}.webp`}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setFailedItemId(itemId)}
+          className="h-full w-full select-none object-contain p-0.5"
+        />
+      )}
+      {footprint && (
+        <span className="pointer-events-none absolute right-1 bottom-1 rounded bg-[#2B2723]/78 px-1 py-0.5 text-[9px] leading-none font-semibold text-[#F7F4EE] tabular-nums">
+          {footprint}
+        </span>
+      )}
     </div>
   );
 }
