@@ -1,10 +1,17 @@
 import { useState } from 'react';
-import { Glasses, Home, Lock, PawPrint, RotateCcw, ShieldCheck, Sparkles, User, X } from 'lucide-react';
+import { Coins, Eye, Glasses, Home, Lock, Maximize2, PawPrint, RotateCcw, ShieldCheck, Sparkles, User, X } from 'lucide-react';
 import { CHARACTER_LIST, DEFAULT_ROOM_ID, ROOM_THEME_LIST, isRoomUnlockedForUser } from '../../data/rooms.ts';
+import {
+  STARTER_ROOM_TIERS,
+  computeRoomLevel,
+  getNextStarterRoomTier,
+  getStarterRoomTierMeta,
+} from '../../lib/progression.ts';
 import { isDarkAtmosphere } from '../../lib/timeOfDay.ts';
 import { selectIsAdmin, useAuthStore } from '../../store/useAuthStore.ts';
+import { useSessionStore } from '../../store/useSessionStore.ts';
 import { DEFAULT_CHARACTER_STYLE, useUserStore } from '../../store/useUserStore.ts';
-import type { RoomPreset, TimeOfDay } from '../../types/loftin.ts';
+import type { RoomPreset, RoomThemeId, TimeOfDay } from '../../types/loftin.ts';
 
 type InspectorTab = 'room' | 'avatar' | 'pet';
 
@@ -49,6 +56,8 @@ interface WardrobeModalProps {
   onOpenShop: () => void;
   onNotify: (msg: string) => void;
   timeOfDay: TimeOfDay;
+  previewRoomId?: RoomThemeId | null;
+  onPreviewRoom?: (roomId: RoomThemeId | null) => void;
 }
 
 export function WardrobeModal({
@@ -57,19 +66,32 @@ export function WardrobeModal({
   onOpenShop,
   onNotify,
   timeOfDay,
+  previewRoomId = null,
+  onPreviewRoom,
 }: WardrobeModalProps) {
+  const coins = useUserStore((s) => s.coins);
   const characterStyle = useUserStore((s) => s.characterStyle) ?? DEFAULT_CHARACTER_STYLE;
   const setCharacterStyle = useUserStore((s) => s.setCharacterStyle);
   const activePetId = useUserStore((s) => s.activePetId);
   const setActivePetId = useUserStore((s) => s.setActivePetId);
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
+  const unlockedRooms = useUserStore((s) => s.unlockedRooms);
+  const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const setRoomPreset = useUserStore((s) => s.setRoomPreset);
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? DEFAULT_ROOM_ID;
   const setActiveRoomId = useUserStore((s) => s.setActiveRoomId);
+  const unlockRoom = useUserStore((s) => s.unlockRoom);
+  const expandStarterRoom = useUserStore((s) => s.expandStarterRoom);
   const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'anime_girl';
   const setActiveCharacterId = useUserStore((s) => s.setActiveCharacterId);
   const isAdmin = useAuthStore(selectIsAdmin);
+  const totalFocusMinutes = useSessionStore((s) =>
+    s.sessionLogs.reduce((acc, log) => acc + log.durationMinutes, 0),
+  );
+  const roomLevel = computeRoomLevel(totalFocusMinutes, ownedItemIds.length);
+  const currentTierMeta = getStarterRoomTierMeta(starterRoomTier);
+  const nextTierMeta = getNextStarterRoomTier(starterRoomTier);
 
   const [activeTab, setActiveTab] = useState<InspectorTab>('room');
 
@@ -198,48 +220,157 @@ export function WardrobeModal({
                 <div className="space-y-1.5">
                   {ROOM_THEME_LIST.map((room) => {
                     const active = activeRoomId === room.id;
-                    const unlocked = isRoomUnlockedForUser(room.id, isAdmin);
+                    const isPreviewing = previewRoomId === room.id;
+                    const unlocked = isRoomUnlockedForUser(room.id, isAdmin, unlockedRooms);
+                    const meetsLevel = isAdmin || roomLevel >= room.requiredLevel;
+                    const canAfford = isAdmin || coins >= room.unlockPrice;
                     const tag = ROOM_TAG_BY_ID[room.id] ?? 'Room';
                     return (
-                      <button
+                      <div
                         key={room.id}
-                        type="button"
-                        onClick={() => {
-                          if (!unlocked) {
-                            onNotify(`${room.name} terkunci, khusus akun Admin`);
-                            return;
-                          }
-                          setActiveRoomId(room.id);
-                          onNotify(`Switched to ${room.name}`);
-                        }}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                        className={`rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
                           active
                             ? rowActiveClass
-                            : unlocked
-                              ? rowIdleClass
-                              : `${rowIdleClass} opacity-55 hover:opacity-75`
+                            : isPreviewing
+                              ? 'border-accent-primary/55 bg-accent-primary/14'
+                              : rowIdleClass
                         }`}
                       >
-                        <div className="min-w-0">
-                          <p className="truncate text-[12px] font-semibold">{room.name}</p>
-                          <p className={`truncate text-[10px] ${mutedText}`}>
-                            {room.subtitle}
-                          </p>
-                        </div>
-                        {!unlocked ? (
-                          <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${mutedText} ${segWrapClass}`}>
-                            <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                            Locked
-                          </span>
-                        ) : (
-                          <span className={`shrink-0 text-[10px] font-medium ${active ? '' : mutedText}`}>
-                            {active ? 'Active' : tag}
-                          </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!unlocked) {
+                              onPreviewRoom?.(isPreviewing ? null : room.id);
+                              return;
+                            }
+                            onPreviewRoom?.(null);
+                            setActiveRoomId(room.id);
+                            onNotify(`Switched to ${room.name}`);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-[12px] font-semibold">{room.name}</p>
+                            <p className={`truncate text-[10px] ${mutedText}`}>
+                              {room.subtitle}
+                            </p>
+                          </div>
+                          {unlocked ? (
+                            <span className={`shrink-0 text-[10px] font-medium ${active ? '' : mutedText}`}>
+                              {active ? 'Active' : tag}
+                            </span>
+                          ) : (
+                            <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${mutedText} ${segWrapClass}`}>
+                              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                              Lv.{room.requiredLevel}
+                            </span>
+                          )}
+                        </button>
+
+                        {!unlocked && (
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onPreviewRoom?.(isPreviewing ? null : room.id)}
+                              className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[10.5px] font-medium transition-colors ${
+                                isPreviewing
+                                  ? 'bg-accent-primary text-white'
+                                  : `${segWrapClass} ${segIdleClass}`
+                              }`}
+                            >
+                              <Eye className="h-3 w-3" aria-hidden="true" />
+                              <span>{isPreviewing ? 'Stop Preview' : 'Preview'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!meetsLevel || !canAfford}
+                              onClick={() => {
+                                const ok = unlockRoom(room.id, roomLevel);
+                                if (ok) {
+                                  onPreviewRoom?.(null);
+                                  onNotify(`${room.name} unlocked!`);
+                                } else if (!meetsLevel) {
+                                  onNotify(`Butuh Room Lv.${room.requiredLevel}`);
+                                } else {
+                                  onNotify(`Koin belum cukup (${room.unlockPrice})`);
+                                }
+                              }}
+                              className="flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-accent-secondary px-2.5 text-[10.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                            >
+                              <Coins className="h-3 w-3" aria-hidden="true" />
+                              <span className="font-mono">{room.unlockPrice}</span>
+                              <span>Unlock</span>
+                            </button>
+                          </div>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
+              </section>
+
+              {/* Starter Room Size Expansion (8x8 -> 10x10 -> 12x12) */}
+              <section className={`space-y-2 border-t pt-3.5 ${dividerClass}`}>
+                <div className="flex items-center justify-between">
+                  <p className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
+                    <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Starter Room Size</span>
+                  </p>
+                  <span className="font-mono text-[10.5px] font-semibold text-accent-primary">
+                    {currentTierMeta.cols}x{currentTierMeta.rows}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1">
+                  {STARTER_ROOM_TIERS.map((tier) => {
+                    const reached = starterRoomTier >= tier.tier;
+                    return (
+                      <div
+                        key={tier.tier}
+                        className={`rounded-xl px-2 py-1.5 text-center text-[10px] font-semibold ${
+                          reached
+                            ? 'bg-accent-secondary/18 text-accent-secondary'
+                            : `${segWrapClass} ${mutedText}`
+                        }`}
+                      >
+                        {tier.cols}x{tier.rows}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {nextTierMeta ? (
+                  <button
+                    type="button"
+                    disabled={
+                      !isAdmin &&
+                      (roomLevel < nextTierMeta.requiredLevel || coins < nextTierMeta.price)
+                    }
+                    onClick={() => {
+                      const ok = expandStarterRoom(roomLevel);
+                      if (ok) {
+                        onNotify(`Starter Room diperluas ke ${nextTierMeta.cols}x${nextTierMeta.rows}!`);
+                      } else if (roomLevel < nextTierMeta.requiredLevel) {
+                        onNotify(`Butuh Room Lv.${nextTierMeta.requiredLevel} untuk perluasan`);
+                      } else {
+                        onNotify(`Koin belum cukup (${nextTierMeta.price})`);
+                      }
+                    }}
+                    className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent-primary px-3 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                    <span>
+                      Expand ke {nextTierMeta.cols}x{nextTierMeta.rows}
+                    </span>
+                    <span className="font-mono">
+                      ({isAdmin ? 'Free' : `${nextTierMeta.price} · Lv.${nextTierMeta.requiredLevel}`})
+                    </span>
+                  </button>
+                ) : (
+                  <p className={`text-center text-[10.5px] font-medium text-accent-secondary`}>
+                    Ukuran maksimal 12x12 tercapai
+                  </p>
+                )}
               </section>
 
               {isAdmin && (
