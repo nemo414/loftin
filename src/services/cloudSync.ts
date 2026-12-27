@@ -7,6 +7,7 @@ import type {
   PlacedItem,
   RoomPreset,
   RoomThemeId,
+  SpacedReviewTopic,
   StudyArcId,
   StudySessionLog,
   TaskItem,
@@ -31,7 +32,7 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
   if (!supabase) return false;
 
   try {
-    const [profileRes, invRes, layoutsRes, sessionsRes, tasksRes] = await Promise.all([
+    const [profileRes, invRes, layoutsRes, sessionsRes, tasksRes, reviewsRes] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabase.from('user_inventory').select('item_id').eq('user_id', userId),
       supabase.from('room_layouts').select('room_id, placed_items').eq('user_id', userId),
@@ -42,6 +43,7 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         .order('completed_at', { ascending: false })
         .limit(200),
       supabase.from('tasks').select('*').eq('user_id', userId),
+      supabase.from('review_topics').select('*').eq('user_id', userId),
     ]);
 
     const cloudProfile = profileRes.data as Record<string, unknown> | null;
@@ -52,15 +54,21 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
     }[];
     const cloudSessionsRaw = (sessionsRes.data ?? []) as Record<string, unknown>[];
     const cloudTasksRaw = (tasksRes.data ?? []) as Record<string, unknown>[];
+    const cloudReviewsRaw = (reviewsRes.data ?? []) as Record<string, unknown>[];
 
     const localUser = useUserStore.getState();
     const localRoom = useRoomStore.getState();
     const localSession = useSessionStore.getState();
 
     const cloudIsFresh =
-      cloudOwned.length === 0 && cloudSessionsRaw.length === 0 && cloudLayouts.length === 0;
+      cloudOwned.length === 0 &&
+      cloudSessionsRaw.length === 0 &&
+      cloudLayouts.length === 0 &&
+      cloudReviewsRaw.length === 0;
     const localHasProgress =
-      localUser.ownedItemIds.length > 0 || localSession.sessionLogs.length > 0;
+      localUser.ownedItemIds.length > 0 ||
+      localSession.sessionLogs.length > 0 ||
+      localSession.reviewTopics.length > 0;
 
     // Guest -> Account migration: upload local progress if cloud account is brand new
     if (cloudIsFresh && localHasProgress) {
@@ -179,6 +187,46 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
         }
         useSessionStore.setState({ tasks: Array.from(taskMap.values()) });
       }
+
+      // 5. Merge Spaced Repetition Review Topics by ID
+      if (cloudReviewsRaw.length > 0) {
+        const reviewMap = new Map<string, SpacedReviewTopic>();
+        for (const topic of localSession.reviewTopics) {
+          reviewMap.set(topic.id, topic);
+        }
+        for (const row of cloudReviewsRaw) {
+          const id = String(row.id);
+          const incoming: SpacedReviewTopic = {
+            id,
+            title: String(row.title ?? ''),
+            stageIndex: Number(row.stage_index ?? 0),
+            nextReviewAt: row.next_review_at ? Date.parse(String(row.next_review_at)) : null,
+            lastReviewedAt: row.last_reviewed_at
+              ? Date.parse(String(row.last_reviewed_at))
+              : undefined,
+            createdAt: row.created_at ? Date.parse(String(row.created_at)) : Date.now(),
+            completedReviews: Number(row.completed_reviews ?? 0),
+          };
+          const existing = reviewMap.get(id);
+          if (!existing) {
+            reviewMap.set(id, incoming);
+          } else {
+            const incomingStamp = incoming.lastReviewedAt ?? incoming.createdAt;
+            const existingStamp = existing.lastReviewedAt ?? existing.createdAt;
+            if (
+              incoming.completedReviews > existing.completedReviews ||
+              (incoming.completedReviews === existing.completedReviews &&
+                incomingStamp >= existingStamp)
+            ) {
+              reviewMap.set(id, incoming);
+            }
+          }
+        }
+        const mergedReviews = Array.from(reviewMap.values()).sort(
+          (a, b) => b.createdAt - a.createdAt,
+        );
+        useSessionStore.setState({ reviewTopics: mergedReviews });
+      }
     } finally {
       isHydratingFromCloud = false;
     }
@@ -284,6 +332,59 @@ export async function pushSessionToCloud(
   return true;
 }
 
+export async function pushReviewTopicToCloud(
+  userId: string,
+  topic: SpacedReviewTopic,
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase || isHydratingFromCloud) return false;
+
+  const { error } = await supabase.from('review_topics').upsert(
+    {
+      id: topic.id,
+      user_id: userId,
+      title: topic.title,
+      stage_index: Math.max(0, Math.min(4, topic.stageIndex)),
+      next_review_at:
+        topic.nextReviewAt !== null ? new Date(topic.nextReviewAt).toISOString() : null,
+      last_reviewed_at:
+        topic.lastReviewedAt !== undefined
+          ? new Date(topic.lastReviewedAt).toISOString()
+          : null,
+      completed_reviews: Math.max(0, topic.completedReviews),
+      created_at: new Date(topic.createdAt).toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' },
+  );
+
+  if (error) {
+    enqueueSyncEvent('review_topic_upserted', { userId, topic });
+    return false;
+  }
+  return true;
+}
+
+export async function deleteReviewTopicFromCloud(
+  userId: string,
+  topicId: string,
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase || isHydratingFromCloud) return false;
+
+  const { error } = await supabase
+    .from('review_topics')
+    .delete()
+    .eq('user_id', userId)
+    .eq('id', topicId);
+
+  if (error) {
+    enqueueSyncEvent('review_topic_deleted', { userId, topicId });
+    return false;
+  }
+  return true;
+}
+
 export async function pushFullLocalSnapshot(userId: string): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) return;
@@ -303,6 +404,11 @@ export async function pushFullLocalSnapshot(userId: string): Promise<void> {
     await supabase
       .from('user_inventory')
       .upsert({ user_id: userId, item_id: itemId }, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
+  }
+
+  const sessionState = useSessionStore.getState();
+  for (const topic of sessionState.reviewTopics) {
+    await pushReviewTopicToCloud(userId, topic);
   }
 }
 
@@ -328,6 +434,10 @@ export async function flushCloudSyncQueue(userId: string): Promise<number> {
           ev.payload.log as StudySessionLog,
           Number(ev.payload.taskBonusCount ?? 0),
         );
+      } else if (ev.type === 'review_topic_upserted' && ev.payload.topic) {
+        ok = await pushReviewTopicToCloud(userId, ev.payload.topic as SpacedReviewTopic);
+      } else if (ev.type === 'review_topic_deleted' && ev.payload.topicId) {
+        ok = await deleteReviewTopicFromCloud(userId, String(ev.payload.topicId));
       }
       if (ok) syncedIds.push(ev.id);
     }
