@@ -46,6 +46,7 @@ export const useUserStore = create<UserStore>()(
       focusCamera: 'lockin',
       batterySaver: false,
       notificationsEnabled: false,
+      dailyGoalMinutes: 60,
       unlockedRooms: [DEFAULT_ROOM_ID],
       starterRoomTier: 0,
       renderStyle: 'flat3d',
@@ -111,6 +112,12 @@ export const useUserStore = create<UserStore>()(
 
       setNotificationsEnabled(enabled: boolean) {
         set({ notificationsEnabled: enabled });
+      },
+
+      setDailyGoalMinutes(minutes: number) {
+        if (!Number.isFinite(minutes)) return;
+        const clamped = Math.max(15, Math.min(480, Math.round(minutes)));
+        set({ dailyGoalMinutes: clamped });
       },
 
       setRenderStyle(style: RenderStyle) {
@@ -242,6 +249,7 @@ export const useUserStore = create<UserStore>()(
         focusCamera: state.focusCamera,
         batterySaver: state.batterySaver,
         notificationsEnabled: state.notificationsEnabled,
+        dailyGoalMinutes: state.dailyGoalMinutes,
         unlockedRooms: state.unlockedRooms,
         starterRoomTier: state.starterRoomTier,
         renderStyle: state.renderStyle,
@@ -272,6 +280,10 @@ export const useUserStore = create<UserStore>()(
         const rawTier = Number(parsed.starterRoomTier ?? 0);
         const safeTier: StarterRoomTier =
           rawTier === 2 ? 2 : rawTier === 1 ? 1 : 0;
+        const rawGoal = Number(parsed.dailyGoalMinutes ?? 60);
+        const safeGoal = Number.isFinite(rawGoal)
+          ? Math.max(15, Math.min(480, Math.round(rawGoal)))
+          : 60;
         const mergedOwned = Array.from(
           new Set([
             ...DEFAULT_OWNED_ITEM_IDS,
@@ -282,6 +294,7 @@ export const useUserStore = create<UserStore>()(
           ...current,
           ...parsed,
           ownedItemIds: mergedOwned,
+          dailyGoalMinutes: safeGoal,
           unlockedRooms: mergedUnlocked,
           starterRoomTier: safeTier,
           activeRoomId: safeRoomId,
