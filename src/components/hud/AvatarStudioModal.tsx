@@ -193,11 +193,12 @@ function StageCameraRig({ isStanding }: { isStanding: boolean }) {
   const { camera } = useThree();
   useEffect(() => {
     if (isStanding) {
-      camera.position.set(0, 1.32, 4.35);
+      // Frame standing character at ~70-75% viewport height with ~14% headroom for tall hats
+      camera.position.set(0, 1.12, 4.75);
       camera.lookAt(0, 1.06, 0);
     } else {
-      camera.position.set(0, 1.02, 2.95);
-      camera.lookAt(0, 0.62, 0);
+      camera.position.set(0, 1.04, 3.15);
+      camera.lookAt(0, 0.68, 0);
     }
     camera.updateProjectionMatrix();
   }, [camera, isStanding]);
@@ -403,23 +404,23 @@ export function AvatarStudioModal({
       role="dialog"
       aria-modal="true"
       aria-label="Avatar Styling Studio"
-      className="pointer-events-auto fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#2E2219]/58 backdrop-blur-md"
+      className="pointer-events-auto fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#2B2723]/55 backdrop-blur-md"
     >
-      {/* Warm Cozy Vignette Glow */}
+      {/* Warm Cozy Studio Backdrop Glow */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 28% 55%, rgba(255, 224, 184, 0.28) 0%, rgba(44, 30, 20, 0.18) 58%, rgba(28, 20, 14, 0.45) 100%)',
+            'radial-gradient(circle at 28% 48%, rgba(247, 244, 238, 0.24) 0%, rgba(43, 39, 35, 0.22) 60%, rgba(26, 23, 20, 0.5) 100%)',
         }}
       />
 
       {/* Top Header Strip */}
-      <div className="relative z-10 flex items-center justify-between px-4 pt-3.5 sm:px-6 sm:pt-5">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#3A2D24]/65 px-3.5 py-1.5 text-[12px] font-semibold text-[#FAF4EC] shadow-sm backdrop-blur-md">
-          <Sparkles className="h-3.5 w-3.5 text-[#F6D379]" aria-hidden="true" />
-          <span>Outfits</span>
-          <span className="rounded-full bg-white/15 px-1.5 py-0.5 font-mono text-[10.5px]">
+      <div className="relative z-10 flex items-center justify-between px-4 pt-3 sm:px-6 sm:pt-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#DFD8CA] bg-[#F7F4EE] px-3.5 py-1.5 text-[12px] font-bold text-[#2B2723] shadow-sm">
+          <Sparkles className="h-3.5 w-3.5 text-[#B86B4B]" aria-hidden="true" />
+          <span>Avatar Studio</span>
+          <span className="rounded-full bg-[#EFEAE0] px-1.5 py-0.5 font-mono text-[10.5px] text-[#756E65] tabular-nums">
             {totalOutfitsCount}
           </span>
         </div>
@@ -428,26 +429,26 @@ export function AvatarStudioModal({
           type="button"
           onClick={onClose}
           aria-label="Close avatar studio"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#D96B56] text-white shadow-md transition-transform hover:scale-105 hover:bg-[#C95C47]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#DFD8CA] bg-[#F7F4EE] text-[#2B2723] shadow-sm transition-colors hover:bg-[#EFEAE0]"
         >
           <X className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Main Split Body: Left 3D Turntable Stage | Right Dressing Panel */}
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-2 px-3 pb-3 pt-1 md:flex-row md:gap-4 md:px-6 md:pb-6">
-        {/* Left: Live 3D Avatar Turntable Stage */}
+      {/* Main Split Body: <600px vertical split (46vh stage / 54vh panel) | >=768px horizontal split */}
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-0 pt-1 md:flex-row md:gap-4 md:px-6 md:pb-6">
+        {/* Left / Top: Live 3D Avatar Turntable Stage */}
         <div
           onPointerDown={handleStagePointerDown}
           onPointerMove={handleStagePointerMove}
           onPointerUp={handleStagePointerUp}
           onPointerCancel={handleStagePointerUp}
-          className="relative h-[38vh] min-h-[220px] w-full shrink-0 cursor-grab select-none active:cursor-grabbing md:h-full md:flex-1"
+          className="relative h-[46vh] min-h-[210px] w-full shrink-0 cursor-grab select-none active:cursor-grabbing md:h-full md:flex-1"
         >
           <Canvas
             dpr={[1, 1.5]}
             shadows
-            camera={{ position: [0, 1.02, 2.95], fov: 34 }}
+            camera={{ position: [0, 1.12, 4.75], fov: 32 }}
             gl={{ antialias: true, alpha: true }}
           >
             <StageCameraRig isStanding={Boolean(CHARACTER_MODELS[draftCharacterId].standModelUrl)} />
@@ -516,14 +517,14 @@ export function AvatarStudioModal({
           </span>
         </div>
 
-        {/* Right: Cozy Dressing Room Panel */}
-        <div className="relative flex min-h-0 flex-1 flex-col md:max-w-[500px] lg:max-w-[540px]">
-          {/* Category Icon Tabs Row (L2/R2 style with Q/E hints) */}
+        {/* Right / Bottom: Layer B Cozy Catalog Dressing Panel (54vh on <600px) */}
+        <div className="catalog-surface relative flex min-h-0 flex-1 flex-col rounded-t-3xl p-4 md:max-w-[500px] md:rounded-3xl md:p-5 lg:max-w-[540px]">
+          {/* Category Icon Tabs Row (Q/E hints) */}
           <div className="mb-3 flex items-center justify-between gap-1.5">
-            <span className="hidden rounded-md bg-black/45 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/90 sm:inline">
+            <span className="hidden rounded-md border border-[#DFD8CA] bg-[#EFEAE0] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#756E65] sm:inline">
               Q
             </span>
-            <div className="studio-scroll-hidden flex flex-1 items-center justify-center gap-1.5 overflow-x-auto sm:gap-2.5">
+            <div className="studio-scroll-hidden flex flex-1 items-center justify-center gap-1.5 overflow-x-auto sm:gap-2">
               {STUDIO_TABS.map((tab) => {
                 const active = activeTab === tab.id;
                 const Icon = tab.Icon;
@@ -537,10 +538,10 @@ export function AvatarStudioModal({
                     }}
                     aria-pressed={active}
                     title={tab.label}
-                    className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all sm:h-11 sm:w-11 ${
+                    className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all sm:h-11 sm:w-11 ${
                       active
-                        ? 'scale-105 bg-[#FFFDF8] text-[#E3AF3C] shadow-md ring-2 ring-[#F4D078]'
-                        : 'bg-[#FAF3E8]/32 text-[#FFF8EE]/90 hover:bg-[#FAF3E8]/55'
+                        ? 'scale-105 border-[#B86B4B] bg-[#B86B4B] text-[#F7F4EE] shadow-sm'
+                        : 'border-[#DFD8CA] bg-[#EFEAE0] text-[#756E65] hover:text-[#2B2723]'
                     }`}
                   >
                     <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
@@ -548,24 +549,24 @@ export function AvatarStudioModal({
                 );
               })}
             </div>
-            <span className="hidden rounded-md bg-black/45 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/90 sm:inline">
+            <span className="hidden rounded-md border border-[#DFD8CA] bg-[#EFEAE0] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#756E65] sm:inline">
               E
             </span>
           </div>
 
-          {/* Signature Ribbon Banner + Dashed Divider */}
+          {/* Section Title + Subtle Divider */}
           <div className="mb-3 flex items-center gap-3">
-            <div className="-rotate-1 rounded-md bg-[#6B8AC0] px-3.5 py-1 text-[12px] font-bold tracking-wide text-white shadow-sm">
+            <div className="rounded-lg bg-[#4E6E5D] px-3 py-1 text-[11.5px] font-bold tracking-wide text-[#F7F4EE]">
               {isFavoritesOpen ? 'Favorite Outfits' : currentTabMeta.ribbon}
             </div>
-            <div className="h-px flex-1 border-b border-dashed border-white/45" />
+            <div className="h-px flex-1 border-b border-dashed border-[#DFD8CA]" />
             <button
               type="button"
               onClick={() => {
                 setDraftStyle({ ...DEFAULT_CHARACTER_STYLE });
                 triggerJoyBounce();
               }}
-              className="cursor-pointer rounded-full bg-white/16 px-2.5 py-1 text-[10.5px] font-semibold text-white/90 transition-colors hover:bg-white/28"
+              className="cursor-pointer rounded-full border border-[#DFD8CA] bg-[#EFEAE0] px-2.5 py-1 text-[10.5px] font-semibold text-[#756E65] transition-colors hover:text-[#2B2723]"
             >
               Reset
             </button>
@@ -1026,23 +1027,23 @@ export function AvatarStudioModal({
             )}
           </div>
 
-          {/* Bottom Signature Action Bar: Favorite Outfits + Save */}
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          {/* Bottom Action Bar: Favorite Outfits + Save */}
+          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[#DFD8CA] pt-3">
             <button
               type="button"
               onClick={() => setIsFavoritesOpen((v) => !v)}
-              className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B7EC2] px-4 text-[13px] font-bold text-white shadow-md transition-all hover:bg-[#5D70B5]"
+              className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DFD8CA] bg-[#EFEAE0] px-4 text-[12.5px] font-bold text-[#2B2723] transition-colors hover:bg-white"
             >
-              <Heart className="h-4 w-4" aria-hidden="true" />
+              <Heart className="h-4 w-4 text-[#B86B4B]" aria-hidden="true" />
               <span>{isFavoritesOpen ? 'Back to Items' : 'Favorite Outfits'}</span>
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#9FC659] px-4 text-[13px] font-bold text-white shadow-md transition-all hover:bg-[#8FB849]"
+              className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#4E6E5D] px-4 text-[12.5px] font-bold text-[#F7F4EE] shadow-sm transition-opacity hover:opacity-90"
             >
               <Check className="h-4 w-4 stroke-[2.6]" aria-hidden="true" />
-              <span>Save</span>
+              <span>Save Look</span>
             </button>
           </div>
         </div>

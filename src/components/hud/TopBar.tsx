@@ -197,22 +197,26 @@ export function TopBar({
 
   return (
     <>
-      {/* Minimal Top Header — Only 2 calm corner clusters so the 3D studio breathes */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between p-3.5 sm:p-5">
-        {/* Top-Left: Unified Coin + Atmosphere Pill (plus compact menu on < 600px) */}
-        <div className="pointer-events-auto flex items-center gap-2">
+      {/* Minimal 3-Cluster Top Header (48px compact on < 600px) */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex h-12 items-center justify-between gap-2 px-2.5 min-[600px]:h-auto min-[600px]:items-start min-[600px]:p-4 sm:p-5">
+        {/* Left Cluster: Logo + Time Atmosphere + Coin Chip (+ Compact Menu on < 600px) */}
+        <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 min-[600px]:gap-2">
           <div ref={atmosphereRef} className="relative">
             <div className={`flex h-9 items-center rounded-full px-1.5 ${cozySurface}`}>
+              <span className="hidden pl-2 pr-1 text-xs font-extrabold tracking-tight min-[600px]:inline">
+                Loftin
+              </span>
+              <span className={`mx-1 hidden h-4 w-px min-[600px]:block ${dividerColor}`} aria-hidden="true" />
               <div
-                className="flex items-center gap-1.5 px-2 text-xs font-semibold"
+                className="flex items-center gap-1.5 px-1.5 text-xs font-semibold min-[600px]:px-2"
                 aria-label={isAdmin ? 'Balance: Unlimited admin coins' : `Balance: ${coins} coins`}
               >
                 <Coins className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-                <span className="font-mono text-[13px] tabular-nums">
+                <span className="font-mono text-[12.5px] tabular-nums min-[600px]:text-[13px]">
                   {isAdmin ? '∞' : coins}
                 </span>
                 {isAdmin && (
-                  <span className="rounded-full bg-accent-secondary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent-secondary">
+                  <span className="hidden rounded-full bg-accent-secondary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent-secondary sm:inline">
                     Admin
                   </span>
                 )}
@@ -222,21 +226,21 @@ export function TopBar({
                     onClick={onOpenCoinStore}
                     title="Coin Store & Loftin Pro"
                     aria-label="Open Coin Store"
-                    className="ml-0.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-accent-primary/18 text-accent-primary transition-colors hover:bg-accent-primary hover:text-white"
+                    className="ml-0.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-[#B86B4B]/20 text-[#B86B4B] transition-colors hover:bg-[#B86B4B] hover:text-white"
                   >
                     <Plus className="h-3 w-3" aria-hidden="true" />
                   </button>
                 )}
               </div>
 
-              <span className={`mx-1 h-4 w-px ${dividerColor}`} aria-hidden="true" />
+              <span className={`mx-0.5 h-4 w-px min-[600px]:mx-1 ${dividerColor}`} aria-hidden="true" />
 
               <button
                 type="button"
                 onClick={() => setIsAtmosphereOpen((open) => !open)}
                 aria-expanded={isAtmosphereOpen}
                 aria-label="Atmosphere time of day"
-                className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${hoverItem}`}
+                className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors min-[600px]:px-2.5 ${hoverItem}`}
               >
                 <ActiveTimeIcon
                   className={`h-3.5 w-3.5 ${isDark ? 'text-[#FFD28E]' : 'text-accent-primary'}`}
@@ -485,6 +489,20 @@ export function TopBar({
             )}
           </div>
         </div>
+
+        {/* Center Cluster: Active Mode Badge (Edit Mode or Focus Lock) */}
+        {(isEditMode || isLockingIn) && (
+          <div className="pointer-events-auto hidden items-center min-[600px]:flex">
+            <span
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-bold tracking-wide text-[#F7F4EE] shadow-sm ${
+                isLockingIn ? 'bg-[#4E6E5D]' : 'bg-[#B86B4B]'
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F7F4EE]" aria-hidden="true" />
+              <span>{isLockingIn ? 'Focus Lock' : 'Edit Mode'}</span>
+            </span>
+          </div>
+        )}
 
         {/* Top-Right (>= 600px): Ultra-clean icon-only Camera Pill + Account Avatar */}
         <div className="pointer-events-auto hidden items-center gap-2 min-[600px]:flex">

@@ -50,6 +50,7 @@ interface TimerWidgetProps {
   blurtNote: string;
   onBlurtNoteChange: (note: string) => void;
   onNotify?: (message: string) => void;
+  onOpenMethodSelector?: () => void;
   isCoffeeSteaming?: boolean;
   onBrewCoffee?: () => void;
 }
@@ -59,6 +60,7 @@ export function TimerWidget({
   blurtNote,
   onBlurtNoteChange,
   onNotify,
+  onOpenMethodSelector,
   isCoffeeSteaming = false,
   onBrewCoffee,
 }: TimerWidgetProps) {
@@ -164,6 +166,12 @@ export function TimerWidget({
     const isFocusing = active?.phase === 'focus';
     return subscribeCoworkingFocus(isFocusing, setFocusingPeers);
   }, [active?.phase]);
+
+  useEffect(() => {
+    if (isSelectorOpen) {
+      onOpenMethodSelector?.();
+    }
+  }, [isSelectorOpen, onOpenMethodSelector]);
 
   // Background-accurate Date.now() timer transitions for all 7 study methods.
   useEffect(() => {
@@ -364,7 +372,7 @@ export function TimerWidget({
     return (
       <section
         aria-label="Study timer setup"
-        className={`pointer-events-none fixed inset-x-0 bottom-3 flex flex-col items-center gap-2.5 px-3 sm:bottom-5 ${
+        className={`pointer-events-none fixed inset-x-0 bottom-[60px] flex flex-col items-center gap-2.5 px-3 min-[600px]:bottom-5 ${
           isSelectorOpen ? 'z-40' : 'z-20'
         }`}
       >
@@ -651,7 +659,7 @@ export function TimerWidget({
   return (
     <section
       aria-label="Active study timer"
-      className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 sm:bottom-5"
+      className="pointer-events-none fixed inset-x-0 bottom-[60px] z-20 flex flex-col items-center gap-2 px-3 min-[600px]:bottom-5"
     >
       {/* Quiet Co-Working Presence Counter (shown only when peers are focusing) */}
       {!isBreak && focusingPeers > 1 && (
