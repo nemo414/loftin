@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Beta-Ready Release (36 Draco GLB Assets, Pinterest Cozy Studio Pack, Retention Loop, Launch Polish, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 81/81 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,613,752` B (36 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 82/82 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,072,108` B (59 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Modular Room Theme Furniture Extraction (`feat/modular-room-theme-furniture`)**:
+  - Stripped baked furniture from `public/models/loftin_studio.glb` (`253,028` B, down from `874,156` B), `public/models/loftin_room_nyc.glb` (`682,176` B, down from `1,854,044` B), and `src/components/canvas/IndoKosRoom.tsx`, keeping only pure architectural shells (floors, walls, windows, brick pillar, radiator).
+  - Extracted 23 standalone Draco level-6 GLBs (11 Walnut Studio + 12 NYC Apartment) plus 9 procedural/animated Kamar Kos Hujan items (total `59` GLBs = `4,072,108` B, shrinking total payload by `541,644` B while keeping every asset under CI per-file caps).
+  - Added all 32 items to `src/data/catalog.ts` with `DESK_ITEM_IDS`/`CHAIR_ITEM_IDS` helpers, 32 custom 64x64 SVG thumbnails in `src/components/hud/ItemThumbnail.tsx`, live `monitorTexture` overlays for `prop_monitor_studio` and `prop_monitor_triple`, and movable default layouts (`DEFAULT_ROOM_ITEMS`, `starterFurnitureVersion = 4`) in `src/data/rooms.ts` and `src/store/useRoomStore.ts`.
+  - Generalized `getSurfaceGridsForRoom`, `getDynamicChairTransform`, `getDynamicDeskLockInCamera`, `Room.tsx`, `Scene.tsx`, `CameraRig.tsx`, and `deskInteraction.ts` across all four rooms, granted unlocked room theme defaults in `src/store/useUserStore.ts`, and validated zero collisions plus desk contact across all four rooms in `src/store/useRoomStore.test.ts`.
 - *2026-12-27:* Completed **7x3 Desk Surface Sub-Grid (`feat/desk-7-column-surface-grid`)**:
   - Expanded desk surface sub-grids across all four room themes from `6x3` to `7x3` in `src/lib/gridUtils.ts` (`starter_room` and `indo_kos_rain` at `cellSize: 0.21`, `walnut_studio` and `nyc_apartment` at `cellSize: 0.23`), letting 3-column items like the ultrawide monitor and desk mat sit dead center on columns `2..4` with two symmetric columns on each side.
   - Updated legacy slot migration (`desk_mat`/`desk_back_center` -> `surfaceX: 2`, right-edge slots -> `surfaceX: 6`), trimmed `prop_deskmat` mesh to `[0.62, 0.006, 0.4]` in `src/components/canvas/FurnitureItem.tsx`, shifted default `starter_notebook_1` to `surfaceX: 5` in `src/store/useRoomStore.ts`, and updated `src/lib/gridUtils.test.ts` assertions.
