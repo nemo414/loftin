@@ -245,7 +245,10 @@ function ProceduralMesh({
       if (useErgoChairVisual) {
         return (
           <group position={[0, 0, -0.12]}>
-            <ErgonomicChairMesh />
+            <GlbModel
+              url="/models/loftin_chair_ergo.glb"
+              fallback={<ErgonomicChairMesh />}
+            />
           </group>
         );
       }
@@ -687,8 +690,8 @@ function ProceduralMesh({
     case 'furn_chair_ergo':
       return <ErgonomicChairMesh />;
 
-    case 'prop_monitor_uw':
-      return (
+    case 'prop_monitor_uw': {
+      const proceduralFrame = (
         <group>
           {/* Base plate */}
           <mesh position={[0, 0.008, -0.11]} castShadow receiveShadow>
@@ -705,19 +708,6 @@ function ProceduralMesh({
             <boxGeometry args={[0.66, 0.25, 0.026]} />
             <meshStandardMaterial color="#252932" roughness={0.8} metalness={0.08} flatShading={false} />
           </mesh>
-          {/* Live Loftin OS screen (or cozy dark fallback) */}
-          <mesh position={[0, 0.25, -0.086]}>
-            <planeGeometry args={[0.62, 0.22]} />
-            <meshStandardMaterial
-              color={monitorTexture ? '#FFFFFF' : '#262C3D'}
-              map={monitorTexture ?? undefined}
-              emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
-              emissiveMap={monitorTexture ?? undefined}
-              emissiveIntensity={monitorTexture ? 0.92 : 0.35}
-              roughness={0.28}
-              metalness={0.02}
-            />
-          </mesh>
           {/* Compact wireless mechanical keyboard in front of monitor */}
           <mesh position={[0, 0.01, 0.12]} castShadow receiveShadow>
             <boxGeometry args={[0.34, 0.016, 0.12]} />
@@ -729,6 +719,25 @@ function ProceduralMesh({
           </mesh>
         </group>
       );
+      return (
+        <group>
+          <GlbModel url="/models/loftin_monitor_uw.glb" fallback={proceduralFrame} />
+          {/* Live Loftin OS screen overlay kept in front of GLB bezel (front face at z = -0.087) */}
+          <mesh position={[0, 0.25, -0.084]}>
+            <planeGeometry args={[0.62, 0.22]} />
+            <meshStandardMaterial
+              color={monitorTexture ? '#FFFFFF' : '#262C3D'}
+              map={monitorTexture ?? undefined}
+              emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
+              emissiveMap={monitorTexture ?? undefined}
+              emissiveIntensity={monitorTexture ? 0.92 : 0.35}
+              roughness={0.28}
+              metalness={0.02}
+            />
+          </mesh>
+        </group>
+      );
+    }
 
     case 'furn_shelf':
       return (
