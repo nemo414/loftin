@@ -48,7 +48,7 @@ export const DEFAULT_STARTER_ITEMS: readonly PlacedItem[] = [
     itemId: STARTER_NOTEBOOK_ID,
     layer: 'surface',
     surfaceId: DEFAULT_SURFACE_ID,
-    surfaceX: 4,
+    surfaceX: 5,
     surfaceZ: 2,
     rotation: 0,
   },
