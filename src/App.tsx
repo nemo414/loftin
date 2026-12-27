@@ -95,6 +95,7 @@ export function App() {
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [blurtNote, setBlurtNote] = useState('');
   const [isCelebrating, setIsCelebrating] = useState(false);
+  const [isCoffeeSteaming, setIsCoffeeSteaming] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -265,6 +266,12 @@ export function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (active?.phase !== 'break' && isCoffeeSteaming) {
+      setIsCoffeeSteaming(false);
+    }
+  }, [active?.phase, isCoffeeSteaming]);
 
   useEffect(() => {
     if (!isCelebrating) return;
@@ -598,6 +605,7 @@ export function App() {
         characterState={characterState}
         petMood={petMood}
         previewRoomId={previewRoomId}
+        isCoffeeSteaming={isCoffeeSteaming}
         pendingItemId={pendingItemId}
         pendingRotation={pendingRotation}
         selectedInstanceId={selectedInstanceId}
@@ -666,6 +674,11 @@ export function App() {
           blurtNote={blurtNote}
           onBlurtNoteChange={setBlurtNote}
           onNotify={showToast}
+          isCoffeeSteaming={isCoffeeSteaming}
+          onBrewCoffee={() => {
+            setIsCoffeeSteaming(true);
+            showToast('Kopi hangat diseduh! Nikmati istirahatmu');
+          }}
         />
       ) : (
         <section
