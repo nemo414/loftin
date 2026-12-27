@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Beta-Ready Release (Cloud Review Sync, Room Expansion, Break Rituals, Polaroids, Telemetry, Playwright E2E, Tauri Mini Window)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (13/13 files, 60/60 tests passed), `npx playwright test` (5/5 E2E smoke passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.24 MB)
+- **Active Phase:** Beta-Ready Release (Spotify Embed Mini Player, Cloud Review Sync, Room Expansion, Break Rituals, Polaroids, Telemetry, Playwright E2E, Tauri Mini Window)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (14/14 files, 67/67 tests passed), `npx playwright test` (6/6 E2E smoke passed), `npm run build` (clean), `cargo build --release` (`loftin.exe` 8.24 MB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Official Spotify Embed Mini Player (`feat/spotify-embed-mini-player`)**:
+  - Added strict URL/URI parsing, embed URL generation, and capped (`5` items) local persistence in `src/lib/spotify.ts` (`src/lib/spotify.test.ts`), supporting `https://open.spotify.com/` (including `intl-xx` and `/embed/`) and `spotify:` URIs with 4 verified editorial focus playlists.
+  - Added Studio Glass `src/components/hud/SpotifyPanel.tsx` and upgraded `src/components/hud/SoundMixer.tsx` with an `Ambience | Spotify` tab switcher, live emerald status dot, simultaneous Web Audio mixing, and a single persistently mounted dark-theme iframe (offscreen when closed, collapsed when viewing `Ambience`) so audio never reloads or stops during tab switches, drawer toggles, or day-to-night transitions.
+  - Added Playwright E2E coverage for `SoundMixer` tab switching and invalid link validation in `e2e/smoke.spec.ts` (zero external network traffic until user selects Spotify).
 - *2026-12-27:* Completed **Telemetry, Playwright E2E QA, CI Budget & Tauri Mini Window (`feat/qa-playwright-telemetry-tauri-mini`)**:
   - Added privacy-first diagnostics and optional Sentry DSN envelope / analytics beacon support in `src/services/telemetry.ts` (`src/services/telemetry.test.ts`), wired into `src/main.tsx`, `ErrorBoundary.tsx`, and `Scene.tsx` (`webglcontextlost`), plus `VITE_ANALYTICS_ENDPOINT` in `.env.example`.
   - Added Tauri v2 `set_always_on_top` and `set_mini_mode` commands (`460x660` companion window) in `src-tauri/src/main.rs`, enabled `bundle.active` (`nsis`/`msi`) in `src-tauri/tauri.conf.json`, created `src/services/desktopWindow.ts`, and added the desktop Pin toggle in `TopBar.tsx`. Verified release build `loftin.exe` (`8.24 MB`).
