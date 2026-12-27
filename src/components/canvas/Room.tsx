@@ -9,10 +9,10 @@ import {
 import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
   DEFAULT_SURFACE_ID,
-  GRID_SIZE,
   canPlaceItem,
   getFootprintWorldCenter,
   getOccupiedCells,
+  getRoomGridBounds,
   getSurfaceCellWorldCenter,
   getSurfaceGridsForRoom,
   getWallCellWorldCenter,
@@ -35,7 +35,7 @@ import {
 import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useSessionStore } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
-import type { PlacedItem, RotationDeg, TimeOfDay, WallId } from '../../types/loftin.ts';
+import type { PlacedItem, RoomThemeId, RotationDeg, TimeOfDay, WallId } from '../../types/loftin.ts';
 import { ErgonomicChairMesh, FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
 import { IndoKosRoom } from './IndoKosRoom.tsx';
@@ -72,14 +72,6 @@ const SHOWCASE_DECOR_PREFIXES = [
   'Floor_CreamRug',
 ] as const;
 
-const GRID_CELLS: readonly { gridX: number; gridZ: number }[] = Array.from(
-  { length: GRID_SIZE * GRID_SIZE },
-  (_, index) => ({
-    gridX: index % GRID_SIZE,
-    gridZ: Math.floor(index / GRID_SIZE),
-  }),
-);
-
 function RoomPlaceholderFallback() {
   return (
     <group name="room-fallback">
@@ -101,6 +93,7 @@ function RoomPlaceholderFallback() {
 
 interface RoomProps {
   timeOfDay: TimeOfDay;
+  previewRoomId?: RoomThemeId | null;
   pendingItemId: string | null;
   pendingRotation: RotationDeg;
   selectedInstanceId: string | null;
@@ -113,6 +106,7 @@ interface RoomProps {
 
 export function Room({
   timeOfDay,
+  previewRoomId = null,
   pendingItemId,
   pendingRotation,
   selectedInstanceId,
@@ -167,21 +161,38 @@ export function Room({
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
   const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
+  const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
+  const effectiveRoomId = previewRoomId ?? activeRoomId;
   const equippedChairId = useUserStore((s) => s.equippedChairId);
-  const roomTheme = ROOM_THEMES[activeRoomId] ?? ROOM_THEMES.starter_room;
+  const roomTheme = ROOM_THEMES[effectiveRoomId] ?? ROOM_THEMES.starter_room;
   const activeRoomUrl = roomTheme.modelUrl;
   const placedItems = useMemo(
-    () => placedItemsByRoom[activeRoomId] ?? [],
-    [activeRoomId, placedItemsByRoom],
+    () => placedItemsByRoom[effectiveRoomId] ?? [],
+    [effectiveRoomId, placedItemsByRoom],
+  );
+  const roomBounds = useMemo(
+    () => getRoomGridBounds(effectiveRoomId, starterRoomTier),
+    [effectiveRoomId, starterRoomTier],
+  );
+  const gridCells = useMemo(
+    () =>
+      Array.from({ length: roomBounds.cols * roomBounds.rows }, (_, index) => ({
+        gridX: index % roomBounds.cols,
+        gridZ: Math.floor(index / roomBounds.cols),
+      })),
+    [roomBounds.cols, roomBounds.rows],
   );
   const surfaceGrids = useMemo(
-    () => getSurfaceGridsForRoom(activeRoomId, placedItems),
-    [activeRoomId, placedItems],
+    () => getSurfaceGridsForRoom(effectiveRoomId, placedItems),
+    [effectiveRoomId, placedItems],
   );
-  const wallGrids = useMemo(() => getWallGridsForRoom(activeRoomId), [activeRoomId]);
+  const wallGrids = useMemo(
+    () => getWallGridsForRoom(effectiveRoomId, starterRoomTier),
+    [effectiveRoomId, starterRoomTier],
+  );
   const wallOpenings = useMemo(
-    () => getWallOpeningsForRoom(activeRoomId, placedItems),
-    [activeRoomId, placedItems],
+    () => getWallOpeningsForRoom(effectiveRoomId, placedItems, starterRoomTier),
+    [effectiveRoomId, placedItems, starterRoomTier],
   );
   const isErgoChairEquipped = equippedChairId === ERGONOMIC_CHAIR_ID;
 
@@ -528,7 +539,7 @@ export function Room({
         pendingRotation,
       );
       return {
-        valid: canPlaceItem(candidate, placedItems, undefined, activeRoomId),
+        valid: canPlaceItem(candidate, placedItems, undefined, effectiveRoomId, roomBounds),
         keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
       };
     }
@@ -551,14 +562,15 @@ export function Room({
         selectedItem.rotation,
       );
       return {
-        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, activeRoomId),
+        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, effectiveRoomId, roomBounds),
         keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
       };
     }
 
     return null;
   }, [
-    activeRoomId,
+    effectiveRoomId,
+    roomBounds,
     hoveredCell,
     isEditMode,
     isMovingSelected,
@@ -590,7 +602,7 @@ export function Room({
       );
       return {
         surfaceId: hoveredSurfaceCell.surfaceId,
-        valid: canPlaceItem(candidate, placedItems, undefined, activeRoomId),
+        valid: canPlaceItem(candidate, placedItems, undefined, effectiveRoomId, roomBounds),
         keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
       };
     }
@@ -615,14 +627,15 @@ export function Room({
       );
       return {
         surfaceId: hoveredSurfaceCell.surfaceId,
-        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, activeRoomId),
+        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, effectiveRoomId, roomBounds),
         keys: new Set(cells.map((c) => `${c.gridX},${c.gridZ}`)),
       };
     }
 
     return null;
   }, [
-    activeRoomId,
+    effectiveRoomId,
+    roomBounds,
     hoveredSurfaceCell,
     isEditMode,
     isMovingSelected,
@@ -655,7 +668,7 @@ export function Room({
       }
       return {
         wallId: hoveredWallCell.wallId,
-        valid: canPlaceItem(candidate, placedItems, undefined, activeRoomId),
+        valid: canPlaceItem(candidate, placedItems, undefined, effectiveRoomId, roomBounds),
         keys,
       };
     }
@@ -681,14 +694,15 @@ export function Room({
       }
       return {
         wallId: hoveredWallCell.wallId,
-        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, activeRoomId),
+        valid: canPlaceItem(candidate, placedItems, selectedItem.instanceId, effectiveRoomId, roomBounds),
         keys,
       };
     }
 
     return null;
   }, [
-    activeRoomId,
+    effectiveRoomId,
+    roomBounds,
     hoveredWallCell,
     isEditMode,
     isMovingSelected,
@@ -727,13 +741,14 @@ export function Room({
   return (
     <group name="room-diorama">
       {/* Room 3D Environment: Starter Room, Kamar Kos Hujan, or Blender GLB */}
-      {activeRoomId === 'starter_room' ? (
+      {effectiveRoomId === 'starter_room' ? (
         <StarterRoom
           key="starter_room"
+          bounds={roomBounds}
           openings={wallOpenings}
           onPrepare={handlePrepareStudio}
         />
-      ) : activeRoomId === 'indo_kos_rain' ? (
+      ) : effectiveRoomId === 'indo_kos_rain' ? (
         <IndoKosRoom
           key="indo_kos_rain"
           onPrepare={handlePrepareStudio}
@@ -741,7 +756,7 @@ export function Room({
         />
       ) : (
         <GlbModel
-          key={activeRoomId}
+          key={effectiveRoomId}
           url={activeRoomUrl}
           fallback={<RoomPlaceholderFallback />}
           onPrepare={handlePrepareStudio}
@@ -749,7 +764,7 @@ export function Room({
       )}
 
       {/* Equipped Ergonomic Chair replaces default static studio chair in non-starter rooms */}
-      {isErgoChairEquipped && activeRoomId !== 'starter_room' && (
+      {isErgoChairEquipped && effectiveRoomId !== 'starter_room' && (
         <group
           name="equipped-ergonomic-chair"
           position={[
@@ -872,7 +887,7 @@ export function Room({
               ? { itemId: selectedCatalog.id, footprint: selectedCatalog.footprint }
               : null;
         if (!ghostItem) return null;
-        const wall = getWallGrid(activeRoomId, hoveredWallCell.wallId);
+        const wall = getWallGrid(effectiveRoomId, hoveredWallCell.wallId, starterRoomTier);
         const [wx, wy, wz] = getWallCellWorldCenter(
           wall,
           hoveredWallCell.wallX,
@@ -924,7 +939,7 @@ export function Room({
             ) {
               return null;
             }
-            const wall = getWallGrid(activeRoomId, placed.wallId);
+            const wall = getWallGrid(effectiveRoomId, placed.wallId, starterRoomTier);
             const [wx, wy, wz] = getWallCellWorldCenter(
               wall,
               placed.wallX,
@@ -1003,15 +1018,15 @@ export function Room({
         })}
       </group>
 
-      {/* Edit Room 8x8 Grid Overlay + No-Block Zone + Slot Markers */}
+      {/* Edit Room Dynamic Grid Overlay + No-Block Zone + Slot Markers */}
       {isEditMode && (
         <group name="edit-grid-overlay">
-          {GRID_CELLS.map((cell) => {
+          {gridCells.map((cell) => {
             const [wx, wz] = gridToWorld(cell.gridX, cell.gridZ);
             const key = `${cell.gridX},${cell.gridZ}`;
             const isPreview = previewState?.keys.has(key) ?? false;
-            const noBlock = isNoBlockZone(cell, activeRoomId);
-            const reserved = isReservedMainCell(cell, activeRoomId);
+            const noBlock = isNoBlockZone(cell, effectiveRoomId);
+            const reserved = isReservedMainCell(cell, effectiveRoomId);
 
             let color = '#FFFFFF';
             let opacity = 0.08;
