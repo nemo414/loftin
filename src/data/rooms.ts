@@ -179,11 +179,18 @@ export const CHARACTER_MODELS: Record<CharacterId, CharacterConfig> = {
     subtitle: 'NYC Creator · Dark Tee',
     modelUrl: '/models/loftin_char_nyc.glb',
   },
+  vroid_student: {
+    id: 'vroid_student',
+    name: 'Ren',
+    subtitle: 'VRoid Student · Cozy Knit',
+    modelUrl: '/models/loftin_char_vroid.glb',
+  },
 };
 
 export const CHARACTER_LIST: readonly CharacterConfig[] = [
   CHARACTER_MODELS.anime_girl,
   CHARACTER_MODELS.nyc_guy,
+  CHARACTER_MODELS.vroid_student,
 ];
 
 const DEFAULT_SURFACE_KEY = 'main_desk';
