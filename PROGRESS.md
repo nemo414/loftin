@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Beta-Ready Release (36 Draco GLB Assets, Pinterest Cozy Studio Pack, Retention Loop, Launch Polish, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (17/17 files, 75/75 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,613,932` B (36 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 81/81 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,613,752` B (36 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Character Desk-Connect Arm Fix (`fix/character-desk-hand-connect`)**:
+  - Leveled resting forearm and hand vertices along local `-X` in `public/models/loftin_character.glb` (`958,780` B, hand `Z = [0.7603, 0.8116]`) and `public/models/loftin_char_nyc.glb` (`51,792` B, hand `Z = [0.7563, 0.8057]`) with Draco level-6 re-export, keeping shoulder seam vertices untouched so arms no longer droop below desk tabletops (`Y = 0.742..0.745`).
+  - Added pure desk-proximity detection and arm elevation kinematics in `src/lib/deskInteraction.ts` (`src/lib/deskInteraction.test.ts`), covering all four room themes plus movable/rotatable desk and chair layouts in `starter_room`.
+  - Updated `src/components/canvas/Character.tsx` and `src/components/canvas/Scene.tsx` to sample each character's arm lower envelope at runtime and smoothly damp arms onto the tabletop with activity-aware typing, writing, or palm-rest micro-animations when facing a desk, or relax arms onto the lap when away from a desk.
 - *2026-12-27:* Completed **15-Item Pinterest Cozy Studio Pack (`feat/shop-pinterest-studio-pack-glbs`)**:
   - Exported 15 beveled Draco level-6 `.glb` models via headless Blender 5.3 inspired by the 8 Pinterest studio references (`loftin_sofa_cozy.glb`, `loftin_togo_chair.glb`, `loftin_side_cabinet.glb`, `loftin_coffee_table.glb`, `loftin_vinyl_stand.glb`, `loftin_studio_speaker.glb`, `loftin_podcast_mic.glb`, `loftin_pc_tower.glb`, `loftin_headphone_stand.glb`, `loftin_wall_pegboard.glb`, `loftin_wall_slats.glb`, `loftin_wall_ac.glb`, `loftin_wall_shelf.glb`, `loftin_wall_gallery.glb`, `loftin_rug_round.glb`). Total across 36 models is `4,613,932` B (4.40 MiB).
   - Wired all 15 items in `src/data/catalog.ts`, added procedural fallbacks in `src/components/canvas/FurnitureItem.tsx`, custom 64x64 SVG thumbnails in `src/components/hud/ItemThumbnail.tsx`, catalog integrity tests in `src/data/catalog.test.ts`, per-file + `8 MB` total CI budget checks in `.github/workflows/ci.yml`, and updated `public/models/README.md`.

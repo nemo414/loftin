@@ -3,9 +3,11 @@ import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_THEMES } from '../../data/rooms.ts';
+import { detectCharacterDeskContact } from '../../lib/deskInteraction.ts';
 import {
   getDynamicChairTransform,
   getFootprintWorldCenter,
+  getSurfaceGridsForRoom,
 } from '../../lib/gridUtils.ts';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { captureError, trackStudyEvent } from '../../services/telemetry.ts';
@@ -564,6 +566,18 @@ export function Scene({
     };
   }, [effectiveRoomId, placedItemsByRoom, roomTheme.characterPosition, roomTheme.characterRotationY]);
 
+  const deskContact = useMemo(() => {
+    const roomItems = placedItemsByRoom[effectiveRoomId] ?? [];
+    const surfaces = getSurfaceGridsForRoom(effectiveRoomId, roomItems);
+    return detectCharacterDeskContact({
+      characterPosition: effectiveCharacterTransform.position,
+      characterRotationY: effectiveCharacterTransform.rotationY,
+      surfaces,
+      roomId: effectiveRoomId,
+      placedItems: roomItems,
+    });
+  }, [effectiveCharacterTransform.position, effectiveCharacterTransform.rotationY, effectiveRoomId, placedItemsByRoom]);
+
   const targetFps = isOverlayPaused
     ? 0
     : isLiveModalOpen
@@ -689,6 +703,7 @@ export function Scene({
           state={characterState}
           position={effectiveCharacterTransform.position}
           rotationY={effectiveCharacterTransform.rotationY}
+          deskContact={deskContact}
         />
         <Pet
           petId={roomPreset === 'showcase' ? (activePetId ?? 'pet_cat') : activePetId}
