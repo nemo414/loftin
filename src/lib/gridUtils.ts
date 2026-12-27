@@ -1,5 +1,6 @@
 import {
   ERGONOMIC_CHAIR_ID,
+  STARTER_CHAIR_ID,
   getCatalogItem,
   isChairItemId,
   isDeskItemId,
@@ -840,23 +841,31 @@ export function migrateLegacyWallSlot(slotId?: string): {
   }
 }
 
+export function getChairTuckOffset(itemId: string): number {
+  const footprint = getCatalogItem(itemId)?.footprint ?? [1, 1];
+  return footprint[1] >= 2 ? 0.37 : 0.12;
+}
+
 export function getDynamicChairTransform(
   placedItems: readonly PlacedItem[],
 ): { position: [number, number, number]; rotationY: number } | null {
-  const chair = placedItems.find(
+  const chairs = placedItems.filter(
     (item) =>
       isChairItemId(item.itemId) &&
       item.gridX !== undefined &&
       item.gridZ !== undefined,
   );
-  if (!chair || chair.gridX === undefined || chair.gridZ === undefined) {
+  if (chairs.length === 0) {
     return null;
   }
-  const [cx, cz] = getFootprintWorldCenter(chair.gridX, chair.gridZ, [1, 1], chair.rotation);
+  const chair = chairs.find((c) => c.itemId !== STARTER_CHAIR_ID) ?? chairs[0]!;
+  const footprint = getCatalogItem(chair.itemId)?.footprint ?? [1, 1];
+  const [cx, cz] = getFootprintWorldCenter(chair.gridX!, chair.gridZ!, footprint, chair.rotation);
   const rad = (chair.rotation * Math.PI) / 180;
-  // Tuck chair seat -0.12m along local -Z (chair forward direction)
+  const tuck = getChairTuckOffset(chair.itemId);
+  // Tuck chair seat along local -Z (chair forward direction)
   return {
-    position: [cx - 0.12 * Math.sin(rad), 0, cz - 0.12 * Math.cos(rad)],
+    position: [cx - tuck * Math.sin(rad), 0, cz - tuck * Math.cos(rad)],
     rotationY: rad - Math.PI / 2,
   };
 }

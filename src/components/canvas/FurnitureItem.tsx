@@ -7,6 +7,7 @@ import {
   isChairItemId,
   isWindowItemId,
 } from '../../data/catalog.ts';
+import { getChairTuckOffset } from '../../lib/gridUtils.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 import { GlbModel } from './GlbModel.tsx';
 
@@ -1872,6 +1873,104 @@ function ProceduralMesh({
       );
     }
 
+    case 'furn_chair_boss':
+      return (
+        <group name="mesh-furn-chair-boss">
+          <mesh position={[0, 0.22, 0]} castShadow>
+            <cylinderGeometry args={[0.04, 0.045, 0.34, 12]} />
+            <meshStandardMaterial color="#23262C" roughness={0.45} metalness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.405, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.56, 0.072, 0.5]} />
+            <meshStandardMaterial color="#6B4226" roughness={0.56} />
+          </mesh>
+          <mesh position={[0, 0.72, 0.24]} castShadow receiveShadow>
+            <boxGeometry args={[0.58, 0.54, 0.075]} />
+            <meshStandardMaterial color="#6B4226" roughness={0.56} />
+          </mesh>
+          <mesh position={[0, 1.04, 0.25]} castShadow>
+            <boxGeometry args={[0.4, 0.14, 0.085]} />
+            <meshStandardMaterial color="#58341C" roughness={0.56} />
+          </mesh>
+          {([-0.315, 0.315] as const).map((ax, i) => (
+            <mesh key={i} position={[ax, 0.615, -0.02]} castShadow>
+              <boxGeometry args={[0.07, 0.04, 0.32]} />
+              <meshStandardMaterial color="#4D2C17" roughness={0.58} />
+            </mesh>
+          ))}
+        </group>
+      );
+
+    case 'furn_chair_walnut_tuft':
+    case 'furn_chair_exec_cream':
+    case 'furn_chair_retro_office':
+    case 'furn_chair_eames': {
+      const cat = getCatalogItem(itemId);
+      const seatColor = cat?.color ?? '#DFD2C0';
+      return (
+        <group name={`mesh-${itemId}`}>
+          <mesh position={[0, 0.22, 0]} castShadow>
+            <cylinderGeometry args={[0.028, 0.032, 0.36, 10]} />
+            <meshStandardMaterial color="#2C303A" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.41, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.43, 0.06, 0.41]} />
+            <meshStandardMaterial color={seatColor} roughness={0.68} />
+          </mesh>
+          <mesh position={[0, 0.64, 0.19]} castShadow>
+            <boxGeometry args={[0.42, 0.38, 0.05]} />
+            <meshStandardMaterial color={seatColor} roughness={0.68} />
+          </mesh>
+        </group>
+      );
+    }
+
+    case 'furn_chair_ball':
+      return (
+        <group name="mesh-furn-chair-ball">
+          <mesh position={[0, 0.14, 0]} castShadow>
+            <cylinderGeometry args={[0.1, 0.26, 0.28, 16]} />
+            <meshStandardMaterial color="#EDE8E0" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.56, 0]} castShadow>
+            <sphereGeometry args={[0.4, 16, 12]} />
+            <meshStandardMaterial color="#EDE8E0" roughness={0.45} />
+          </mesh>
+        </group>
+      );
+
+    case 'furn_chair_egg':
+      return (
+        <group name="mesh-furn-chair-egg">
+          <mesh position={[0, 0.16, 0]} castShadow>
+            <cylinderGeometry args={[0.04, 0.04, 0.28, 10]} />
+            <meshStandardMaterial color="#BFC4CC" roughness={0.32} metalness={0.75} />
+          </mesh>
+          <mesh position={[0, 0.38, 0]} castShadow>
+            <boxGeometry args={[0.56, 0.12, 0.48]} />
+            <meshStandardMaterial color="#3B6E8C" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.68, -0.22]} castShadow>
+            <boxGeometry args={[0.54, 0.58, 0.1]} />
+            <meshStandardMaterial color="#3B6E8C" roughness={0.7} />
+          </mesh>
+        </group>
+      );
+
+    case 'furn_chair_papasan':
+      return (
+        <group name="mesh-furn-chair-papasan">
+          <mesh position={[0, 0.18, 0]} castShadow>
+            <cylinderGeometry args={[0.24, 0.3, 0.36, 12]} />
+            <meshStandardMaterial color="#2C2F36" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.44, 0]} rotation={[0.42, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.4, 0.36, 0.16, 18]} />
+            <meshStandardMaterial color="#E5AE4E" roughness={0.78} />
+          </mesh>
+        </group>
+      );
+
     default:
       return (
         <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
@@ -1927,8 +2026,9 @@ export function FurnitureItem({
       );
     }
     if (isGlbChair && catalogItem?.modelUrl) {
+      const chairTuck = getChairTuckOffset(itemId);
       return (
-        <group position={[0, 0, -0.12]}>
+        <group position={[0, 0, -chairTuck]}>
           <GlbModel url={catalogItem.modelUrl} fallback={procedural} />
         </group>
       );

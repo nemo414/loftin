@@ -1451,6 +1451,115 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
+    // Boss & Designer Chair Collection (8 Draco GLBs)
+    case 'furn_chair_boss':
+      return (
+        <g>
+          <ellipse cx="32" cy="54" rx="19" ry="3.5" fill="#000" opacity="0.16" />
+          <line x1="32" y1="43" x2="32" y2="51" stroke="#25282E" strokeWidth="4.2" />
+          <line x1="18" y1="52" x2="46" y2="52" stroke="#25282E" strokeWidth="3.2" strokeLinecap="round" />
+          <rect x="29" y="47" width="6" height="2.4" rx="1" fill="#D8AE58" />
+          {/* Sculpted headrest */}
+          <rect x="21" y="7" width="22" height="8" rx="3.5" fill="#6B4226" stroke="#3F2413" strokeWidth="1.2" />
+          {/* Winged walnut & tufted leather high back */}
+          <rect x="16" y="16" width="32" height="21" rx="5" fill="#462815" />
+          <rect x="19" y="18" width="26" height="5" rx="2" fill="#7D4E2D" />
+          <rect x="19" y="24" width="26" height="5" rx="2" fill="#633A1E" />
+          <rect x="19" y="30" width="26" height="5" rx="2" fill="#7D4E2D" />
+          {/* Seat & executive armrests */}
+          <rect x="15" y="37" width="34" height="7" rx="3" fill="#6B4226" />
+          <path d="M13 30v9M51 30v9" stroke="#3F2413" strokeWidth="3.8" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'furn_chair_walnut_tuft':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="15" ry="3.2" fill="#000" opacity="0.15" />
+          <line x1="32" y1="42" x2="32" y2="50" stroke="#23262C" strokeWidth="3.5" />
+          <line x1="20" y1="51" x2="44" y2="51" stroke="#23262C" strokeWidth="2.8" strokeLinecap="round" />
+          <rect x="18" y="14" width="28" height="22" rx="4.5" fill="#6B4226" />
+          <rect x="21" y="17" width="22" height="16" rx="3" fill="#D4953A" />
+          <line x1="21" y1="25" x2="43" y2="25" stroke="#A86E22" strokeWidth="1.2" />
+          <rect x="17" y="36" width="30" height="6.5" rx="2.5" fill="#2B303A" />
+          <path d="M16 30v7M48 30v7" stroke="#6B4226" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'furn_chair_exec_cream':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="15" ry="3.2" fill="#000" opacity="0.15" />
+          <line x1="32" y1="42" x2="32" y2="50" stroke="#9EA4B0" strokeWidth="3.5" />
+          <line x1="20" y1="51" x2="44" y2="51" stroke="#9EA4B0" strokeWidth="2.8" strokeLinecap="round" />
+          <rect x="20" y="14" width="24" height="10" rx="3" fill="#E8DFD1" />
+          <rect x="20" y="26" width="24" height="10" rx="3" fill="#DFD5C5" />
+          <rect x="18" y="37" width="28" height="6" rx="2.5" fill="#E8DFD1" />
+          <path d="M16 28v11M48 28v11" stroke="#2C303A" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'furn_chair_retro_office':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="14" ry="3.2" fill="#000" opacity="0.15" />
+          <line x1="32" y1="42" x2="32" y2="50" stroke="#23262C" strokeWidth="3.2" />
+          <line x1="21" y1="51" x2="43" y2="51" stroke="#23262C" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="32" y1="24" x2="32" y2="41" stroke="#23262C" strokeWidth="3.2" />
+          <rect x="19" y="15" width="26" height="12" rx="3" fill="#B5895D" />
+          <rect x="18" y="36" width="28" height="7" rx="3" fill="#3C6B82" />
+        </g>
+      );
+
+    case 'furn_chair_eames':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="15" ry="3.2" fill="#000" opacity="0.14" />
+          <line x1="23" y1="38" x2="17" y2="52" stroke="#B68B60" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="41" y1="38" x2="47" y2="52" stroke="#B68B60" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="22" y1="43" x2="42" y2="46" stroke="#23262C" strokeWidth="1.2" />
+          <line x1="42" y1="43" x2="22" y2="46" stroke="#23262C" strokeWidth="1.2" />
+          <path d="M20 14h24a4 4 0 0 1 4 4v17H16V18a4 4 0 0 1 4-4z" fill="#DFD2C0" />
+          <rect x="15" y="34" width="34" height="6" rx="3" fill="#D5C6B2" />
+        </g>
+      );
+
+    case 'furn_chair_ball':
+      return (
+        <g>
+          <ellipse cx="32" cy="54" rx="16" ry="3.2" fill="#000" opacity="0.14" />
+          <path d="M22 52h20l-4-6H26z" fill="#E8E3DC" />
+          <circle cx="32" cy="30" r="19" fill="#F0EBE3" stroke="#D8D0C4" strokeWidth="1.5" />
+          <ellipse cx="33" cy="30" rx="13" ry="15" fill="#DF9E46" />
+          <ellipse cx="33" cy="38" rx="10" ry="5" fill="#C47E28" />
+        </g>
+      );
+
+    case 'furn_chair_egg':
+      return (
+        <g>
+          <ellipse cx="32" cy="54" rx="15" ry="3.2" fill="#000" opacity="0.14" />
+          <line x1="32" y1="43" x2="32" y2="51" stroke="#AEB4C0" strokeWidth="3.2" />
+          <line x1="21" y1="52" x2="43" y2="52" stroke="#AEB4C0" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M16 14c0-4 32-4 32 0l3 22c0 6-6 9-19 9s-19-3-19-9z" fill="#EDE8E0" />
+          <path d="M20 17c0-2 24-2 24 0l2 18c0 4-4 7-14 7s-14-3-14-7z" fill="#3B6E8C" />
+        </g>
+      );
+
+    case 'furn_chair_papasan':
+      return (
+        <g>
+          <ellipse cx="32" cy="53" rx="16" ry="3.2" fill="#000" opacity="0.14" />
+          <line x1="22" y1="36" x2="17" y2="52" stroke="#25282E" strokeWidth="2.2" />
+          <line x1="42" y1="36" x2="47" y2="52" stroke="#25282E" strokeWidth="2.2" />
+          <line x1="22" y1="36" x2="43" y2="52" stroke="#25282E" strokeWidth="1.5" />
+          <line x1="42" y1="36" x2="21" y2="52" stroke="#25282E" strokeWidth="1.5" />
+          <ellipse cx="32" cy="27" rx="22" ry="15" fill="#7D4E2A" />
+          <ellipse cx="32" cy="26" rx="19" ry="12" fill="#E5AE4E" />
+          <circle cx="32" cy="26" r="4" fill="#C48C2C" />
+        </g>
+      );
+
     default:
       return (
         <g>

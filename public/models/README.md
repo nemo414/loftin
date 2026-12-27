@@ -18,7 +18,7 @@ Loftin supports lazy-loaded **Draco-compressed `.glb`** models with automatic fa
 Only `.glb` files for items currently placed in `placedItems` are fetched at runtime. If a file is missing, Loftin automatically renders the procedural placeholder without blocking.
 
 ## Current Draco `.glb` Models
-Total payload: `4,638,212` bytes (`82` models, `<= 8 MB` total CI budget, per-file caps enforced).
+Total payload: `4,812,372` bytes (`90` models, `<= 8 MB` total CI budget, per-file caps enforced).
 
 Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs, alongside 6 architectural desks (compact, curved executive, left/right L-shaped, rounded corner, and curved U-shaped command cockpit), 7 monitor setups (single, dual, dev horizontal+vertical, 6-monitor command wall, stacked laptop+external, TIE-fighter triple, and articulated dual gas-spring arm), and 10 movable architectural windows (awning, casement, bay, arch, round, lunette, french, garden greenhouse, glass block, and panoramic picture).
 
@@ -44,7 +44,15 @@ Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural sh
 | `loftin_plant_monstera.glb` | 48,548 | Monstera Plant |
 | `loftin_monitor_hex.glb` | 41,992 | 6-Monitor Command Wall (live screen overlays) |
 | `loftin_monitor_dual_arm.glb` | 37,208 | Articulated Dual Arm Rig (live screen overlays) |
+| `loftin_chair_boss.glb` | 35,920 | CEO Boss Executive Chair (2x2, desk chair) |
 | `loftin_chair_walnut.glb` | 32,784 | Studio Mesh Chair (extracted) |
+| `loftin_chair_walnut_tuft.glb` | 27,468 | Walnut Boss Swivel Chair |
+| `loftin_chair_exec_cream.glb` | 26,340 | Cream Executive Chair |
+| `loftin_chair_papasan.glb` | 23,076 | Cozy Papasan Nest Chair (2x2 lounge) |
+| `loftin_chair_egg.glb` | 16,588 | Sculpted Swan Egg Chair (2x2 lounge) |
+| `loftin_chair_ball.glb` | 14,712 | Mod Pod Ball Chair (2x2 lounge) |
+| `loftin_chair_retro_office.glb` | 19,416 | Mid-Century Task Chair |
+| `loftin_chair_eames.glb` | 10,640 | Scandi Molded Shell Chair |
 | `loftin_monitor_dev.glb` | 32,124 | Dev Horizontal + Vertical Rig (live screen overlay) |
 | `loftin_chair_ergo.glb` | 31,796 | Ergonomic Study Chair |
 | `loftin_shelf.glb` | 29,056 | White Bookshelf |

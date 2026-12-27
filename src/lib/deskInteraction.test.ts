@@ -323,6 +323,61 @@ describe('detectCharacterDeskContact', () => {
       expect(contact.deskSurfaceY, tc.itemId).toBeCloseTo(0.744, 3);
     }
   });
+
+  it('detects typing contact when 2x2 CEO Boss Chair sits inside Command Cockpit Desk across all 4 rotations', () => {
+    const cases: readonly {
+      rotation: RotationDeg;
+      deskGrid: readonly [number, number];
+      chairGrid: readonly [number, number];
+    }[] = [
+      { rotation: 0, deskGrid: [2, 0], chairGrid: [3, 2] },
+      { rotation: 90, deskGrid: [2, 2], chairGrid: [4, 3] },
+      { rotation: 180, deskGrid: [2, 2], chairGrid: [3, 1] },
+      { rotation: 270, deskGrid: [2, 2], chairGrid: [1, 3] },
+    ];
+
+    for (const tc of cases) {
+      const items: PlacedItem[] = [
+        {
+          instanceId: 'cmd-desk',
+          itemId: 'furn_desk_command',
+          layer: 'main',
+          gridX: tc.deskGrid[0],
+          gridZ: tc.deskGrid[1],
+          rotation: tc.rotation,
+        },
+        {
+          instanceId: 'boss-chair',
+          itemId: 'furn_chair_boss',
+          layer: 'main',
+          gridX: tc.chairGrid[0],
+          gridZ: tc.chairGrid[1],
+          rotation: tc.rotation,
+        },
+        {
+          instanceId: 'cmd-mon',
+          itemId: 'prop_monitor_hex',
+          layer: 'surface',
+          surfaceId: DEFAULT_SURFACE_ID,
+          surfaceX: 1,
+          surfaceZ: 0,
+          rotation: 0,
+        },
+      ];
+      const chair = getDynamicChairTransform(items);
+      expect(chair, `rot=${tc.rotation}`).not.toBeNull();
+      const contact = detectCharacterDeskContact({
+        characterPosition: chair!.position,
+        characterRotationY: chair!.rotationY,
+        surfaces: getSurfaceGridsForRoom('starter_room', items),
+        roomId: 'starter_room',
+        placedItems: items,
+      });
+      expect(contact.isAtDesk, `rot=${tc.rotation}`).toBe(true);
+      expect(contact.deskSurfaceY, `rot=${tc.rotation}`).toBeCloseTo(0.744, 3);
+      expect(contact.activity, `rot=${tc.rotation}`).toBe('typing');
+    }
+  });
 });
 
 describe('computeDeskArmBaseRotZ', () => {

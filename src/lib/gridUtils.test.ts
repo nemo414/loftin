@@ -9,6 +9,7 @@ import {
   getDynamicChairTransform,
   getFootprintWorldCenter,
   getOccupiedCells,
+  getChairTuckOffset,
   getRoomGridBounds,
   getRotatedFootprint,
   getSurfaceCellWorldCenter,
@@ -779,6 +780,54 @@ describe('gridUtils', () => {
     expect(canPlaceItem(winRound, [], undefined, 'walnut_studio')).toBe(false);
     expect(canPlaceItem(winBay, [], undefined, 'nyc_apartment')).toBe(false);
     expect(canPlaceItem(winGardenOrFallback(), [], undefined, 'indo_kos_rain')).toBe(false);
+  });
+
+  it('fits the 2x2 CEO Boss Chair cleanly inside Command Cockpit Desk across all 4 rotations', () => {
+    expect(getChairTuckOffset('furn_chair_wood')).toBe(0.12);
+    expect(getChairTuckOffset('furn_chair_boss')).toBe(0.37);
+
+    const cases: readonly {
+      rotation: 0 | 90 | 180 | 270;
+      deskGrid: readonly [number, number];
+      chairGrid: readonly [number, number];
+    }[] = [
+      { rotation: 0, deskGrid: [2, 0], chairGrid: [3, 2] },
+      { rotation: 90, deskGrid: [2, 2], chairGrid: [4, 3] },
+      { rotation: 180, deskGrid: [2, 2], chairGrid: [3, 1] },
+      { rotation: 270, deskGrid: [2, 2], chairGrid: [1, 3] },
+    ];
+
+    for (const tc of cases) {
+      const desk: PlacedItem = {
+        instanceId: 'cmd-desk',
+        itemId: 'furn_desk_command',
+        layer: 'main',
+        gridX: tc.deskGrid[0],
+        gridZ: tc.deskGrid[1],
+        rotation: tc.rotation,
+      };
+      const bossChair: PlacedItem = {
+        instanceId: 'boss-chair',
+        itemId: 'furn_chair_boss',
+        layer: 'main',
+        gridX: tc.chairGrid[0],
+        gridZ: tc.chairGrid[1],
+        rotation: tc.rotation,
+      };
+      expect(canPlaceItem(bossChair, [desk], undefined, 'starter_room'), `rot=${tc.rotation}`).toBe(true);
+      const t = getDynamicChairTransform([desk, bossChair]);
+      expect(t, `rot=${tc.rotation}`).not.toBeNull();
+      const [dx, dz] = getFootprintWorldCenter(tc.deskGrid[0], tc.deskGrid[1], [4, 3], tc.rotation);
+      expect(Math.hypot(t!.position[0] - dx, t!.position[2] - dz), `rot=${tc.rotation}`).toBeCloseTo(0.38, 2);
+    }
+
+    // Prefers non-starter Boss Chair over default wooden chair if both exist
+    const both = getDynamicChairTransform([
+      { instanceId: 'w', itemId: 'furn_chair_wood', layer: 'main', gridX: 0, gridZ: 0, rotation: 0 },
+      { instanceId: 'b', itemId: 'furn_chair_boss', layer: 'main', gridX: 3, gridZ: 2, rotation: 0 },
+    ]);
+    expect(both?.position[0]).toBeCloseTo(0.0, 3);
+    expect(both?.position[2]).toBeCloseTo(-0.87, 3);
   });
 });
 

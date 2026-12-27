@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Active Phase:** Beta-Ready Release (36 Draco GLB Assets, Pinterest Cozy Studio Pack, Retention Loop, Launch Polish, Tauri System Tray & NSIS Installer)
-- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 87/87 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,638,212` B (82 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
+- **Last Verified Build:** 2026-12-27 | `npx tsc -b` (0 errors), `npx vitest run` (18/18 files, 89/89 tests passed), `npx playwright test` (7/7 E2E smoke passed), `npm run build` (clean), GLB total `4,812,372` B (90 models, `<= 8 MB` CI cap with per-file limits), `loftin.exe` `8,921,088` B (8.51 MiB), `Loftin_0.1.0_x64-setup.exe` `6,324,002` B (6.03 MiB)
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-27:* Completed **Boss & Designer Chair Collection (`feat/boss-and-designer-chairs`)**:
+  - Exported 8 beveled Draco level-6 `.glb` chairs via headless Blender 5.3 with feet and casters at `Z = 0.0m` and desk-chair seat tops at `Z = 0.44m`: `loftin_chair_boss.glb` (`35,920` B, 2x2 CEO executive chair sized to sit inside the Command Cockpit Desk U-bay), `loftin_chair_walnut_tuft.glb`, `loftin_chair_exec_cream.glb`, `loftin_chair_retro_office.glb`, `loftin_chair_eames.glb`, plus 2x2 lounge accents `loftin_chair_ball.glb`, `loftin_chair_egg.glb`, and `loftin_chair_papasan.glb`. Total payload is `4,812,372` B across `90` models (`<= 8 MB` CI budget).
+  - Added `getChairTuckOffset` and footprint-aware `getDynamicChairTransform` in `src/lib/gridUtils.ts` (2x2 chairs tuck `0.37m`, 1x1 chairs `0.12m`, non-starter chairs preferred), kept purchased designer chairs visible when the Ergonomic Chair is equipped in `src/components/canvas/Room.tsx`, and added fallbacks plus 8 SVG thumbnails.
+  - Added rotation tests (`0`, `90`, `180`, `270`) for chair fit and desk contact with the Command Cockpit Desk in `src/lib/gridUtils.test.ts` and `src/lib/deskInteraction.test.ts`, and updated `public/models/README.md`.
 - *2026-12-27:* Completed **Architectural Window Collection (`feat/architectural-window-collection`)**:
   - Exported 10 beveled Draco level-6 `.glb` movable windows via headless Blender 5.3 spanning the `0.16m` Starter Room wall slab (`Blender Y = [+0.015, +0.175]`): `loftin_window_awning.glb` (`13,636` B), `loftin_window_casement.glb` (`14,584` B), `loftin_window_bay.glb` (`16,400` B), `loftin_window_arch.glb` (`19,940` B), `loftin_window_round.glb` (`8,392` B), `loftin_window_lunette.glb` (`16,108` B), `loftin_window_french.glb` (`15,832` B), `loftin_window_garden.glb` (`23,364` B), `loftin_window_glass_block.glb` (`20,744` B), and `loftin_window_picture.glb` (`13,008` B). Arch, Round, and Lunette include flush `#EDE4D8` plaster spandrels so zero corner gaps appear against rectangular wall cutouts. Total payload is `4,638,212` B across `82` models (`<= 8 MB` CI budget).
   - Centralized `WINDOW_ITEM_IDS` and `isWindowItemId` in `src/data/catalog.ts`, upgraded `getWallOpeningsForRoom` and added `computeWallSegmentsWithCutouts` in `src/lib/gridUtils.ts`, switched `src/components/canvas/StarterRoom.tsx` to cut multiple custom-sized live-sky holes per wall, and generalized movable window gating in `ShopModal.tsx`, `App.tsx`, `Room.tsx`, and `useRoomStore.ts`.
