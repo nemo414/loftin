@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   ERGONOMIC_CHAIR_ID,
+  STARTER_CHAIR_ID,
   getCatalogItem,
-  isChairItemId,
   isComputerItemId,
   isWindowItemId,
 } from '../../data/catalog.ts';
@@ -924,7 +924,8 @@ export function Room({
               isEditMode={isEditMode}
               isSelected={selectedInstanceId === placed.instanceId}
               useErgoChairVisual={
-                isChairItemId(placed.itemId) && isErgoChairEquipped
+                (placed.itemId === STARTER_CHAIR_ID || placed.itemId === 'furn_chair_kos') &&
+                isErgoChairEquipped
               }
               onSelect={() => onSelectInstance(placed.instanceId)}
             />
