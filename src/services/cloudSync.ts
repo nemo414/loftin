@@ -1,4 +1,11 @@
-import { getCatalogItem, getCosmeticItem } from '../data/catalog.ts';
+import {
+  DEFAULT_FLOOR_ID,
+  DEFAULT_WALL_ID,
+  getCatalogItem,
+  getCosmeticItem,
+  isFloorFinishId,
+  isWallFinishId,
+} from '../data/catalog.ts';
 import { DEFAULT_ROOM_ID, isRoomUnlockedForUser } from '../data/rooms.ts';
 import { selectIsAdmin, useAuthStore } from '../store/useAuthStore.ts';
 import type {
@@ -132,11 +139,25 @@ export async function pullAndMergeCloudState(userId: string): Promise<boolean> {
       const safeGoal = Number.isFinite(rawGoal)
         ? Math.max(15, Math.min(480, Math.round(rawGoal)))
         : localUser.dailyGoalMinutes;
+      const cloudFloorId =
+        typeof cloudSettings?.activeFloorId === 'string' &&
+        isFloorFinishId(cloudSettings.activeFloorId) &&
+        mergedOwned.includes(cloudSettings.activeFloorId)
+          ? cloudSettings.activeFloorId
+          : localUser.activeFloorId ?? DEFAULT_FLOOR_ID;
+      const cloudWallId =
+        typeof cloudSettings?.activeWallId === 'string' &&
+        isWallFinishId(cloudSettings.activeWallId) &&
+        mergedOwned.includes(cloudSettings.activeWallId)
+          ? cloudSettings.activeWallId
+          : localUser.activeWallId ?? DEFAULT_WALL_ID;
 
       useUserStore.setState({
         coins: nextCoins,
         ownedItemIds: mergedOwned,
         dailyGoalMinutes: safeGoal,
+        activeFloorId: cloudFloorId,
+        activeWallId: cloudWallId,
         unlockedRooms: mergedUnlocked,
         starterRoomTier: mergedTier,
         activeRoomId: safeActiveRoomId,
@@ -286,7 +307,11 @@ export async function pushProfileToCloud(userId: string): Promise<boolean> {
       character_style: u.characterStyle,
       room_preset: u.roomPreset,
       study_arc: u.studyArc,
-      settings: { dailyGoalMinutes: u.dailyGoalMinutes },
+      settings: {
+        dailyGoalMinutes: u.dailyGoalMinutes,
+        activeFloorId: u.activeFloorId,
+        activeWallId: u.activeWallId,
+      },
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'id' },
