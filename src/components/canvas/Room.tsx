@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   ERGONOMIC_CHAIR_ID,
-  STARTER_CHAIR_ID,
   STARTER_WINDOW_ID,
   getCatalogItem,
+  isChairItemId,
 } from '../../data/catalog.ts';
 import { ROOM_THEMES } from '../../data/rooms.ts';
 import {
@@ -36,7 +36,7 @@ import { useRoomStore } from '../../store/useRoomStore.ts';
 import { useSessionStore } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { PlacedItem, RoomThemeId, RotationDeg, TimeOfDay, WallId } from '../../types/loftin.ts';
-import { ErgonomicChairMesh, FurnitureItem } from './FurnitureItem.tsx';
+import { FurnitureItem } from './FurnitureItem.tsx';
 import { GlbModel } from './GlbModel.tsx';
 import { IndoKosRoom } from './IndoKosRoom.tsx';
 import { StarterRoom } from './StarterRoom.tsx';
@@ -58,19 +58,6 @@ const LAMP_GLOW_BY_TIME: Record<TimeOfDay, { lamp: number; led: number; screen: 
 const LAMP_MESH_NAMES = new Set(['DeskLamp_Glow', 'MushroomLamp_Dome', 'Cred_InnerGlowObj']);
 const LED_MESH_NAMES = new Set(['Desk_BackLED', 'FloatShelf_LED_0', 'FloatShelf_LED_1']);
 const SCREEN_MESH_NAMES = new Set(['Monitor_Screen', 'Desk_MiniClockFace']);
-const SHOWCASE_DECOR_PREFIXES = [
-  'Alcove_',
-  'Cred_',
-  'Credenza_',
-  'FloatShelf_',
-  'Ivy_',
-  'FloorPlant_',
-  'SnakePlant_',
-  'MushroomLamp_',
-  'ShelfLow_',
-  'ShelfTop_',
-  'Floor_CreamRug',
-] as const;
 
 function RoomPlaceholderFallback() {
   return (
@@ -135,9 +122,6 @@ export function Room({
   const lampMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const ledMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const screenMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
-  const showcaseNodesRef = useRef<THREE.Object3D[]>([]);
-  const defaultChairNodesRef = useRef<THREE.Object3D[]>([]);
-  const defaultMonitorNodesRef = useRef<THREE.Object3D[]>([]);
   const liveClockRef = useRef<{
     ctx: CanvasRenderingContext2D;
     tex: THREE.CanvasTexture;
@@ -161,7 +145,6 @@ export function Room({
   const activeSession = useSessionStore((s) => s.active);
   const tasks = useSessionStore((s) => s.tasks);
   const sessionLogs = useSessionStore((s) => s.sessionLogs);
-  const roomPreset = useUserStore((s) => s.roomPreset) ?? 'starter';
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const effectiveRoomId = previewRoomId ?? activeRoomId;
@@ -234,27 +217,10 @@ export function Room({
       const lamps: THREE.MeshStandardMaterial[] = [];
       const leds: THREE.MeshStandardMaterial[] = [];
       const screens: THREE.MeshStandardMaterial[] = [];
-      const showcaseNodes: THREE.Object3D[] = [];
-      const chairNodes: THREE.Object3D[] = [];
-      const monitorNodes: THREE.Object3D[] = [];
 
       studio.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
         const name = child.name;
-
-        if (name.startsWith('Chair_')) {
-          chairNodes.push(child);
-          child.visible = !isErgoChairEquipped;
-        }
-
-        if (name.startsWith('Monitor_') && !child.userData?.proceduralScreen) {
-          monitorNodes.push(child);
-        }
-
-        if (SHOWCASE_DECOR_PREFIXES.some((prefix) => name.startsWith(prefix))) {
-          showcaseNodes.push(child);
-          child.visible = roomPreset === 'showcase';
-        }
 
         if (name.startsWith('Win_GlowPane')) {
           // Turn opaque white pane into clear architectural glass so live sky, moon, stars, snow & NYC facade show through!
@@ -359,29 +325,11 @@ export function Room({
       lampMatsRef.current = lamps;
       ledMatsRef.current = leds;
       screenMatsRef.current = screens;
-      showcaseNodesRef.current = showcaseNodes;
-      defaultChairNodesRef.current = chairNodes;
-      defaultMonitorNodesRef.current = monitorNodes;
       applyTimeMaterials(timeOfDay);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
-
-  // Instantly toggle Showcase decor vs Minimal Starter room without reloading GLB
-  useEffect(() => {
-    const show = roomPreset === 'showcase';
-    for (const node of showcaseNodesRef.current) {
-      node.visible = show;
-    }
-  }, [roomPreset]);
-
-  // Swap default room chair visibility when Ergonomic Chair is equipped
-  useEffect(() => {
-    for (const node of defaultChairNodesRef.current) {
-      node.visible = !isErgoChairEquipped;
-    }
-  }, [isErgoChairEquipped]);
 
   // Standalone live CanvasTextures (flipY=true) shared by procedural desk props (laptop, monitor, clock)
   useEffect(() => {
@@ -714,31 +662,11 @@ export function Room({
     selectedItem,
   ]);
 
-  const occupiedSlotIds = useMemo(() => {
-    const set = new Set<string>();
-    for (const item of placedItems) {
-      if (item.slotId) set.add(item.slotId);
-      if (item.itemId === 'prop_monitor_uw' || item.itemId === 'prop_laptop') {
-        set.add('desk_back_center');
-      }
-      if (item.itemId === 'prop_lamp') {
-        set.add('desk_back_left');
-      }
-      if (item.itemId === 'prop_deskmat') {
-        set.add('desk_mat');
-      }
-    }
-    return set;
-  }, [placedItems]);
-
-  const hasUltrawideMonitor = occupiedSlotIds.has('desk_back_center');
-
-  // Hide built-in GLB monitors when player places an upgraded Ultrawide Monitor or Study Laptop
-  useEffect(() => {
-    for (const node of defaultMonitorNodesRef.current) {
-      node.visible = !hasUltrawideMonitor;
-    }
-  }, [hasUltrawideMonitor]);
+  const isMonitorItem = (itemId: string) =>
+    itemId === 'prop_monitor_uw' ||
+    itemId === 'prop_laptop' ||
+    itemId === 'prop_monitor_studio' ||
+    itemId === 'prop_monitor_triple';
 
   return (
     <group name="room-diorama">
@@ -754,7 +682,6 @@ export function Room({
         <IndoKosRoom
           key="indo_kos_rain"
           onPrepare={handlePrepareStudio}
-          occupiedSlots={occupiedSlotIds}
         />
       ) : (
         <GlbModel
@@ -763,21 +690,6 @@ export function Room({
           fallback={<RoomPlaceholderFallback />}
           onPrepare={handlePrepareStudio}
         />
-      )}
-
-      {/* Equipped Ergonomic Chair replaces default static studio chair in non-starter rooms */}
-      {isErgoChairEquipped && effectiveRoomId !== 'starter_room' && (
-        <group
-          name="equipped-ergonomic-chair"
-          position={[
-            roomTheme.characterPosition[0],
-            roomTheme.characterPosition[1],
-            roomTheme.characterPosition[2],
-          ]}
-          rotation={[0, roomTheme.characterRotationY + Math.PI / 2, 0]}
-        >
-          <ErgonomicChairMesh />
-        </group>
       )}
 
       {/* 3D Ghost Preview in Edit Room Mode when hovering grid cells */}
@@ -858,7 +770,7 @@ export function Room({
               position={[0, 0, 0]}
               rotationY={surface.rotationY + (ghostItem.rotation * Math.PI) / 180}
               monitorTexture={
-                ghostItem.itemId === 'prop_monitor_uw' || ghostItem.itemId === 'prop_laptop'
+                isMonitorItem(ghostItem.itemId)
                   ? liveMonitorTexture
                   : null
               }
@@ -985,7 +897,7 @@ export function Room({
                 isEditMode={isEditMode}
                 isSelected={selectedInstanceId === placed.instanceId}
                 monitorTexture={
-                  placed.itemId === 'prop_monitor_uw' || placed.itemId === 'prop_laptop'
+                  isMonitorItem(placed.itemId)
                     ? liveMonitorTexture
                     : null
                 }
@@ -1013,7 +925,7 @@ export function Room({
               isEditMode={isEditMode}
               isSelected={selectedInstanceId === placed.instanceId}
               useErgoChairVisual={
-                placed.itemId === STARTER_CHAIR_ID && isErgoChairEquipped
+                isChairItemId(placed.itemId) && isErgoChairEquipped
               }
               onSelect={() => onSelectInstance(placed.instanceId)}
             />
