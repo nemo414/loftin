@@ -31,6 +31,9 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
+      - name: Verify 3D WebP catalog thumbnails
+        run: npm run check:thumbs
+
       - name: Enforce 3D asset size budget (per-file caps and <= 8 MB total)
         shell: bash
         run: |

@@ -1,0 +1,10 @@
+{
+  "furn_desk_command": { "azimuthDeg": 32, "elevationDeg": 34, "padding": 1.12 },
+  "furn_chair_boss": { "azimuthDeg": 36, "elevationDeg": 24, "padding": 1.15 },
+  "furn_chair_ball": { "azimuthDeg": 32, "elevationDeg": 22, "padding": 1.14 },
+  "furn_chair_egg": { "azimuthDeg": 34, "elevationDeg": 22, "padding": 1.14 },
+  "wall_guitar": { "azimuthDeg": 18, "elevationDeg": 10, "padding": 1.18 },
+  "wall_bookshelf_nyc": { "azimuthDeg": 26, "elevationDeg": 16, "padding": 1.14 },
+  "pet_cat": { "azimuthDeg": 38, "elevationDeg": 24, "padding": 1.16 },
+  "pet_shiba": { "azimuthDeg": 38, "elevationDeg": 24, "padding": 1.16 }
+}
