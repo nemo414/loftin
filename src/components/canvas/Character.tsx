@@ -16,6 +16,7 @@ import {
   type ArmSupportPoint,
   type DeskContactInfo,
 } from '../../lib/deskInteraction.ts';
+import { solveTwoBoneArmIK } from '../../lib/armIk.ts';
 import {
   DEFAULT_CHARACTER_STYLE,
   normalizeCharacterStyle,
@@ -32,6 +33,11 @@ import type {
 export type AvatarReactionClip = 'Stand_React_Outfit' | 'Stand_React_Hat';
 
 const CHAIR_POSITION: readonly [number, number, number] = [-0.78, 0, 0.02];
+
+const _ikTargetL = new THREE.Vector3();
+const _ikTargetR = new THREE.Vector3();
+const _ikPoleL = new THREE.Vector3();
+const _ikPoleR = new THREE.Vector3();
 
 interface CharErrorBoundaryProps {
   fallback: ReactNode;
@@ -260,6 +266,12 @@ function AnimatedGlbCharacter({
     const head = headBone ?? clone.getObjectByName('Char_Head') ?? null;
     const armL = clone.getObjectByName('Char_ArmL') ?? null;
     const armR = clone.getObjectByName('Char_ArmR') ?? null;
+    const upperArmL = clone.getObjectByName('J_Bip_L_UpperArm') ?? null;
+    const lowerArmL = clone.getObjectByName('J_Bip_L_LowerArm') ?? null;
+    const handL = clone.getObjectByName('J_Bip_L_Hand') ?? null;
+    const upperArmR = clone.getObjectByName('J_Bip_R_UpperArm') ?? null;
+    const lowerArmR = clone.getObjectByName('J_Bip_R_LowerArm') ?? null;
+    const handR = clone.getObjectByName('J_Bip_R_Hand') ?? null;
 
     const isVroid = Boolean(headBone || clone.getObjectByName('Char_Face') || clone.getObjectByName('Face'));
     let blushMat: THREE.MeshStandardMaterial | null = null;
@@ -370,6 +382,12 @@ function AnimatedGlbCharacter({
       head,
       armL,
       armR,
+      upperArmL,
+      lowerArmL,
+      handL,
+      upperArmR,
+      lowerArmR,
+      handR,
       torsoBaseX,
       torsoBaseY,
       armLocalX,
@@ -543,6 +561,61 @@ function AnimatedGlbCharacter({
           state === 'Celebrate'
             ? position[1] + Math.abs(Math.sin(t * 5.5)) * 0.04
             : position[1];
+
+        if (
+          poseMode === 'seated' &&
+          state !== 'Celebrate' &&
+          rig.upperArmL &&
+          rig.lowerArmL &&
+          rig.handL &&
+          rig.upperArmR &&
+          rig.lowerArmR &&
+          rig.handR
+        ) {
+          rootRef.current.updateMatrixWorld(true);
+          if (deskContact.isAtDesk && deskContact.deskSurfaceY !== null) {
+            const handY = deskContact.deskSurfaceY - position[1] + 0.032;
+            const frontDist = deskContact.deskFrontEdgeDist ?? 0.24;
+            const handForward = -Math.max(0.3, Math.min(0.42, frontDist + 0.14));
+            const typingFreq = state === 'Sit_Focus' ? 8.5 : 3.4;
+            const typingAmp = state === 'Sit_Focus' ? 0.011 : 0.005;
+            const bobL = Math.max(0, Math.sin(t * typingFreq)) * typingAmp;
+            const bobR = Math.max(0, Math.sin(t * typingFreq + 2.1)) * typingAmp;
+            const swayL = Math.sin(t * typingFreq * 0.55) * 0.009;
+            const swayR = Math.cos(t * typingFreq * 0.55) * 0.009;
+
+            _ikTargetL.set(handForward + swayL, handY + bobL, 0.135);
+            _ikTargetR.set(handForward + swayR, handY + bobR, -0.135);
+            _ikPoleL.set(0.18, handY - 0.34, 0.34);
+            _ikPoleR.set(0.18, handY - 0.34, -0.34);
+          } else {
+            // Seated without a desk in front: rest hands naturally on lap
+            _ikTargetL.set(-0.2, 0.59, 0.14);
+            _ikTargetR.set(-0.2, 0.59, -0.14);
+            _ikPoleL.set(0.16, 0.42, 0.32);
+            _ikPoleR.set(0.16, 0.42, -0.32);
+          }
+
+          rootRef.current.localToWorld(_ikTargetL);
+          rootRef.current.localToWorld(_ikTargetR);
+          rootRef.current.localToWorld(_ikPoleL);
+          rootRef.current.localToWorld(_ikPoleR);
+
+          solveTwoBoneArmIK(
+            rig.upperArmL,
+            rig.lowerArmL,
+            rig.handL,
+            _ikTargetL,
+            _ikPoleL,
+          );
+          solveTwoBoneArmIK(
+            rig.upperArmR,
+            rig.lowerArmR,
+            rig.handR,
+            _ikTargetR,
+            _ikPoleR,
+          );
+        }
       }
       return;
     }
