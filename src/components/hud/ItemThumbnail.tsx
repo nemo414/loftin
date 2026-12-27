@@ -1560,6 +1560,274 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
+    // Floor Finishes (Wood, Parquet & Marble Swatches)
+    case 'floor_oak_default':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#D4B28C" />
+          {[18, 28, 38, 48].map((y) => (
+            <line key={y} x1="8" y1={y} x2="56" y2={y} stroke="#A8825A" strokeWidth="1.3" />
+          ))}
+          <line x1="28" y1="8" x2="28" y2="18" stroke="#A8825A" strokeWidth="1.2" />
+          <line x1="40" y1="18" x2="40" y2="28" stroke="#A8825A" strokeWidth="1.2" />
+          <line x1="22" y1="28" x2="22" y2="38" stroke="#A8825A" strokeWidth="1.2" />
+          <line x1="36" y1="38" x2="36" y2="48" stroke="#A8825A" strokeWidth="1.2" />
+        </g>
+      );
+
+    case 'floor_herringbone_walnut':
+    case 'floor_herringbone_ash': {
+      const bg = itemId === 'floor_herringbone_ash' ? '#5E5C58' : '#7A4C2C';
+      const alt = itemId === 'floor_herringbone_ash' ? '#4C4A47' : '#653D22';
+      const seam = itemId === 'floor_herringbone_ash' ? '#2A2927' : '#3C2110';
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill={bg} />
+          <path d="M12 18 L24 10 L32 18 L44 10 L52 18" fill="none" stroke={alt} strokeWidth="5" />
+          <path d="M12 30 L24 22 L32 30 L44 22 L52 30" fill="none" stroke={alt} strokeWidth="5" />
+          <path d="M12 42 L24 34 L32 42 L44 34 L52 42" fill="none" stroke={alt} strokeWidth="5" />
+          <path d="M12 24 L24 16 L32 24 L44 16 L52 24" fill="none" stroke={seam} strokeWidth="1.2" />
+          <path d="M12 36 L24 28 L32 36 L44 28 L52 36" fill="none" stroke={seam} strokeWidth="1.2" />
+          <path d="M12 48 L24 40 L32 48 L44 40 L52 48" fill="none" stroke={seam} strokeWidth="1.2" />
+        </g>
+      );
+    }
+
+    case 'floor_planks_espresso':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#422C1D" />
+          {[18, 28, 38, 48].map((y) => (
+            <line key={y} x1="8" y1={y} x2="56" y2={y} stroke="#24160D" strokeWidth="1.5" />
+          ))}
+          <rect x="8" y="18" width="48" height="10" fill="#4C3423" opacity="0.55" />
+          <rect x="8" y="38" width="48" height="10" fill="#352216" opacity="0.55" />
+        </g>
+      );
+
+    case 'floor_versailles_oak':
+    case 'floor_versailles_dark': {
+      const bg = itemId === 'floor_versailles_dark' ? '#3B2518' : '#8F6039';
+      const line = itemId === 'floor_versailles_dark' ? '#1E1109' : '#57361B';
+      const hi = itemId === 'floor_versailles_dark' ? '#543826' : '#A9774C';
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill={bg} />
+          <rect x="13" y="13" width="38" height="38" rx="2" fill="none" stroke={line} strokeWidth="2" />
+          <line x1="13" y1="32" x2="32" y2="13" stroke={hi} strokeWidth="3.2" />
+          <line x1="22" y1="42" x2="42" y2="22" stroke={hi} strokeWidth="3.2" />
+          <line x1="32" y1="51" x2="51" y2="32" stroke={hi} strokeWidth="3.2" />
+          <line x1="13" y1="32" x2="32" y2="51" stroke={line} strokeWidth="2.4" />
+          <line x1="22" y1="22" x2="42" y2="42" stroke={line} strokeWidth="2.4" />
+          <line x1="32" y1="13" x2="51" y2="32" stroke={line} strokeWidth="2.4" />
+        </g>
+      );
+    }
+
+    case 'floor_basketweave_oak':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#9E6A3E" />
+          <rect x="10" y="10" width="21" height="21" fill="#AE794B" stroke="#5A391E" strokeWidth="1.2" />
+          <rect x="33" y="10" width="21" height="21" fill="#8D5C34" stroke="#5A391E" strokeWidth="1.2" />
+          <rect x="10" y="33" width="21" height="21" fill="#8D5C34" stroke="#5A391E" strokeWidth="1.2" />
+          <rect x="33" y="33" width="21" height="21" fill="#AE794B" stroke="#5A391E" strokeWidth="1.2" />
+          <line x1="10" y1="17" x2="31" y2="17" stroke="#5A391E" strokeWidth="1" />
+          <line x1="10" y1="24" x2="31" y2="24" stroke="#5A391E" strokeWidth="1" />
+          <line x1="40" y1="10" x2="40" y2="31" stroke="#5A391E" strokeWidth="1" />
+          <line x1="47" y1="10" x2="47" y2="31" stroke="#5A391E" strokeWidth="1" />
+          <line x1="17" y1="33" x2="17" y2="54" stroke="#5A391E" strokeWidth="1" />
+          <line x1="24" y1="33" x2="24" y2="54" stroke="#5A391E" strokeWidth="1" />
+          <line x1="33" y1="40" x2="54" y2="40" stroke="#5A391E" strokeWidth="1" />
+          <line x1="33" y1="47" x2="54" y2="47" stroke="#5A391E" strokeWidth="1" />
+        </g>
+      );
+
+    case 'floor_checker_wood':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#DEC7A2" />
+          {[0, 1, 2, 3].map((r) =>
+            [0, 1, 2, 3].map((c) =>
+              (r + c) % 2 === 1 ? (
+                <rect key={`${r}-${c}`} x={8 + c * 12} y={8 + r * 12} width="12" height="12" fill="#5B3A23" />
+              ) : null,
+            ),
+          )}
+        </g>
+      );
+
+    case 'floor_star_inlay':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#A6865A" />
+          <polygon points="32,11 53,32 32,53 11,32" fill="none" stroke="#3C2718" strokeWidth="2.2" />
+          <polygon points="32,20 35,29 44,32 35,35 32,44 29,35 20,32 29,29" fill="#3A2517" />
+        </g>
+      );
+
+    case 'floor_rustic_barn':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#8C7A6B" />
+          {[18, 28, 38, 48].map((x) => (
+            <line key={x} x1={x} y1="8" x2={x} y2="56" stroke="#4D4137" strokeWidth="1.4" />
+          ))}
+          <rect x="18" y="8" width="10" height="48" fill="#7B6B5D" opacity="0.5" />
+          <rect x="38" y="8" width="10" height="48" fill="#9A8879" opacity="0.45" />
+        </g>
+      );
+
+    case 'floor_marble_calacatta':
+    case 'wall_marble_carrara': {
+      const vein = itemId === 'floor_marble_calacatta' ? '#B99768' : '#9CA2AA';
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#F0EDE6" stroke="#D8D3CA" strokeWidth="1" />
+          <path d="M10 24 C22 18, 34 34, 54 16" fill="none" stroke={vein} strokeWidth="2.2" opacity="0.7" />
+          <path d="M12 46 C26 38, 40 46, 54 34" fill="none" stroke={vein} strokeWidth="1.5" opacity="0.55" />
+        </g>
+      );
+    }
+
+    case 'floor_marble_nero':
+    case 'wall_marble_nero':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#191B1E" />
+          <path d="M10 22 C24 16, 36 34, 54 18" fill="none" stroke="#EAECEF" strokeWidth="1.6" opacity="0.7" />
+          <path d="M12 48 C26 36, 40 44, 54 32" fill="none" stroke="#CFA564" strokeWidth="1.3" opacity="0.65" />
+        </g>
+      );
+
+    case 'floor_marble_emerald':
+    case 'wall_marble_emerald':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#214138" />
+          <path d="M10 26 C24 18, 36 32, 54 14" fill="none" stroke="#CDE5DC" strokeWidth="1.8" opacity="0.62" />
+          <path d="M14 48 C28 40, 42 48, 54 36" fill="none" stroke="#8EB8A8" strokeWidth="1.4" opacity="0.5" />
+        </g>
+      );
+
+    case 'floor_travertine_beige':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#C9B9A5" />
+          <path d="M8 22 Q32 18 56 24" fill="none" stroke="#A6947E" strokeWidth="2.5" opacity="0.6" />
+          <path d="M8 38 Q32 42 56 36" fill="none" stroke="#E5D9C8" strokeWidth="2.2" opacity="0.65" />
+        </g>
+      );
+
+    // Wall Finishes (Architectural & Marble Swatches)
+    case 'wall_plaster_default':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#EDE4D8" stroke="#D5C8B8" strokeWidth="1.2" />
+          <circle cx="24" cy="24" r="10" fill="#FAF5EC" opacity="0.55" />
+          <circle cx="42" cy="40" r="11" fill="#DFD3C3" opacity="0.4" />
+        </g>
+      );
+
+    case 'wall_brick_red':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#C6B8A8" />
+          {[11, 22, 33, 44].map((y, row) => {
+            const off = row % 2 === 1 ? 8 : 0;
+            return (
+              <g key={y}>
+                <rect x={10 + off} y={y} width="18" height="8" rx="1" fill="#9E4935" />
+                <rect x={31 + off} y={y} width={off ? 15 : 22} height="8" rx="1" fill="#AD543D" />
+              </g>
+            );
+          })}
+        </g>
+      );
+
+    case 'wall_stone_stacked':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#4A4742" />
+          <rect x="10" y="11" width="22" height="9" rx="3" fill="#8F8B83" />
+          <rect x="34" y="11" width="19" height="9" rx="3" fill="#77746D" />
+          <rect x="10" y="23" width="15" height="9" rx="3" fill="#77746D" />
+          <rect x="27" y="23" width="26" height="9" rx="3" fill="#9C968B" />
+          <rect x="10" y="35" width="25" height="9" rx="3" fill="#8A857C" />
+          <rect x="37" y="35" width="16" height="9" rx="3" fill="#706D67" />
+          <rect x="10" y="46" width="18" height="7" rx="2.5" fill="#9A948A" />
+          <rect x="30" y="46" width="23" height="7" rx="2.5" fill="#7C7870" />
+        </g>
+      );
+
+    case 'wall_concrete_raw':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#A6A8AB" />
+          <line x1="32" y1="8" x2="32" y2="56" stroke="#6E7175" strokeWidth="1.4" />
+          <line x1="8" y1="32" x2="56" y2="32" stroke="#6E7175" strokeWidth="1.4" />
+          <circle cx="16" cy="16" r="1.8" fill="#5D6064" />
+          <circle cx="48" cy="16" r="1.8" fill="#5D6064" />
+          <circle cx="16" cy="48" r="1.8" fill="#5D6064" />
+          <circle cx="48" cy="48" r="1.8" fill="#5D6064" />
+        </g>
+      );
+
+    case 'wall_timber_horizontal':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#B87B43" />
+          {[17, 26, 35, 44].map((y) => (
+            <line key={y} x1="8" y1={y} x2="56" y2={y} stroke="#6E441E" strokeWidth="1.5" />
+          ))}
+        </g>
+      );
+
+    case 'wall_cladding_slat':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#232120" />
+          {[12, 20, 28, 36, 44, 52].map((x) => (
+            <rect key={x} x={x} y="8" width="4.8" height="48" fill="#BA8752" />
+          ))}
+        </g>
+      );
+
+    case 'wall_green_botanical':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#213922" />
+          <circle cx="20" cy="20" r="8" fill="#3B6939" />
+          <circle cx="36" cy="18" r="7" fill="#528247" />
+          <circle cx="46" cy="30" r="8" fill="#335C32" />
+          <circle cx="26" cy="36" r="9" fill="#477842" />
+          <circle cx="40" cy="44" r="8" fill="#60904F" />
+          <circle cx="18" cy="46" r="6" fill="#2F542E" />
+        </g>
+      );
+
+    case 'wall_glass_curtain':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#466E80" />
+          <polygon points="10,10 30,10 10,30" fill="#A6D5E8" opacity="0.35" />
+          <polygon points="34,34 54,34 34,54" fill="#A6D5E8" opacity="0.28" />
+          <line x1="24" y1="8" x2="24" y2="56" stroke="#222930" strokeWidth="2.4" />
+          <line x1="40" y1="8" x2="40" y2="56" stroke="#222930" strokeWidth="2.4" />
+          <line x1="8" y1="24" x2="56" y2="24" stroke="#222930" strokeWidth="2.4" />
+          <line x1="8" y1="40" x2="56" y2="40" stroke="#222930" strokeWidth="2.4" />
+        </g>
+      );
+
+    case 'wall_marble_rose':
+      return (
+        <g>
+          <rect x="8" y="8" width="48" height="48" rx="8" fill="#E4C2B2" />
+          <path d="M10 24 C24 16, 36 32, 54 16" fill="none" stroke="#B6765E" strokeWidth="2" opacity="0.65" />
+          <path d="M12 46 C28 38, 42 46, 54 34" fill="none" stroke="#FAF0EA" strokeWidth="1.6" opacity="0.65" />
+        </g>
+      );
+
     default:
       return (
         <g>
