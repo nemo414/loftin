@@ -1,7 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { STARTER_WINDOW_ID, getCatalogItem, isChairItemId } from '../../data/catalog.ts';
+import {
+  STARTER_WINDOW_ID,
+  getCatalogItem,
+  isChairItemId,
+  isWindowItemId,
+} from '../../data/catalog.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 import { GlbModel } from './GlbModel.tsx';
 
@@ -69,6 +74,86 @@ interface FurnitureItemProps {
   timeOfDay?: TimeOfDay;
   isCoffeeSteaming?: boolean;
   onSelect?: () => void;
+}
+
+function GlbWindowModel({
+  url,
+  fallback,
+  timeOfDay,
+}: {
+  url: string;
+  fallback: ReactNode;
+  timeOfDay: TimeOfDay;
+}) {
+  const clearMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const frostedMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+
+  const applyTint = useCallback((tod: TimeOfDay) => {
+    const tint = WINDOW_GLASS_TINT[tod];
+    for (const mat of clearMatsRef.current) {
+      mat.color.set(tint.color);
+      mat.opacity = tint.opacity;
+      mat.needsUpdate = true;
+    }
+    for (const mat of frostedMatsRef.current) {
+      mat.color.set(tint.color);
+      mat.opacity = Math.min(0.56, tint.opacity + 0.3);
+      mat.needsUpdate = true;
+    }
+  }, []);
+
+  const handlePrepare = useCallback(
+    (group: THREE.Group) => {
+      for (const m of clearMatsRef.current) m.dispose();
+      for (const m of frostedMatsRef.current) m.dispose();
+      const clears: THREE.MeshStandardMaterial[] = [];
+      const frosteds: THREE.MeshStandardMaterial[] = [];
+
+      group.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        if (!child.name.startsWith('WinGlass')) return;
+        child.castShadow = false;
+        child.receiveShadow = false;
+        const isFrosted = child.name.startsWith('WinGlass_Frosted');
+        const tint = WINDOW_GLASS_TINT[timeOfDay];
+        const mat = new THREE.MeshStandardMaterial({
+          color: tint.color,
+          transparent: true,
+          opacity: isFrosted ? Math.min(0.56, tint.opacity + 0.3) : tint.opacity,
+          roughness: isFrosted ? 0.42 : 0.08,
+          metalness: isFrosted ? 0.04 : 0.06,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        child.material = mat;
+        if (isFrosted) {
+          frosteds.push(mat);
+        } else {
+          clears.push(mat);
+        }
+      });
+
+      clearMatsRef.current = clears;
+      frostedMatsRef.current = frosteds;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    applyTint(timeOfDay);
+  }, [applyTint, timeOfDay]);
+
+  useEffect(() => {
+    return () => {
+      for (const m of clearMatsRef.current) m.dispose();
+      for (const m of frostedMatsRef.current) m.dispose();
+      clearMatsRef.current = [];
+      frostedMatsRef.current = [];
+    };
+  }, []);
+
+  return <GlbModel url={url} fallback={fallback} onPrepare={handlePrepare} />;
 }
 
 function SpinningDeskFanMesh() {
@@ -1736,6 +1821,57 @@ function ProceduralMesh({
         </group>
       );
 
+    case 'wall_window_awning':
+    case 'wall_window_glass_block':
+    case 'wall_window_round':
+    case 'wall_window_casement':
+    case 'wall_window_lunette':
+    case 'wall_window_arch':
+    case 'wall_window_french':
+    case 'wall_window_garden':
+    case 'wall_window_picture':
+    case 'wall_window_bay': {
+      const cat = getCatalogItem(itemId);
+      const [fw, fh] = cat?.footprint ?? [3, 2];
+      const w = fw * 0.5 - 0.02;
+      const h = fh * 0.5 - 0.06;
+      const frameColor = cat?.color ?? '#262930';
+      const tint = WINDOW_GLASS_TINT[timeOfDay];
+      const isFrosted = itemId === 'wall_window_glass_block';
+      return (
+        <group name={`mesh-${itemId}`}>
+          <mesh position={[0, h / 2 - 0.03, -0.095]} castShadow>
+            <boxGeometry args={[w, 0.06, 0.18]} />
+            <meshStandardMaterial color={frameColor} roughness={0.62} />
+          </mesh>
+          <mesh position={[0, -h / 2 + 0.03, -0.075]} castShadow receiveShadow>
+            <boxGeometry args={[w + 0.04, 0.06, 0.22]} />
+            <meshStandardMaterial color={frameColor} roughness={0.62} />
+          </mesh>
+          <mesh position={[-w / 2 + 0.03, 0, -0.095]} castShadow>
+            <boxGeometry args={[0.06, h, 0.18]} />
+            <meshStandardMaterial color={frameColor} roughness={0.62} />
+          </mesh>
+          <mesh position={[w / 2 - 0.03, 0, -0.095]} castShadow>
+            <boxGeometry args={[0.06, h, 0.18]} />
+            <meshStandardMaterial color={frameColor} roughness={0.62} />
+          </mesh>
+          <mesh position={[0, 0, -0.095]}>
+            <planeGeometry args={[w - 0.1, h - 0.1]} />
+            <meshStandardMaterial
+              color={tint.color}
+              transparent
+              opacity={isFrosted ? Math.min(0.56, tint.opacity + 0.3) : tint.opacity}
+              roughness={isFrosted ? 0.42 : 0.1}
+              metalness={0.05}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
+      );
+    }
+
     default:
       return (
         <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
@@ -1821,6 +1957,15 @@ export function FurnitureItem({
             </mesh>
           ))}
         </group>
+      );
+    }
+    if (isWindowItemId(itemId) && catalogItem?.modelUrl) {
+      return (
+        <GlbWindowModel
+          url={catalogItem.modelUrl}
+          fallback={procedural}
+          timeOfDay={timeOfDay}
+        />
       );
     }
     if (catalogItem?.modelUrl) {
