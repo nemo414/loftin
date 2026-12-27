@@ -35,12 +35,31 @@ export const CHAIR_ITEM_IDS: readonly string[] = [
   'furn_chair_kos',
 ];
 
+export const COMPUTER_ITEM_IDS: readonly string[] = [
+  LAPTOP_ITEM_ID,
+  'prop_laptop_red',
+  'prop_monitor_uw',
+  'prop_monitor_studio',
+  'prop_monitor_triple',
+  'prop_monitor_single',
+  'prop_monitor_dual',
+  'prop_monitor_dev',
+  'prop_monitor_hex',
+  'prop_monitor_stacked_laptop',
+  'prop_monitor_tie',
+  'prop_monitor_dual_arm',
+];
+
 export function isDeskItemId(itemId: string): boolean {
   return DESK_ITEM_IDS.includes(itemId);
 }
 
 export function isChairItemId(itemId: string): boolean {
   return CHAIR_ITEM_IDS.includes(itemId);
+}
+
+export function isComputerItemId(itemId: string): boolean {
+  return COMPUTER_ITEM_IDS.includes(itemId);
 }
 
 export const CATALOG: readonly CatalogItem[] = [
@@ -769,6 +788,70 @@ export const CATALOG: readonly CatalogItem[] = [
     ],
     color: '#7A4E2D',
     modelUrl: '/models/loftin_desk_command.glb',
+  },
+  // Monitor Setup Collection (7 Draco GLBs)
+  {
+    id: 'prop_monitor_single',
+    name: 'Single Studio Monitor',
+    layer: 'surface',
+    price: 220,
+    footprint: [2, 2],
+    color: '#2B2F38',
+    modelUrl: '/models/loftin_monitor_single.glb',
+  },
+  {
+    id: 'prop_monitor_stacked_laptop',
+    name: 'Laptop + External Monitor',
+    layer: 'surface',
+    price: 310,
+    footprint: [2, 2],
+    color: '#343944',
+    modelUrl: '/models/loftin_monitor_stacked_laptop.glb',
+  },
+  {
+    id: 'prop_monitor_dual',
+    name: 'Dual Studio Monitors',
+    layer: 'surface',
+    price: 360,
+    footprint: [3, 2],
+    color: '#E5E7EB',
+    modelUrl: '/models/loftin_monitor_dual.glb',
+  },
+  {
+    id: 'prop_monitor_dev',
+    name: 'Dev Horizontal + Vertical Rig',
+    layer: 'surface',
+    price: 390,
+    footprint: [3, 2],
+    color: '#2D323C',
+    modelUrl: '/models/loftin_monitor_dev.glb',
+  },
+  {
+    id: 'prop_monitor_dual_arm',
+    name: 'Articulated Dual Arm Rig',
+    layer: 'surface',
+    price: 480,
+    footprint: [3, 2],
+    color: '#24272E',
+    modelUrl: '/models/loftin_monitor_dual_arm.glb',
+  },
+  {
+    id: 'prop_monitor_tie',
+    name: 'TIE-Fighter Triple Rig',
+    layer: 'surface',
+    price: 520,
+    footprint: [4, 2],
+    color: '#282C35',
+    modelUrl: '/models/loftin_monitor_tie.glb',
+  },
+  {
+    id: 'prop_monitor_hex',
+    name: '6-Monitor Command Wall',
+    layer: 'surface',
+    price: 640,
+    footprint: [4, 2],
+    color: '#3A3F4B',
+    modelUrl: '/models/loftin_monitor_hex.glb',
   },
 ] as const;
 
