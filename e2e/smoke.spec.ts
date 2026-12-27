@@ -7,6 +7,7 @@ test.describe('Loftin critical user flows', () => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await expect(page).toHaveTitle('Loftin');
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
@@ -14,9 +15,10 @@ test.describe('Loftin critical user flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('2. Grouped 7-method selector opens and Focus Lock hides Shop and Edit Room', async ({
+  test('2. Grouped 7-method selector opens and Focus Lock hides Shop, Edit Room, and Coin Store', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await page.getByRole('button', { name: 'Pomodoro' }).first().click();
 
@@ -42,11 +44,13 @@ test.describe('Loftin critical user flows', () => {
     await expect(page.getByRole('button', { name: 'Abort focus session' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Room Shop' })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Edit room' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open Coin Store' })).toBeHidden();
   });
 
-  test('3. Avatar Styling Studio and Room Gallery Shop open cleanly', async ({
+  test('3. Avatar Styling Studio, 5-Category Room Gallery Shop, My Rooms, and Coin Store work cleanly', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await page.getByRole('button', { name: 'Avatar Styling Studio' }).click();
 
@@ -56,10 +60,32 @@ test.describe('Loftin critical user flows', () => {
     await expect(studio).toBeHidden();
 
     await page.getByRole('button', { name: 'Room Shop' }).click();
-    await expect(page.getByRole('dialog', { name: /Room Gallery/i })).toBeVisible();
+    const shop = page.getByRole('dialog', { name: /Room Gallery/i });
+    await expect(shop).toBeVisible();
+    await expect(shop.getByRole('button', { name: 'Workstation' })).toBeVisible();
+    await expect(shop.getByRole('button', { name: 'Room & Finishes' })).toBeVisible();
+    await expect(shop.getByRole('button', { name: 'Furniture' })).toBeVisible();
+    await expect(shop.getByRole('button', { name: 'Decor' })).toBeVisible();
+    await expect(shop.getByRole('button', { name: 'Owned' })).toBeVisible();
+
+    // Navigate to Room & Finishes -> My Rooms and create 2nd Free slot
+    await shop.getByRole('button', { name: 'Room & Finishes' }).click();
+    await expect(shop.getByText('1 / 2 slots used')).toBeVisible();
+    await shop.getByRole('button', { name: 'New Room' }).click();
+    await expect(shop.getByText('2 / 2 slots used')).toBeVisible();
+    await expect(shop.getByRole('button', { name: 'Unlock More Slots' })).toBeVisible();
+
+    // Open Coin Store from Unlock More Slots
+    await shop.getByRole('button', { name: 'Unlock More Slots' }).click();
+    const coinStore = page.getByRole('dialog', { name: 'Coin Store & Loftin Pro' });
+    await expect(coinStore).toBeVisible();
+    await expect(coinStore.getByText('Architect Pack')).toBeVisible();
+    await coinStore.getByRole('button', { name: 'Close Coin Store' }).click();
+    await expect(coinStore).toBeHidden();
   });
 
   test('4. Edit Room mode opens floating dock and exits cleanly', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await page.getByRole('button', { name: 'Edit room' }).click();
 
@@ -71,22 +97,47 @@ test.describe('Loftin critical user flows', () => {
     await expect(editSection).toBeHidden();
   });
 
-  test('5. Narrow split-screen viewport (450x800) has no horizontal overflow', async ({ page }) => {
-    await page.setViewportSize({ width: 450, height: 800 });
-    await page.goto('/');
+  test('5. Split-screen viewports (390x844 and 540x900) have zero horizontal overflow and Single Active Bottom Sheet', async ({
+    page,
+  }) => {
+    for (const vp of [
+      { width: 390, height: 844 },
+      { width: 540, height: 900 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto('/');
 
-    await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Lock In' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Lock In' })).toBeVisible();
 
-    const hasOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    );
-    expect(hasOverflow).toBe(false);
+      const mobileDock = page.getByRole('navigation', { name: 'Mobile quick actions' });
+      await expect(mobileDock).toBeVisible();
+
+      // Open Tasks Bottom Sheet, then open Sound -> Tasks closes automatically
+      await mobileDock.getByRole('button', { name: 'Tasks' }).click();
+      await expect(
+        page.getByRole('complementary', { name: 'Daily tasks and review schedule' }),
+      ).toBeVisible();
+
+      await mobileDock.getByRole('button', { name: 'Sound' }).click();
+      await expect(
+        page.getByRole('complementary', { name: 'Daily tasks and review schedule' }),
+      ).toBeHidden();
+      await expect(
+        page.getByRole('complementary', { name: 'Ambient sound mixer and Spotify player' }),
+      ).toBeVisible();
+
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasOverflow, `No horizontal overflow at ${vp.width}x${vp.height}`).toBe(false);
+    }
   });
 
   test('6. Sound mixer switches cleanly between Ambience and Spotify tabs without external load', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await page.getByRole('button', { name: 'Sound and battery' }).click();
 
@@ -121,6 +172,7 @@ test.describe('Loftin critical user flows', () => {
   test('7. Custom Pomodoro, Daily Focus Goal, and Privacy & Credits modal work cleanly', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
     // Custom Pomodoro inside Study Method Selector
