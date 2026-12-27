@@ -161,4 +161,96 @@ describe('useRoomStore edit actions', () => {
     expect(useRoomStore.getState().deleteRoomSlot(second!.id)).toBe(true);
     expect(useRoomStore.getState().rooms).toHaveLength(1);
   });
+
+  it('supports repeatable shop purchases for placeable catalog items while keeping cosmetics 1-time', () => {
+    useAuthStore.setState({ currentUser: null });
+    useUserStore.setState({
+      coins: 1000,
+      ownedItemIds: [],
+      itemQuantities: {},
+    });
+
+    expect(useUserStore.getState().buyItem('furn_partition_wall')).toBe(true);
+    expect(useUserStore.getState().buyItem('furn_partition_wall')).toBe(true);
+    expect(useUserStore.getState().buyItem('furn_partition_wall')).toBe(true);
+    expect(useUserStore.getState().itemQuantities.furn_partition_wall).toBe(3);
+    expect(useUserStore.getState().coins).toBe(640);
+
+    // Cosmetic item stays 1-time unlock
+    expect(useUserStore.getState().buyItem('weather_rain')).toBe(true);
+    const coinsAfterCosmetic = useUserStore.getState().coins;
+    expect(coinsAfterCosmetic).toBeLessThan(640);
+    expect(useUserStore.getState().buyItem('weather_rain')).toBe(false);
+    expect(useUserStore.getState().coins).toBe(coinsAfterCosmetic);
+  });
+
+  it('supports multi-floor rooms (up to 5 floors), floor switching, and partition wall placement', () => {
+    useAuthStore.setState({ currentUser: null });
+    useUserStore.setState({
+      coins: 50000,
+      isPro: false,
+      maxUnlockedGridSize: 8,
+    });
+    useRoomStore.setState({
+      rooms: [
+        {
+          id: DEFAULT_ROOM_SLOT_ID,
+          name: 'Multi-Story Loft',
+          gridSize: 8,
+          floorFinishId: 'floor_oak_default',
+          wallFinishId: 'wall_plaster_default',
+          timeAtmosphereOverride: null,
+          placedItems: DEFAULT_STARTER_ITEMS.map((i) => ({ ...i })),
+          petConfig: { enabled: false, name: 'Mochi', coatId: 'cream_calico' },
+          updatedAt: Date.now(),
+        },
+      ],
+      activeRoomSlotId: DEFAULT_ROOM_SLOT_ID,
+      placedItemsByRoom: { starter_room: DEFAULT_STARTER_ITEMS.map((i) => ({ ...i })) },
+    });
+
+    // Add Lantai 2 -> switches active floor to 2 with empty items
+    expect(useRoomStore.getState().addFloorToActiveRoom()).toBe(true);
+    expect(selectActiveRoomSlot(useRoomStore.getState()).activeFloorLevel).toBe(2);
+    expect(useRoomStore.getState().placedItemsByRoom.starter_room).toHaveLength(0);
+
+    // Place a partition wall on Lantai 2 (rot 0 and rot 90)
+    expect(
+      useRoomStore.getState().placeItem({
+        instanceId: 'part_1',
+        itemId: 'furn_partition_wall',
+        layer: 'main',
+        gridX: 2,
+        gridZ: 2,
+        rotation: 0,
+      }),
+    ).toBe(true);
+    expect(
+      useRoomStore.getState().placeItem({
+        instanceId: 'part_2',
+        itemId: 'furn_partition_glass',
+        layer: 'main',
+        gridX: 5,
+        gridZ: 3,
+        rotation: 90,
+      }),
+    ).toBe(true);
+    expect(useRoomStore.getState().placedItemsByRoom.starter_room).toHaveLength(2);
+
+    // Switch back to Lantai 1 -> starter items intact
+    expect(useRoomStore.getState().switchActiveFloor(1)).toBe(true);
+    expect(useRoomStore.getState().placedItemsByRoom.starter_room).toHaveLength(
+      DEFAULT_STARTER_ITEMS.length,
+    );
+
+    // Switch back to Lantai 2 -> 2 partition walls intact
+    expect(useRoomStore.getState().switchActiveFloor(2)).toBe(true);
+    expect(useRoomStore.getState().placedItemsByRoom.starter_room).toHaveLength(2);
+
+    // Add up to 5 floors, 6th floor rejected
+    expect(useRoomStore.getState().addFloorToActiveRoom()).toBe(true); // L3
+    expect(useRoomStore.getState().addFloorToActiveRoom()).toBe(true); // L4
+    expect(useRoomStore.getState().addFloorToActiveRoom()).toBe(true); // L5
+    expect(useRoomStore.getState().addFloorToActiveRoom()).toBe(false); // cap 5
+  });
 });
