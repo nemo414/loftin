@@ -4,7 +4,9 @@ export type SyncEventType =
   | 'session_completed'
   | 'item_bought'
   | 'room_layout_saved'
-  | 'profile_updated';
+  | 'profile_updated'
+  | 'review_topic_upserted'
+  | 'review_topic_deleted';
 
 export interface SyncEvent {
   id: string;
