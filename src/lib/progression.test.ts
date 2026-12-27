@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { computeRoomLevel, getUnlockedChapterIds } from './progression.ts';
+import {
+  STARTER_ROOM_TIERS,
+  computeRoomLevel,
+  getNextStarterRoomTier,
+  getStarterRoomBounds,
+  getUnlockedChapterIds,
+} from './progression.ts';
 import { migratePersistedRoomState } from '../store/useRoomStore.ts';
 
 describe('progression & room migration', () => {
@@ -32,5 +38,15 @@ describe('progression & room migration', () => {
     expect(migrated.starter_room[0].itemId).toBe('prop_mug');
     expect(migrated.walnut_studio).toEqual([]);
     expect(migrated.nyc_apartment).toEqual([]);
+  });
+
+  it('defines progressive starter room expansion tiers from 8x8 to 10x10 to 12x12', () => {
+    expect(STARTER_ROOM_TIERS).toHaveLength(3);
+    expect(getStarterRoomBounds(0)).toEqual({ cols: 8, rows: 8 });
+    expect(getStarterRoomBounds(1)).toEqual({ cols: 10, rows: 10 });
+    expect(getStarterRoomBounds(2)).toEqual({ cols: 12, rows: 12 });
+    expect(getNextStarterRoomTier(0)?.cols).toBe(10);
+    expect(getNextStarterRoomTier(1)?.cols).toBe(12);
+    expect(getNextStarterRoomTier(2)).toBeNull();
   });
 });
