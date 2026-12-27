@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { STARTER_WINDOW_ID, getCatalogItem } from '../../data/catalog.ts';
+import { STARTER_WINDOW_ID, getCatalogItem, isChairItemId } from '../../data/catalog.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 import { GlbModel } from './GlbModel.tsx';
 
@@ -24,6 +24,52 @@ interface FurnitureItemProps {
   timeOfDay?: TimeOfDay;
   isCoffeeSteaming?: boolean;
   onSelect?: () => void;
+}
+
+function SpinningDeskFanMesh() {
+  const bladesRef = useRef<THREE.Group>(null);
+  useFrame((_, delta) => {
+    if (bladesRef.current) {
+      bladesRef.current.rotation.z -= Math.min(delta, 0.1) * 7.5;
+    }
+  });
+
+  return (
+    <group name="mesh-prop-fan-kos">
+      <mesh position={[0, 0.015, 0]} castShadow>
+        <cylinderGeometry args={[0.075, 0.085, 0.03, 16]} />
+        <meshStandardMaterial color="#E6EFEA" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.11, -0.01]} castShadow>
+        <cylinderGeometry args={[0.018, 0.022, 0.17, 12]} />
+        <meshStandardMaterial color="#D5E3DC" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.22, 0.01]} castShadow>
+        <torusGeometry args={[0.11, 0.008, 8, 24]} />
+        <meshStandardMaterial color="#7A9A7E" roughness={0.65} />
+      </mesh>
+      <group ref={bladesRef} position={[0, 0.22, 0.01]}>
+        <mesh>
+          <cylinderGeometry args={[0.024, 0.024, 0.025, 12]} />
+          <meshStandardMaterial color="#7A9A7E" roughness={0.6} />
+        </mesh>
+        {[0, 1, 2].map((b) => (
+          <mesh
+            key={b}
+            rotation={[0, 0, (b * Math.PI * 2) / 3]}
+            position={[
+              Math.cos((b * Math.PI * 2) / 3) * 0.05,
+              Math.sin((b * Math.PI * 2) / 3) * 0.05,
+              0,
+            ]}
+          >
+            <boxGeometry args={[0.085, 0.028, 0.006]} />
+            <meshStandardMaterial color="#A8C7AB" roughness={0.65} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
 }
 
 function CoffeeSteamMesh({ offset = [0, 0.12, 0] }: { offset?: readonly [number, number, number] }) {
@@ -1013,6 +1059,355 @@ function ProceduralMesh({
         </mesh>
       );
 
+    // Kamar Kos Hujan modular items (9 procedural / animated)
+    case 'furn_desk_kos':
+      return (
+        <group name="mesh-furn-desk-kos">
+          <mesh position={[0, 0.72, -0.05]} castShadow receiveShadow>
+            <boxGeometry args={[1.48, 0.045, 0.72]} />
+            <meshStandardMaterial color="#8E6240" roughness={0.78} />
+          </mesh>
+          {(
+            [
+              [-0.68, -0.35],
+              [0.68, -0.35],
+              [-0.68, 0.25],
+              [0.68, 0.25],
+            ] as const
+          ).map(([lx, lz], idx) => (
+            <mesh key={idx} position={[lx, 0.36, lz]} castShadow>
+              <boxGeometry args={[0.055, 0.72, 0.055]} />
+              <meshStandardMaterial color="#6D4B32" roughness={0.82} />
+            </mesh>
+          ))}
+        </group>
+      );
+
+    case 'furn_chair_kos':
+      if (useErgoChairVisual) {
+        return (
+          <group position={[0, 0, -0.12]}>
+            <GlbModel
+              url="/models/loftin_chair_ergo.glb"
+              fallback={<ErgonomicChairMesh />}
+            />
+          </group>
+        );
+      }
+      return (
+        <group name="mesh-furn-chair-kos" position={[0, 0, -0.12]}>
+          <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.44, 0.05, 0.42]} />
+            <meshStandardMaterial color="#8A5E3E" roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 0.72, 0.19]} castShadow>
+            <boxGeometry args={[0.42, 0.5, 0.045]} />
+            <meshStandardMaterial color="#7C5336" roughness={0.82} />
+          </mesh>
+          {(
+            [
+              [-0.18, -0.17],
+              [0.18, -0.17],
+              [-0.18, 0.17],
+              [0.18, 0.17],
+            ] as const
+          ).map(([cx, cz], idx) => (
+            <mesh key={idx} position={[cx, 0.22, cz]} castShadow>
+              <boxGeometry args={[0.04, 0.44, 0.04]} />
+              <meshStandardMaterial color="#6B472E" roughness={0.82} />
+            </mesh>
+          ))}
+        </group>
+      );
+
+    case 'furn_bed_kos':
+      return (
+        <group name="mesh-furn-bed-kos">
+          <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.96, 0.2, 1.44]} />
+            <meshStandardMaterial color="#8A6040" roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 0.32, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.9, 0.18, 1.38]} />
+            <meshStandardMaterial color="#F4EEE3" roughness={0.92} />
+          </mesh>
+          <mesh position={[0, 0.35, 0.2]} castShadow receiveShadow>
+            <boxGeometry args={[0.92, 0.16, 0.94]} />
+            <meshStandardMaterial color="#7A9A7E" roughness={0.92} />
+          </mesh>
+          <mesh position={[0.02, 0.45, -0.46]} castShadow>
+            <boxGeometry args={[0.52, 0.11, 0.3]} />
+            <meshStandardMaterial color="#EAE0CE" roughness={0.92} />
+          </mesh>
+          {/* Bolster (guling) */}
+          <mesh position={[-0.22, 0.46, 0.02]} rotation={[Math.PI / 2, 0, 0.08]} castShadow>
+            <capsuleGeometry args={[0.085, 0.56, 8, 14]} />
+            <meshStandardMaterial color="#E6D5BE" roughness={0.92} />
+          </mesh>
+        </group>
+      );
+
+    case 'furn_dispenser_galon':
+      return (
+        <group name="mesh-furn-dispenser-galon">
+          <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 0.56, 0.42]} />
+            <meshStandardMaterial color="#9A6D49" roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 0.73, 0]} castShadow>
+            <boxGeometry args={[0.3, 0.34, 0.3]} />
+            <meshStandardMaterial color="#F5F3EE" roughness={0.7} />
+          </mesh>
+          <mesh position={[-0.05, 0.68, 0.16]}>
+            <boxGeometry args={[0.03, 0.04, 0.03]} />
+            <meshStandardMaterial color="#D9534F" roughness={0.6} />
+          </mesh>
+          <mesh position={[0.05, 0.68, 0.16]}>
+            <boxGeometry args={[0.03, 0.04, 0.03]} />
+            <meshStandardMaterial color="#4A90D9" roughness={0.6} />
+          </mesh>
+          <mesh position={[0, 1.12, 0]} castShadow>
+            <cylinderGeometry args={[0.135, 0.135, 0.42, 18]} />
+            <meshStandardMaterial
+              color="#68B5E8"
+              transparent
+              opacity={0.78}
+              roughness={0.18}
+              metalness={0.05}
+            />
+          </mesh>
+          <mesh position={[0, 1.33, 0]}>
+            <sphereGeometry args={[0.132, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial
+              color="#7BC4F2"
+              transparent
+              opacity={0.75}
+              roughness={0.18}
+            />
+          </mesh>
+        </group>
+      );
+
+    case 'furn_shelf_kos':
+      return (
+        <group name="mesh-furn-shelf-kos">
+          <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.84, 1.12, 0.36]} />
+            <meshStandardMaterial color="#8E6240" roughness={0.82} />
+          </mesh>
+          <mesh position={[-0.22, 1.18, 0.02]} castShadow>
+            <boxGeometry args={[0.24, 0.12, 0.2]} />
+            <meshStandardMaterial color="#D96B43" roughness={0.8} />
+          </mesh>
+          <mesh position={[0.14, 1.24, 0.02]} castShadow>
+            <boxGeometry args={[0.06, 0.22, 0.16]} />
+            <meshStandardMaterial color="#7A9A7E" roughness={0.85} />
+          </mesh>
+          <mesh position={[0.21, 1.22, 0.02]} castShadow>
+            <boxGeometry args={[0.05, 0.18, 0.16]} />
+            <meshStandardMaterial color="#5E738A" roughness={0.85} />
+          </mesh>
+        </group>
+      );
+
+    case 'floor_rug_pandan':
+      return (
+        <group name="mesh-floor-rug-pandan">
+          <mesh position={[0, 0.008, 0]} receiveShadow>
+            <boxGeometry args={[1.44, 0.01, 0.94]} />
+            <meshStandardMaterial color="#E6DAC6" roughness={0.95} />
+          </mesh>
+          <mesh position={[0, 0.01, 0]} receiveShadow>
+            <boxGeometry args={[1.3, 0.01, 0.8]} />
+            <meshStandardMaterial color="#D6C6AC" roughness={0.95} />
+          </mesh>
+        </group>
+      );
+
+    case 'prop_fan_kos':
+      return <SpinningDeskFanMesh />;
+
+    case 'prop_lamp_kos':
+      return (
+        <group name="mesh-prop-lamp-kos">
+          <mesh position={[0, 0.015, 0]} castShadow>
+            <cylinderGeometry args={[0.06, 0.068, 0.03, 16]} />
+            <meshStandardMaterial color="#D96B43" roughness={0.75} />
+          </mesh>
+          <mesh position={[0, 0.15, -0.02]} rotation={[0.12, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.012, 0.014, 0.28, 10]} />
+            <meshStandardMaterial color="#C89E68" roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 0.28, 0.03]} rotation={[0.35, 0, 0]}>
+            <coneGeometry args={[0.095, 0.12, 16, 1, true]} />
+            <meshStandardMaterial
+              color="#FFF0CE"
+              emissive="#FFBE6B"
+              emissiveIntensity={timeOfDay === 'night' ? 1.8 : 0.8}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
+      );
+
+    case 'wall_calendar_kos':
+      return (
+        <group name="mesh-wall-calendar-kos" position={[0, 0, 0.012]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.38, 0.44, 0.018]} />
+            <meshStandardMaterial color="#FAF6EE" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.145, 0.011]}>
+            <planeGeometry args={[0.34, 0.11]} />
+            <meshStandardMaterial color="#D96B43" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, -0.055, 0.011]}>
+            <planeGeometry args={[0.32, 0.25]} />
+            <meshStandardMaterial color="#EFE7DA" roughness={0.9} />
+          </mesh>
+        </group>
+      );
+
+    // Fallbacks for extracted Walnut Studio & NYC Apartment GLB items
+    case 'furn_desk_walnut':
+      return (
+        <mesh position={[0, 0.72, -0.05]} castShadow receiveShadow>
+          <boxGeometry args={[1.94, 0.045, 0.72]} />
+          <meshStandardMaterial color="#B88456" roughness={0.7} />
+        </mesh>
+      );
+    case 'furn_desk_nyc':
+      return (
+        <mesh position={[0, 0.72, -0.05]} castShadow receiveShadow>
+          <boxGeometry args={[1.48, 0.045, 0.72]} />
+          <meshStandardMaterial color="#8C6E52" roughness={0.7} />
+        </mesh>
+      );
+    case 'furn_chair_walnut':
+    case 'furn_chair_nyc':
+      return <ErgonomicChairMesh />;
+    case 'furn_credenza_walnut':
+      return (
+        <mesh position={[0, 0.38, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.92, 0.76, 0.44]} />
+          <meshStandardMaterial color="#9F6D45" roughness={0.75} />
+        </mesh>
+      );
+    case 'furn_alcove_shelf':
+      return (
+        <mesh position={[0, 1.0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.85, 2.0, 0.36]} />
+          <meshStandardMaterial color="#A87951" roughness={0.75} />
+        </mesh>
+      );
+    case 'floor_rug_cream':
+      return (
+        <mesh position={[0, 0.006, 0]} receiveShadow>
+          <boxGeometry args={[1.44, 0.01, 0.94]} />
+          <meshStandardMaterial color="#EDE5D8" roughness={0.95} />
+        </mesh>
+      );
+    case 'furn_plant_terracotta':
+      return (
+        <mesh position={[0, 0.25, 0]} castShadow>
+          <cylinderGeometry args={[0.16, 0.13, 0.5, 14]} />
+          <meshStandardMaterial color="#5F845A" roughness={0.85} />
+        </mesh>
+      );
+    case 'prop_monitor_studio':
+      return (
+        <mesh position={[0, 0.22, -0.1]} castShadow>
+          <boxGeometry args={[0.64, 0.26, 0.04]} />
+          <meshStandardMaterial color="#2B2E36" roughness={0.6} />
+        </mesh>
+      );
+    case 'prop_lamp_walnut':
+    case 'prop_lamp_mushroom':
+      return (
+        <mesh position={[0, 0.14, 0]} castShadow>
+          <cylinderGeometry args={[0.08, 0.06, 0.28, 16]} />
+          <meshStandardMaterial color="#F2C57C" roughness={0.6} />
+        </mesh>
+      );
+    case 'prop_plant_snake':
+    case 'prop_plant_nyc':
+      return (
+        <mesh position={[0, 0.12, 0]} castShadow>
+          <cylinderGeometry args={[0.075, 0.06, 0.24, 12]} />
+          <meshStandardMaterial color="#5E8561" roughness={0.85} />
+        </mesh>
+      );
+    case 'wall_shelf_walnut':
+      return (
+        <mesh position={[0, 0, 0.1]} castShadow>
+          <boxGeometry args={[1.4, 0.88, 0.2]} />
+          <meshStandardMaterial color="#B58355" roughness={0.75} />
+        </mesh>
+      );
+    case 'furn_bed_nyc':
+      return (
+        <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.96, 0.56, 1.46]} />
+          <meshStandardMaterial color="#4E5B73" roughness={0.88} />
+        </mesh>
+      );
+    case 'furn_dresser_nyc':
+      return (
+        <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.88, 0.88, 0.46]} />
+          <meshStandardMaterial color="#B89872" roughness={0.75} />
+        </mesh>
+      );
+    case 'furn_bench_nyc':
+      return (
+        <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.88, 0.68, 0.46]} />
+          <meshStandardMaterial color="#7E5D42" roughness={0.78} />
+        </mesh>
+      );
+    case 'furn_armchair_nyc':
+      return (
+        <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.82, 0.8, 0.78]} />
+          <meshStandardMaterial color="#5C6470" roughness={0.88} />
+        </mesh>
+      );
+    case 'prop_monitor_triple':
+      return (
+        <mesh position={[0, 0.2, -0.1]} castShadow>
+          <boxGeometry args={[0.84, 0.24, 0.04]} />
+          <meshStandardMaterial color="#252932" roughness={0.6} />
+        </mesh>
+      );
+    case 'prop_laptop_red':
+      return (
+        <mesh position={[0, 0.08, 0]} castShadow>
+          <boxGeometry args={[0.34, 0.16, 0.24]} />
+          <meshStandardMaterial color="#B8443A" roughness={0.55} />
+        </mesh>
+      );
+    case 'wall_sconce_nyc':
+      return (
+        <mesh position={[0, 0, 0.07]} castShadow>
+          <sphereGeometry args={[0.08, 12, 12]} />
+          <meshStandardMaterial color="#E8B364" emissive="#FFBA6A" emissiveIntensity={0.9} />
+        </mesh>
+      );
+    case 'wall_collage_nyc':
+      return (
+        <mesh position={[0, 0, 0.015]} castShadow>
+          <boxGeometry args={[0.86, 0.86, 0.02]} />
+          <meshStandardMaterial color="#E8DEC8" roughness={0.9} />
+        </mesh>
+      );
+    case 'wall_bookshelf_nyc':
+      return (
+        <mesh position={[0, 0, 0.14]} castShadow>
+          <boxGeometry args={[0.46, 1.4, 0.28]} />
+          <meshStandardMaterial color="#6C513D" roughness={0.78} />
+        </mesh>
+      );
+
     default:
       return (
         <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
@@ -1054,6 +1449,69 @@ export function FurnitureItem({
   );
 
   const isWallLayer = catalogItem?.layer === 'wall';
+  const isGlbChair = isChairItemId(itemId) && Boolean(catalogItem?.modelUrl);
+
+  const renderContent = () => {
+    if (isChairItemId(itemId) && useErgoChairVisual) {
+      return (
+        <group position={[0, 0, -0.12]}>
+          <GlbModel
+            url="/models/loftin_chair_ergo.glb"
+            fallback={<ErgonomicChairMesh />}
+          />
+        </group>
+      );
+    }
+    if (isGlbChair && catalogItem?.modelUrl) {
+      return (
+        <group position={[0, 0, -0.12]}>
+          <GlbModel url={catalogItem.modelUrl} fallback={procedural} />
+        </group>
+      );
+    }
+    if (itemId === 'prop_monitor_studio' && catalogItem?.modelUrl) {
+      return (
+        <group>
+          <GlbModel url={catalogItem.modelUrl} fallback={procedural} />
+          <mesh position={[-0.0071, 0.2369, -0.1185]}>
+            <planeGeometry args={[0.635, 0.242]} />
+            <meshStandardMaterial
+              color={monitorTexture ? '#FFFFFF' : '#262C3D'}
+              map={monitorTexture ?? undefined}
+              emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
+              emissiveMap={monitorTexture ?? undefined}
+              emissiveIntensity={monitorTexture ? 0.92 : 0.35}
+              roughness={0.28}
+              metalness={0.02}
+            />
+          </mesh>
+        </group>
+      );
+    }
+    if (itemId === 'prop_monitor_triple' && catalogItem?.modelUrl) {
+      return (
+        <group>
+          <GlbModel url={catalogItem.modelUrl} fallback={procedural} />
+          <mesh position={[-0.0111, 0.1855, -0.121]}>
+            <planeGeometry args={[0.338, 0.186]} />
+            <meshStandardMaterial
+              color={monitorTexture ? '#FFFFFF' : '#262C3D'}
+              map={monitorTexture ?? undefined}
+              emissive={monitorTexture ? '#FFFFFF' : '#6476A8'}
+              emissiveMap={monitorTexture ?? undefined}
+              emissiveIntensity={monitorTexture ? 0.92 : 0.35}
+              roughness={0.28}
+              metalness={0.02}
+            />
+          </mesh>
+        </group>
+      );
+    }
+    if (catalogItem?.modelUrl) {
+      return <GlbModel url={catalogItem.modelUrl} fallback={procedural} />;
+    }
+    return procedural;
+  };
 
   return (
     <group
@@ -1061,11 +1519,7 @@ export function FurnitureItem({
       rotation={[0, rotationY, 0]}
       onClick={handleClick}
     >
-      {catalogItem?.modelUrl ? (
-        <GlbModel url={catalogItem.modelUrl} fallback={procedural} />
-      ) : (
-        procedural
-      )}
+      {renderContent()}
       {isCoffeeSteaming && (itemId === 'prop_mug' || itemId === 'prop_coffee_station') && (
         <CoffeeSteamMesh offset={itemId === 'prop_coffee_station' ? [0.06, 0.24, 0.02] : [0, 0.11, 0]} />
       )}
