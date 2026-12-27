@@ -5,6 +5,7 @@ import {
   WINDOW_OPENING_WIDTH,
   canPlaceItem,
   computeWallSegmentsWithCutout,
+  computeWallSegmentsWithCutouts,
   getDynamicChairTransform,
   getFootprintWorldCenter,
   getOccupiedCells,
@@ -702,4 +703,93 @@ describe('gridUtils', () => {
     expect(canPlaceItem(mkMon('prop_monitor_hex', 2), [compactDesk], undefined, 'starter_room')).toBe(false);
     expect(canPlaceItem(mkMon('prop_monitor_tie', 2), [compactDesk], undefined, 'starter_room')).toBe(false);
   });
+
+  it('cuts multiple dynamic window openings sized per footprint and rejects them in non-starter rooms', () => {
+    const winRound: PlacedItem = {
+      instanceId: 'w-round',
+      itemId: 'wall_window_round', // [2, 2] -> 0.94 x 0.90
+      layer: 'wall',
+      wallId: 'wall_back',
+      wallX: 5,
+      wallY: 1,
+      rotation: 0,
+    };
+    const winArch: PlacedItem = {
+      instanceId: 'w-arch',
+      itemId: 'wall_window_arch', // [2, 3] -> 0.94 x 1.40
+      layer: 'wall',
+      wallId: 'wall_left',
+      wallX: 2,
+      wallY: 1,
+      rotation: 0,
+    };
+    const winAwning: PlacedItem = {
+      instanceId: 'w-awning',
+      itemId: 'wall_window_awning', // [3, 2] -> 1.44 x 0.90
+      layer: 'wall',
+      wallId: 'wall_back',
+      wallX: 0,
+      wallY: 1,
+      rotation: 0,
+    };
+    const winBay: PlacedItem = {
+      instanceId: 'w-bay',
+      itemId: 'wall_window_bay', // [4, 3] -> 1.94 x 1.40
+      layer: 'wall',
+      wallId: 'wall_back',
+      wallX: 2,
+      wallY: 1,
+      rotation: 0,
+    };
+
+    const roundOpen = getWallOpeningsForRoom('starter_room', [winRound]);
+    expect(roundOpen[0]?.width).toBeCloseTo(0.94, 4);
+    expect(roundOpen[0]?.height).toBeCloseTo(0.9, 4);
+
+    const archOpen = getWallOpeningsForRoom('starter_room', [winArch]);
+    expect(archOpen[0]?.width).toBeCloseTo(0.94, 4);
+    expect(archOpen[0]?.height).toBeCloseTo(1.4, 4);
+
+    const awningOpen = getWallOpeningsForRoom('starter_room', [winAwning]);
+    expect(awningOpen[0]?.width).toBeCloseTo(1.44, 4);
+    expect(awningOpen[0]?.height).toBeCloseTo(0.9, 4);
+
+    const bayOpen = getWallOpeningsForRoom('starter_room', [winBay]);
+    expect(bayOpen[0]?.width).toBeCloseTo(1.94, 4);
+    expect(bayOpen[0]?.height).toBeCloseTo(1.4, 4);
+
+    // Two windows on the same back wall conserve total area without overlapping panels
+    const dualOpenings = getWallOpeningsForRoom('starter_room', [winAwning, winRound]);
+    expect(dualOpenings).toHaveLength(2);
+    const segments = computeWallSegmentsWithCutouts(-2, 2, 0, 2.7, dualOpenings);
+    const segArea = segments.reduce((sum, s) => sum + s.width * s.height, 0);
+    const openArea = dualOpenings.reduce((sum, o) => sum + o.width * o.height, 0);
+    expect(segArea + openArea).toBeCloseTo(4 * 2.7, 5);
+    for (let i = 0; i < segments.length; i++) {
+      for (let j = i + 1; j < segments.length; j++) {
+        const a = segments[i]!;
+        const b = segments[j]!;
+        const overlapU = Math.min(a.uCenter + a.width / 2, b.uCenter + b.width / 2) - Math.max(a.uCenter - a.width / 2, b.uCenter - b.width / 2);
+        const overlapY = Math.min(a.yCenter + a.height / 2, b.yCenter + b.height / 2) - Math.max(a.yCenter - a.height / 2, b.yCenter - b.height / 2);
+        expect(overlapU > 1e-4 && overlapY > 1e-4).toBe(false);
+      }
+    }
+
+    // All non-starter rooms reject movable architectural windows
+    expect(canPlaceItem(winRound, [], undefined, 'walnut_studio')).toBe(false);
+    expect(canPlaceItem(winBay, [], undefined, 'nyc_apartment')).toBe(false);
+    expect(canPlaceItem(winGardenOrFallback(), [], undefined, 'indo_kos_rain')).toBe(false);
+  });
 });
+
+function winGardenOrFallback(): PlacedItem {
+  return {
+    instanceId: 'w-garden',
+    itemId: 'wall_window_garden',
+    layer: 'wall',
+    wallId: 'wall_back',
+    wallX: 2,
+    wallY: 1,
+    rotation: 0,
+  };
+}
