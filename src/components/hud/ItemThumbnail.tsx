@@ -1094,6 +1094,101 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
+    // Architectural Desk Collection (6 Draco GLBs)
+    case 'furn_desk_compact':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="19" ry="3.5" fill="#000" opacity="0.14" />
+          <line x1="18" y1="31" x2="14" y2="51" stroke="#B6936E" strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="46" y1="31" x2="50" y2="51" stroke="#B6936E" strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="23" y1="31" x2="21" y2="48" stroke="#9F7D59" strokeWidth="2.6" strokeLinecap="round" />
+          <line x1="41" y1="31" x2="43" y2="48" stroke="#9F7D59" strokeWidth="2.6" strokeLinecap="round" />
+          <rect x="16" y="25" width="32" height="7" rx="1.5" fill="#EAE0D1" />
+          <line x1="27" y1="28.5" x2="37" y2="28.5" stroke="#C89E52" strokeWidth="2" strokeLinecap="round" />
+          <rect x="12" y="19" width="40" height="6" rx="2.5" fill="#D8C2A6" />
+        </g>
+      );
+
+    case 'furn_desk_exec_curve':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="25" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="11" y="26" width="4" height="24" rx="1" fill="#2C2F36" />
+          <rect x="49" y="26" width="4" height="24" rx="1" fill="#2C2F36" />
+          <line x1="8" y1="50" x2="19" y2="50" stroke="#2C2F36" strokeWidth="3" strokeLinecap="round" />
+          <line x1="45" y1="50" x2="56" y2="50" stroke="#2C2F36" strokeWidth="3" strokeLinecap="round" />
+          <path d="M6 21a3 3 0 0 1 3-3h46a3 3 0 0 1 3 3v5H44q-12-4-24 0H6z" fill="#9C6D46" />
+          <path d="M6 24h14q12-4 24 0h14v3H44q-12-4-24 0H6z" fill="#704B2D" />
+        </g>
+      );
+
+    case 'furn_desk_l_left':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="25" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="9" y="26" width="3.5" height="23" rx="1" fill="#2C2F36" />
+          <rect x="41" y="26" width="14" height="24" rx="1.5" fill="#2C2F36" />
+          <rect x="43" y="30" width="10" height="5" rx="0.8" fill="#A67B51" />
+          <rect x="43" y="36.5" width="10" height="5" rx="0.8" fill="#A67B51" />
+          <rect x="43" y="43" width="10" height="5" rx="0.8" fill="#A67B51" />
+          <path d="M7 16h49a2 2 0 0 1 2 2v12H41v-6a3 3 0 0 0-3-3H7a2 2 0 0 1-2-2v-1a2 2 0 0 1 2-2z" fill="#C49668" />
+          <rect x="7" y="16" width="51" height="5" rx="1.5" fill="#B5895D" />
+        </g>
+      );
+
+    case 'furn_desk_l_right':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="25" ry="3.5" fill="#000" opacity="0.14" />
+          <rect x="51.5" y="26" width="3.5" height="23" rx="1" fill="#2C2F36" />
+          <rect x="9" y="26" width="14" height="24" rx="1.5" fill="#2C2F36" />
+          <rect x="11" y="30" width="10" height="5" rx="0.8" fill="#A67B51" />
+          <rect x="11" y="36.5" width="10" height="5" rx="0.8" fill="#A67B51" />
+          <rect x="11" y="43" width="10" height="5" rx="0.8" fill="#A67B51" />
+          <path d="M57 16H8a2 2 0 0 0-2 2v12h17v-6a3 3 0 0 1 3-3h31a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2z" fill="#C49668" />
+          <rect x="6" y="16" width="51" height="5" rx="1.5" fill="#B5895D" />
+        </g>
+      );
+
+    case 'furn_desk_corner':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="22" ry="3.5" fill="#000" opacity="0.14" />
+          <line x1="14" y1="28" x2="14" y2="51" stroke="#A67E55" strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="26" y1="28" x2="26" y2="51" stroke="#A67E55" strokeWidth="3" strokeLinecap="round" />
+          <line x1="50" y1="24" x2="50" y2="48" stroke="#A67E55" strokeWidth="3.2" strokeLinecap="round" />
+          <rect x="14" y="41" width="12" height="3" rx="1" fill="#C7A078" />
+          <path d="M12 14h40a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H34a6 6 0 0 0-6 6v10a2 2 0 0 1-2 2H13a3 3 0 0 1-3-3V17a3 3 0 0 1 2-3z" fill="#C7A078" />
+          <path d="M12 14h40a3 3 0 0 1 3 3v3H10v-3a3 3 0 0 1 2-3z" fill="#D9B690" />
+        </g>
+      );
+
+    case 'furn_desk_command':
+      return (
+        <g>
+          <ellipse cx="32" cy="52" rx="26" ry="3.8" fill="#000" opacity="0.18" />
+          {/* Dual PC pedestals */}
+          <rect x="8" y="30" width="12" height="20" rx="2" fill="#23262C" />
+          <rect x="44" y="30" width="12" height="20" rx="2" fill="#23262C" />
+          <line x1="11" y1="36" x2="17" y2="36" stroke="#8C929E" strokeWidth="1.6" />
+          <line x1="47" y1="36" x2="53" y2="36" stroke="#8C929E" strokeWidth="1.6" />
+          {/* Lift columns */}
+          <line x1="25" y1="26" x2="25" y2="45" stroke="#9AA0AA" strokeWidth="2.4" />
+          <line x1="39" y1="26" x2="39" y2="45" stroke="#9AA0AA" strokeWidth="2.4" />
+          {/* Sweeping U-shaped cockpit walnut deck with dark rim */}
+          <path
+            d="M7 22a11 11 0 0 1 11-10h28a11 11 0 0 1 11 10v11a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-4a10 10 0 0 0-20 0v4a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z"
+            fill="#1D1F24"
+          />
+          <path
+            d="M9 22a9 9 0 0 1 9-8h28a9 9 0 0 1 9 8v9a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-3a12 12 0 0 0-24 0v3a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2z"
+            fill="#7A4E2D"
+          />
+          {/* Built-in cup holder ring */}
+          <circle cx="43.5" cy="30" r="2.2" fill="none" stroke="#9AA0AA" strokeWidth="1.2" />
+        </g>
+      );
+
     default:
       return (
         <g>
