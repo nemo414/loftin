@@ -9,6 +9,7 @@ import {
 import {
   DEFAULT_SURFACE_ID,
   canPlaceItem,
+  getRoomGridBounds,
   migrateLegacySurfaceSlot,
   migrateLegacyWallSlot,
 } from '../lib/gridUtils.ts';
@@ -98,6 +99,11 @@ function normalizeRoomItems(items: PlacedItem[]): PlacedItem[] {
     }
     return item;
   });
+}
+
+function resolveRoomBounds(roomId: RoomThemeId) {
+  const tier = useUserStore.getState().starterRoomTier ?? 0;
+  return getRoomGridBounds(roomId, tier);
 }
 
 function resolveRoomId(roomId?: RoomThemeId): RoomThemeId {
@@ -216,7 +222,7 @@ export const useRoomStore = create<RoomStore>()(
         if (items.some((existing) => existing.instanceId === item.instanceId)) {
           return false;
         }
-        if (!canPlaceItem(item, items, undefined, targetRoom)) {
+        if (!canPlaceItem(item, items, undefined, targetRoom, resolveRoomBounds(targetRoom))) {
           return false;
         }
         set({
@@ -236,7 +242,7 @@ export const useRoomStore = create<RoomStore>()(
         if (!target) return false;
 
         const candidate: PlacedItem = { ...target, gridX, gridZ };
-        if (!canPlaceItem(candidate, items, instanceId, targetRoom)) {
+        if (!canPlaceItem(candidate, items, instanceId, targetRoom, resolveRoomBounds(targetRoom))) {
           return false;
         }
 
@@ -270,7 +276,7 @@ export const useRoomStore = create<RoomStore>()(
           surfaceX,
           surfaceZ,
         };
-        if (!canPlaceItem(candidate, items, instanceId, targetRoom)) {
+        if (!canPlaceItem(candidate, items, instanceId, targetRoom, resolveRoomBounds(targetRoom))) {
           return false;
         }
 
@@ -304,7 +310,7 @@ export const useRoomStore = create<RoomStore>()(
           wallX,
           wallY,
         };
-        if (!canPlaceItem(candidate, items, instanceId, targetRoom)) {
+        if (!canPlaceItem(candidate, items, instanceId, targetRoom, resolveRoomBounds(targetRoom))) {
           return false;
         }
 
@@ -328,7 +334,7 @@ export const useRoomStore = create<RoomStore>()(
 
         const nextRotation = ((target.rotation + 90) % 360) as RotationDeg;
         const candidate: PlacedItem = { ...target, rotation: nextRotation };
-        if (!canPlaceItem(candidate, items, instanceId, targetRoom)) {
+        if (!canPlaceItem(candidate, items, instanceId, targetRoom, resolveRoomBounds(targetRoom))) {
           return false;
         }
 
