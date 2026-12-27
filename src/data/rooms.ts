@@ -91,7 +91,6 @@ export interface CharacterConfig {
   name: string;
   subtitle: string;
   modelUrl: string;
-  standModelUrl?: string;
 }
 
 export const CHARACTER_MODELS: Record<CharacterId, CharacterConfig> = {
@@ -100,7 +99,6 @@ export const CHARACTER_MODELS: Record<CharacterId, CharacterConfig> = {
     name: 'Ren',
     subtitle: 'Anime 1:1 · Cozy Knit',
     modelUrl: '/models/loftin_char_vroid.glb',
-    standModelUrl: '/models/loftin_char_vroid_stand.glb',
   },
 };
 

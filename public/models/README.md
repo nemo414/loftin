@@ -18,26 +18,23 @@ Loftin supports lazy-loaded **Draco-compressed `.glb`** models with automatic fa
 Only `.glb` files for items currently placed in `placedItems` are fetched at runtime. If a file is missing, Loftin automatically renders the procedural placeholder without blocking.
 
 ## Current Draco `.glb` Models
-Total payload: `4,812,372` bytes (`90` models, `<= 8 MB` total CI budget, per-file caps enforced).
+Total payload: `2,678,348` bytes (`87` models, `2.55 MiB`, `<= 8 MiB` total CI budget, per-file caps enforced).
 
-Both `loftin_studio.glb` and `loftin_room_nyc.glb` are stripped architectural shells (floors, walls, windows, brick pillar, radiator). All 23 furniture/decor meshes from those themes were extracted into standalone movable Shop GLBs, alongside 6 architectural desks (compact, curved executive, left/right L-shaped, rounded corner, and curved U-shaped command cockpit), 7 monitor setups (single, dual, dev horizontal+vertical, 6-monitor command wall, stacked laptop+external, TIE-fighter triple, and articulated dual gas-spring arm), and 10 movable architectural windows (awning, casement, bay, arch, round, lunette, french, garden greenhouse, glass block, and panoramic picture).
+Legacy multi-character and multi-room shell GLBs (`loftin_character.glb`, `loftin_char_nyc.glb`, `loftin_char_vroid_stand.glb`, `loftin_room_nyc.glb`, `loftin_studio.glb`) were retired in favor of a single rigged 7-clip `loftin_char_vroid.glb` (`465,096` B) and the expandable modular `8x8` to `50x50` Starter Room engine, while keeping all standalone Shop furniture, monitor rigs, architectural desks, designer chairs, and 11 modular windows.
 
 | File | Bytes | Role |
 | :--- | ---: | :--- |
-| `loftin_character.glb` | 958,780 | Yuki avatar |
-| `loftin_room_nyc.glb` | 682,176 | NYC Winter Apartment architectural shell |
-| `loftin_studio.glb` | 253,028 | Warm Walnut Studio architectural shell |
-| `loftin_credenza_walnut.glb` | 237,200 | Walnut Book Credenza (extracted) |
-| `loftin_pet_cat.glb` | 215,152 | Mochi the Persian Cat (`Pet_Body`, `Pet_Head`, `Pet_Tail`) |
-| `loftin_alcove_shelf.glb` | 181,012 | Slatted Alcove Shelf (extracted) |
-| `loftin_monitor_studio.glb` | 166,476 | Studio Curved Monitor + keyboard (extracted, live screen overlay) |
-| `loftin_armchair_nyc.glb` | 153,468 | Modern Lounge Armchair (extracted) |
-| `loftin_wall_shelf_walnut.glb` | 141,668 | LED Floating Shelves with ivy (extracted) |
+| `loftin_char_vroid.glb` | 465,096 | Ren (single rigged 1:1 anime avatar with 7 NLA clips) |
+| `loftin_wall_shelf_walnut.glb` | 141,668 | LED Floating Shelves with ivy |
 | `loftin_coffee_station.glb` | 121,824 | Coffee Station desk prop |
+| `loftin_credenza_walnut.glb` | 100,672 | Walnut Book Credenza (Tier-1 optimized) |
 | `loftin_desk_command.glb` | 68,168 | Command Cockpit curved U-shaped desk |
-| `loftin_rug_cream.glb` | 61,140 | Cream Woven Rug (extracted) |
-| `loftin_monitor_triple.glb` | 54,500 | Triple Monitor Rig (extracted, live screen overlay) |
-| `loftin_char_nyc.glb` | 51,792 | Peter avatar |
+| `loftin_armchair_nyc.glb` | 67,560 | Modern Lounge Armchair (Tier-1 optimized) |
+| `loftin_pet_cat.glb` | 61,440 | Mochi the Persian Cat (3 NLA clips, 6 fur coats) |
+| `loftin_rug_cream.glb` | 61,140 | Cream Woven Rug |
+| `loftin_monitor_triple.glb` | 54,500 | Triple Monitor Rig (live screen overlay) |
+| `loftin_alcove_shelf.glb` | 45,984 | Slatted Alcove Shelf (Tier-1 optimized) |
+| `loftin_monitor_studio.glb` | 24,308 | Studio Curved Monitor (Tier-1 optimized, live screen overlay) |
 | `loftin_plant_nyc.glb` | 50,492 | NYC Potted Plant (extracted) |
 | `loftin_pet_shiba.glb` | 50,036 | Kuro the Shiba Inu (`Pet_Body`, `Pet_Head`, `Pet_Tail`) |
 | `loftin_monitor_tie.glb` | 49,072 | TIE-Fighter Triple Rig (live screen overlay) |

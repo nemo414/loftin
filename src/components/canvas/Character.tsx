@@ -2,6 +2,7 @@ import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { clone as cloneSkinnedScene } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CHARACTER_MODELS } from '../../data/rooms.ts';
 import { getBlushSpec } from '../../data/avatarCatalog.ts';
 import {
@@ -20,7 +21,15 @@ import {
   normalizeCharacterStyle,
   useUserStore,
 } from '../../store/useUserStore.ts';
-import type { CharacterId, CharacterState, CharacterStyle } from '../../types/loftin.ts';
+import type {
+  ChairSeatStyle,
+  CharacterId,
+  CharacterState,
+  CharacterStyle,
+  StudyMethod,
+} from '../../types/loftin.ts';
+
+export type AvatarReactionClip = 'Stand_React_Outfit' | 'Stand_React_Hat';
 
 const CHAIR_POSITION: readonly [number, number, number] = [-0.78, 0, 0.02];
 
@@ -46,6 +55,32 @@ class CharErrorBoundary extends Component<CharErrorBoundaryProps, CharErrorBound
   }
 }
 
+function resolveTargetClipName(opts: {
+  poseMode: 'seated' | 'standing';
+  state: CharacterState;
+  seatStyle: ChairSeatStyle;
+  studyMethod?: StudyMethod | null;
+  reactionClip?: AvatarReactionClip | null;
+}): string {
+  if (opts.poseMode === 'standing') {
+    if (opts.reactionClip) return opts.reactionClip;
+    return 'Stand_Idle';
+  }
+  if (opts.seatStyle === 'lounge') {
+    return 'Sit_Lounge';
+  }
+  if (opts.state === 'Sit_Focus') {
+    if (opts.studyMethod === 'sq3r' || opts.studyMethod === 'feynman') {
+      return 'Sit_Reading';
+    }
+    return 'Sit_Typing';
+  }
+  if (opts.state === 'Celebrate') {
+    return 'Stand_React_Outfit';
+  }
+  return 'Sit_Idle_Stretch';
+}
+
 interface AnimatedGlbCharacterProps {
   modelUrl: string;
   state: CharacterState;
@@ -53,6 +88,11 @@ interface AnimatedGlbCharacterProps {
   rotationY: number;
   deskContact: DeskContactInfo;
   styleOverride?: CharacterStyle;
+  poseMode: 'seated' | 'standing';
+  seatStyle: ChairSeatStyle;
+  studyMethod?: StudyMethod | null;
+  reactionClip?: AvatarReactionClip | null;
+  reactionNonce?: number;
 }
 
 function sampleArmLowerEnvelope(armNode: THREE.Object3D | null): ArmSupportPoint[] {
@@ -94,6 +134,11 @@ function AnimatedGlbCharacter({
   rotationY,
   deskContact,
   styleOverride,
+  poseMode,
+  seatStyle,
+  studyMethod = null,
+  reactionClip = null,
+  reactionNonce = 0,
 }: AnimatedGlbCharacterProps) {
   const gltf = useGLTF(modelUrl, '/draco/');
   const rootRef = useRef<THREE.Group>(null);
@@ -105,9 +150,10 @@ function AnimatedGlbCharacter({
   );
   const hatBundleRef = useRef<ProceduralAttachmentBundle | null>(null);
   const neckBundleRef = useRef<ProceduralAttachmentBundle | null>(null);
+  const activeActionRef = useRef<THREE.AnimationAction | null>(null);
 
   const rig = useMemo(() => {
-    const clone = gltf.scene.clone(true);
+    const clone = cloneSkinnedScene(gltf.scene);
     const sweaterMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
     const hairMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
     const eyeIrisMats: { mat: THREE.MeshStandardMaterial; baseColor: THREE.Color }[] = [];
@@ -122,6 +168,8 @@ function AnimatedGlbCharacter({
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        // Prevent frustum culling flicker on animated skinned meshes
+        child.frustumCulled = false;
 
         if (child.name.startsWith('Char_Glass')) {
           glassesMeshes.push(child);
@@ -140,7 +188,7 @@ function AnimatedGlbCharacter({
             if (
               mName === 'Girl_SweaterKnit' ||
               mName === 'Girl_SweaterRib' ||
-              /sweater|hoodie|shirt|jacket|coat|top/i.test(mName)
+              /sweater|hoodie|shirt|jacket|coat|top|cloth|knit|tops/i.test(mName)
             ) {
               const c = mat.clone();
               clonedMats.push(c);
@@ -178,87 +226,24 @@ function AnimatedGlbCharacter({
       }
     });
 
-    const torso = clone.getObjectByName('Char_Torso') ?? null;
-    const head = clone.getObjectByName('Char_Head') ?? null;
+    const headBone = clone.getObjectByName('J_Bip_C_Head') ?? null;
+    const chestBone =
+      clone.getObjectByName('J_Bip_C_UpperChest') ??
+      clone.getObjectByName('J_Bip_C_Chest') ??
+      null;
+    const hasSkeletalClips = gltf.animations.length > 0 && Boolean(headBone);
+
+    const torso = chestBone ?? clone.getObjectByName('Char_Torso') ?? null;
+    const head = headBone ?? clone.getObjectByName('Char_Head') ?? null;
     const armL = clone.getObjectByName('Char_ArmL') ?? null;
     const armR = clone.getObjectByName('Char_ArmR') ?? null;
 
-    // Supplement facial features for minimalist GLB models missing brows/nose/mouth (e.g., Peter / nyc_guy)
-    if (head && !clone.getObjectByName('Char_Mouth') && !clone.getObjectByName('Char_Face')) {
-      for (const eyeName of [
-        'Char_EyeWhite_L',
-        'Char_EyeWhite_R',
-        'Char_EyeIris_L',
-        'Char_EyeIris_R',
-        'Char_EyeShine_L',
-        'Char_EyeShine_R',
-      ]) {
-        const eyeNode = clone.getObjectByName(eyeName);
-        if (eyeNode) {
-          eyeNode.position.x += 0.003;
-        }
-      }
-
-      const faceGroup = new THREE.Group();
-      faceGroup.name = 'Char_FaceSupplement';
-
-      // Eyebrows
-      const browGeo = new THREE.CapsuleGeometry(0.005, 0.028, 6, 8);
-      const browMat = new THREE.MeshStandardMaterial({ color: '#261E1A', roughness: 0.85 });
-      createdGeos.push(browGeo);
-      clonedMats.push(browMat);
-      const browL = new THREE.Mesh(browGeo, browMat);
-      browL.position.set(-0.128, 0.214, 0.044);
-      browL.rotation.set(Math.PI / 2 + 0.14, 0, 0);
-      const browR = new THREE.Mesh(browGeo, browMat);
-      browR.position.set(-0.128, 0.214, -0.044);
-      browR.rotation.set(Math.PI / 2 - 0.14, 0, 0);
-      faceGroup.add(browL, browR);
-
-      // Subtle upper eyelid / lash arches to soften wide eyes
-      const lashGeo = new THREE.CapsuleGeometry(0.0038, 0.026, 6, 8);
-      createdGeos.push(lashGeo);
-      const lashL = new THREE.Mesh(lashGeo, browMat);
-      lashL.position.set(-0.136, 0.197, 0.044);
-      lashL.rotation.set(Math.PI / 2, 0, 0);
-      const lashR = new THREE.Mesh(lashGeo, browMat);
-      lashR.position.set(-0.136, 0.197, -0.044);
-      lashR.rotation.set(Math.PI / 2, 0, 0);
-      faceGroup.add(lashL, lashR);
-
-      // Stylized rounded nose
-      const noseGeo = new THREE.SphereGeometry(0.0095, 12, 10);
-      const noseMat = new THREE.MeshStandardMaterial({ color: '#DDA88B', roughness: 0.85 });
-      createdGeos.push(noseGeo);
-      clonedMats.push(noseMat);
-      const nose = new THREE.Mesh(noseGeo, noseMat);
-      nose.position.set(-0.141, 0.151, 0);
-      nose.scale.set(0.75, 0.9, 1.0);
-      faceGroup.add(nose);
-
-      // Calm warm smile mouth
-      const mouthGeo = new THREE.TorusGeometry(0.026, 0.004, 8, 16, Math.PI * 0.65);
-      const mouthMat = new THREE.MeshStandardMaterial({ color: '#A96858', roughness: 0.8 });
-      createdGeos.push(mouthGeo);
-      clonedMats.push(mouthMat);
-      lipMats.push({ mat: mouthMat, baseColor: mouthMat.color.clone() });
-      const mouthWrapper = new THREE.Group();
-      mouthWrapper.position.set(-0.13, 0.14, 0);
-      mouthWrapper.rotation.set(0, Math.PI / 2, -0.22);
-      const mouthMesh = new THREE.Mesh(mouthGeo, mouthMat);
-      mouthMesh.rotation.z = 1.175 * Math.PI;
-      mouthWrapper.add(mouthMesh);
-      faceGroup.add(mouthWrapper);
-
-      head.add(faceGroup);
-    }
-
-    // Customizable Makeup Layer (Blush + Freckles) attached to Char_Head for all avatars
-    const isVroid = Boolean(clone.getObjectByName('Char_Face'));
+    const isVroid = Boolean(headBone || clone.getObjectByName('Char_Face') || clone.getObjectByName('Face'));
     let blushMat: THREE.MeshStandardMaterial | null = null;
     let frecklesGroup: THREE.Group | null = null;
+
     if (head) {
-      const blushGeo = new THREE.CircleGeometry(isVroid ? 0.014 : 0.022, 18);
+      const blushGeo = new THREE.CircleGeometry(isVroid ? 0.013 : 0.022, 16);
       blushMat = new THREE.MeshStandardMaterial({
         color: '#EE9A8A',
         transparent: true,
@@ -269,50 +254,60 @@ function AnimatedGlbCharacter({
       createdGeos.push(blushGeo);
       clonedMats.push(blushMat);
 
-      const bx = isVroid ? -0.092 : -0.126;
-      const by = isVroid ? 0.062 : 0.145;
-      const bz = isVroid ? 0.044 : 0.062;
+      if (headBone) {
+        // Bone-space local coordinates for VRM J_Bip_C_Head (faces +Z in bone space)
+        const blushL = new THREE.Mesh(blushGeo, blushMat);
+        blushL.name = 'Char_MakeupBlush_L';
+        blushL.position.set(0.036, 0.058, 0.088);
+        blushL.rotation.y = 0.36;
+        const blushR = new THREE.Mesh(blushGeo, blushMat);
+        blushR.name = 'Char_MakeupBlush_R';
+        blushR.position.set(-0.036, 0.058, 0.088);
+        blushR.rotation.y = -0.36;
+        headBone.add(blushL, blushR);
 
-      const blushL = new THREE.Mesh(blushGeo, blushMat);
-      blushL.name = 'Char_MakeupBlush_L';
-      blushL.position.set(bx, by, bz);
-      blushL.rotation.y = -Math.PI / 2 + 0.48;
-      const blushR = new THREE.Mesh(blushGeo, blushMat);
-      blushR.name = 'Char_MakeupBlush_R';
-      blushR.position.set(bx, by, -bz);
-      blushR.rotation.y = -Math.PI / 2 - 0.48;
-      head.add(blushL, blushR);
-
-      frecklesGroup = new THREE.Group();
-      frecklesGroup.name = 'Char_MakeupFreckles';
-      const freckleGeo = new THREE.SphereGeometry(isVroid ? 0.0022 : 0.0028, 6, 6);
-      const freckleMat = new THREE.MeshStandardMaterial({ color: '#9C6248', roughness: 0.9 });
-      createdGeos.push(freckleGeo);
-      clonedMats.push(freckleMat);
-      const dotPositions: [number, number, number][] = isVroid
-        ? [
-            [-0.1, 0.068, 0.03],
-            [-0.096, 0.062, 0.04],
-            [-0.103, 0.065, 0.02],
-            [-0.1, 0.068, -0.03],
-            [-0.096, 0.062, -0.04],
-            [-0.103, 0.065, -0.02],
-          ]
-        : [
-            [-0.132, 0.156, 0.045],
-            [-0.129, 0.151, 0.056],
-            [-0.134, 0.153, 0.036],
-            [-0.132, 0.156, -0.045],
-            [-0.129, 0.151, -0.056],
-            [-0.134, 0.153, -0.036],
-          ];
-      for (const [fx, fy, fz] of dotPositions) {
-        const dot = new THREE.Mesh(freckleGeo, freckleMat);
-        dot.position.set(fx, fy, fz);
-        frecklesGroup.add(dot);
+        frecklesGroup = new THREE.Group();
+        frecklesGroup.name = 'Char_MakeupFreckles';
+        const freckleGeo = new THREE.SphereGeometry(0.002, 6, 6);
+        const freckleMat = new THREE.MeshStandardMaterial({ color: '#9C6248', roughness: 0.9 });
+        createdGeos.push(freckleGeo);
+        clonedMats.push(freckleMat);
+        const dots: [number, number, number][] = [
+          [0.025, 0.064, 0.094],
+          [0.035, 0.058, 0.091],
+          [0.018, 0.06, 0.096],
+          [-0.025, 0.064, 0.094],
+          [-0.035, 0.058, 0.091],
+          [-0.018, 0.06, 0.096],
+        ];
+        for (const [fx, fy, fz] of dots) {
+          const dot = new THREE.Mesh(freckleGeo, freckleMat);
+          dot.position.set(fx, fy, fz);
+          frecklesGroup.add(dot);
+        }
+        frecklesGroup.visible = false;
+        headBone.add(frecklesGroup);
+      } else {
+        const bx = isVroid ? -0.092 : -0.126;
+        const by = isVroid ? 0.062 : 0.145;
+        const bz = isVroid ? 0.044 : 0.062;
+        const blushL = new THREE.Mesh(blushGeo, blushMat);
+        blushL.position.set(bx, by, bz);
+        blushL.rotation.y = -Math.PI / 2 + 0.48;
+        const blushR = new THREE.Mesh(blushGeo, blushMat);
+        blushR.position.set(bx, by, -bz);
+        blushR.rotation.y = -Math.PI / 2 - 0.48;
+        head.add(blushL, blushR);
       }
-      frecklesGroup.visible = false;
-      head.add(frecklesGroup);
+    }
+
+    const mixer = hasSkeletalClips ? new THREE.AnimationMixer(clone) : null;
+    const actions = new Map<string, THREE.AnimationAction>();
+    if (mixer) {
+      for (const clip of gltf.animations) {
+        const action = mixer.clipAction(clip);
+        actions.set(clip.name, action);
+      }
     }
 
     clone.updateMatrixWorld(true);
@@ -326,6 +321,11 @@ function AnimatedGlbCharacter({
     return {
       scene: clone,
       isVroid,
+      hasSkeletalClips,
+      headBone,
+      chestBone,
+      mixer,
+      actions,
       torso,
       head,
       armL,
@@ -348,18 +348,48 @@ function AnimatedGlbCharacter({
       clonedMats,
       createdGeos,
     };
-  }, [gltf.scene]);
+  }, [gltf.animations, gltf.scene]);
 
   useEffect(() => {
     return () => {
-      for (const mat of rig.clonedMats) {
-        mat.dispose();
-      }
-      for (const geo of rig.createdGeos) {
-        geo.dispose();
-      }
+      rig.mixer?.stopAllAction();
+      for (const mat of rig.clonedMats) mat.dispose();
+      for (const geo of rig.createdGeos) geo.dispose();
     };
   }, [rig]);
+
+  // Smooth 0.2s crossfade between the 7 skeletal animation clips
+  const targetClipName = resolveTargetClipName({
+    poseMode,
+    state,
+    seatStyle,
+    studyMethod,
+    reactionClip,
+  });
+
+  useEffect(() => {
+    if (!rig.hasSkeletalClips || !rig.mixer) return;
+    const nextAction =
+      rig.actions.get(targetClipName) ??
+      rig.actions.get(poseMode === 'standing' ? 'Stand_Idle' : 'Sit_Idle_Stretch') ??
+      Array.from(rig.actions.values())[0];
+    if (!nextAction) return;
+
+    const prevAction = activeActionRef.current;
+    const isOneShot =
+      targetClipName === 'Stand_React_Outfit' || targetClipName === 'Stand_React_Hat';
+    if (prevAction && prevAction !== nextAction) {
+      prevAction.fadeOut(0.2);
+    }
+    nextAction.reset();
+    nextAction.setLoop(
+      isOneShot ? THREE.LoopOnce : THREE.LoopRepeat,
+      isOneShot ? 1 : Infinity,
+    );
+    nextAction.clampWhenFinished = isOneShot;
+    nextAction.fadeIn(prevAction ? 0.2 : 0.01).play();
+    activeActionRef.current = nextAction;
+  }, [poseMode, reactionNonce, rig, targetClipName]);
 
   // Apply live Wardrobe & Makeup colors, eye/lip/blush/freckles, and glasses toggle
   useEffect(() => {
@@ -402,7 +432,7 @@ function AnimatedGlbCharacter({
     }
   }, [characterStyle, rig]);
 
-  // Mount / swap 3D headwear on Char_Head cleanly
+  // Mount / swap 3D headwear directly on J_Bip_C_Head (or Char_Head fallback)
   useEffect(() => {
     const cleanup = () => {
       if (hatBundleRef.current) {
@@ -413,21 +443,26 @@ function AnimatedGlbCharacter({
       }
     };
     cleanup();
-    if (rig.head && characterStyle.hatId !== 'none') {
+    const anchor = rig.headBone ?? rig.head;
+    if (anchor && characterStyle.hatId !== 'none') {
       const bundle = buildHatAttachment(characterStyle.hatId);
       if (bundle) {
-        if (rig.isVroid) {
+        if (rig.headBone) {
+          bundle.group.rotation.y = Math.PI / 2;
+          bundle.group.position.set(0, -0.055, 0.005);
+          bundle.group.scale.setScalar(0.84);
+        } else if (rig.isVroid) {
           bundle.group.position.set(0.015, -0.11, 0);
           bundle.group.scale.setScalar(0.95);
         }
-        rig.head.add(bundle.group);
+        anchor.add(bundle.group);
         hatBundleRef.current = bundle;
       }
     }
     return cleanup;
-  }, [characterStyle.hatId, rig.head, rig.isVroid]);
+  }, [characterStyle.hatId, rig.head, rig.headBone, rig.isVroid]);
 
-  // Mount / swap 3D neckwear on Char_Torso cleanly
+  // Mount / swap 3D neckwear directly on J_Bip_C_UpperChest (or Char_Torso fallback)
   useEffect(() => {
     const cleanup = () => {
       if (neckBundleRef.current) {
@@ -438,23 +473,41 @@ function AnimatedGlbCharacter({
       }
     };
     cleanup();
-    if (rig.torso && characterStyle.neckId !== 'none') {
+    const anchor = rig.chestBone ?? rig.torso;
+    if (anchor && characterStyle.neckId !== 'none') {
       const bundle = buildNeckAttachment(characterStyle.neckId);
       if (bundle) {
-        if (rig.isVroid) {
+        if (rig.chestBone) {
+          bundle.group.rotation.y = Math.PI / 2;
+          bundle.group.position.set(0, 0.02, 0.015);
+          bundle.group.scale.setScalar(0.76);
+        } else if (rig.isVroid) {
           bundle.group.position.set(-0.015, 0.05, 0);
           bundle.group.scale.setScalar(0.84);
         }
-        rig.torso.add(bundle.group);
+        anchor.add(bundle.group);
         neckBundleRef.current = bundle;
       }
     }
     return cleanup;
-  }, [characterStyle.neckId, rig.torso, rig.isVroid]);
+  }, [characterStyle.neckId, rig.chestBone, rig.isVroid, rig.torso]);
 
   useFrame(({ clock }, delta) => {
-    const t = clock.elapsedTime;
     const dt = Math.min(delta, 0.1);
+    const t = clock.elapsedTime;
+
+    if (rig.hasSkeletalClips && rig.mixer) {
+      rig.mixer.update(dt);
+      if (rootRef.current) {
+        rootRef.current.position.y =
+          state === 'Celebrate'
+            ? position[1] + Math.abs(Math.sin(t * 5.5)) * 0.04
+            : position[1];
+      }
+      return;
+    }
+
+    // Legacy non-skeletal procedural fallback
     const breath = Math.sin(t * 1.55) * 0.007;
     const isFirstFrame = !hasInitPoseRef.current;
 
@@ -463,9 +516,6 @@ function AnimatedGlbCharacter({
     if (state === 'Sit_Focus' && deskContact.isAtDesk) {
       targetTorsoZ = 0.05 + Math.sin(t * 1.2) * 0.01;
       targetTorsoX = Math.sin(t * 0.9) * 0.01;
-    } else if (state === 'Sit_Focus') {
-      targetTorsoZ = 0.01 + Math.sin(t * 1.1) * 0.008;
-      targetTorsoX = Math.sin(t * 0.7) * 0.008;
     } else if (state === 'Celebrate') {
       targetTorsoZ = Math.sin(t * 5.5) * 0.05;
       targetTorsoX = 0;
@@ -482,39 +532,6 @@ function AnimatedGlbCharacter({
       }
     }
 
-    let targetHeadZ = -0.02 + Math.sin(t * 0.55) * 0.028;
-    let targetHeadY =
-      (deskContact.isAtDesk ? deskContact.lateralOffset * 0.08 : 0) +
-      Math.sin(t * 0.35) * 0.2;
-    if (state === 'Sit_Focus' && deskContact.isAtDesk) {
-      targetHeadZ = 0.08 + Math.sin(t * 0.9) * 0.025;
-      targetHeadY = deskContact.lateralOffset * 0.12 + Math.sin(t * 0.5) * 0.06;
-    } else if (state === 'Sit_Focus') {
-      targetHeadZ = 0.02 + Math.sin(t * 0.7) * 0.02;
-      targetHeadY = Math.sin(t * 0.4) * 0.12;
-    } else if (state === 'Celebrate') {
-      targetHeadZ = -0.04;
-      targetHeadY = Math.sin(t * 4.5) * 0.16;
-    }
-
-    if (rig.head) {
-      if (isFirstFrame) {
-        rig.head.rotation.z = targetHeadZ;
-        rig.head.rotation.y = targetHeadY;
-      } else {
-        rig.head.rotation.z = THREE.MathUtils.damp(rig.head.rotation.z, targetHeadZ, 8, dt);
-        rig.head.rotation.y = THREE.MathUtils.damp(rig.head.rotation.y, targetHeadY, 8, dt);
-      }
-    }
-
-    // Natural eye blink every ~4.2s (140ms smooth shut)
-    const blinkCycle = t % 4.2;
-    const blinkScaleY =
-      blinkCycle < 0.14 ? Math.max(0.08, Math.abs(Math.cos((blinkCycle / 0.14) * Math.PI))) : 1;
-    for (const eye of rig.eyeMeshes) {
-      eye.scale.y = blinkScaleY;
-    }
-
     const baseArmRotZ = computeDeskArmBaseRotZ({
       torsoBaseX: rig.torsoBaseX,
       torsoBaseY: rig.torsoBaseY,
@@ -526,67 +543,8 @@ function AnimatedGlbCharacter({
       breathOffset: breath,
       deskContact,
     });
-
-    let targetArmLZ = baseArmRotZ + Math.sin(t * 1.1) * 0.014;
-    let targetArmRZ = baseArmRotZ + Math.cos(t * 1.0) * 0.014;
-    let targetArmLY = 0;
-    let targetArmRY = 0;
-
-    if (state === 'Celebrate') {
-      targetArmLZ = -0.55 + Math.sin(t * 6.5) * 0.18;
-      targetArmRZ = -0.55 + Math.sin(t * 6.5 + Math.PI) * 0.18;
-    } else if (deskContact.isAtDesk) {
-      if (state === 'Sit_Focus' && deskContact.activity === 'typing') {
-        // Strictly upward-only taps so hands never clip beneath deskSurfaceY.
-        const tapL =
-          -Math.abs(Math.sin(t * 6.8)) * 0.036 -
-          Math.abs(Math.sin(t * 13.6 + 0.5)) * 0.01;
-        const tapR =
-          -Math.abs(Math.cos(t * 6.4)) * 0.036 -
-          Math.abs(Math.cos(t * 12.8 + 0.3)) * 0.01;
-        targetArmLZ = baseArmRotZ + tapL;
-        targetArmRZ = baseArmRotZ + tapR;
-        targetArmLY = -0.04 + Math.sin(t * 2.1) * 0.015;
-        targetArmRY = 0.04 + Math.cos(t * 1.9) * 0.015;
-      } else if (state === 'Sit_Focus' && deskContact.activity === 'writing') {
-        const tapL = -0.004 * (0.5 + 0.5 * Math.sin(t * 1.4));
-        const tapR = -0.012 - Math.abs(Math.sin(t * 4.2)) * 0.016;
-        targetArmLZ = baseArmRotZ + tapL;
-        targetArmRZ = baseArmRotZ + tapR;
-        targetArmLY = -0.04;
-        targetArmRY = 0.05 + Math.sin(t * 3.1) * 0.045;
-      } else if (state === 'Sit_Focus') {
-        targetArmLZ = baseArmRotZ - Math.abs(Math.sin(t * 1.8)) * 0.008;
-        targetArmRZ = baseArmRotZ - Math.abs(Math.cos(t * 1.6)) * 0.008;
-        targetArmLY = -0.02;
-        targetArmRY = 0.02;
-      } else {
-        targetArmLZ = baseArmRotZ;
-        targetArmRZ = baseArmRotZ;
-        targetArmLY = -0.02;
-        targetArmRY = 0.02;
-      }
-    }
-
-    const armLambda = state === 'Sit_Focus' && deskContact.isAtDesk ? 12 : 8;
-    if (rig.armL) {
-      if (isFirstFrame) {
-        rig.armL.rotation.z = targetArmLZ;
-        rig.armL.rotation.y = targetArmLY;
-      } else {
-        rig.armL.rotation.z = THREE.MathUtils.damp(rig.armL.rotation.z, targetArmLZ, armLambda, dt);
-        rig.armL.rotation.y = THREE.MathUtils.damp(rig.armL.rotation.y, targetArmLY, armLambda, dt);
-      }
-    }
-    if (rig.armR) {
-      if (isFirstFrame) {
-        rig.armR.rotation.z = targetArmRZ;
-        rig.armR.rotation.y = targetArmRY;
-      } else {
-        rig.armR.rotation.z = THREE.MathUtils.damp(rig.armR.rotation.z, targetArmRZ, armLambda, dt);
-        rig.armR.rotation.y = THREE.MathUtils.damp(rig.armR.rotation.y, targetArmRY, armLambda, dt);
-      }
-    }
+    if (rig.armL) rig.armL.rotation.z = baseArmRotZ;
+    if (rig.armR) rig.armR.rotation.z = baseArmRotZ;
 
     if (rootRef.current) {
       rootRef.current.position.y =
@@ -612,7 +570,7 @@ function CharacterFallback({ position }: { position: readonly [number, number, n
     <group position={[position[0], position[1], position[2]]}>
       <mesh position={[0, 0.72, 0]} castShadow>
         <capsuleGeometry args={[0.14, 0.3, 8, 12]} />
-        <meshStandardMaterial color="#7A9A7E" roughness={0.85} />
+        <meshStandardMaterial color="#4E6E5D" roughness={0.85} />
       </mesh>
       <mesh position={[0, 1.12, 0]} castShadow>
         <sphereGeometry args={[0.13, 16, 16]} />
@@ -630,6 +588,10 @@ interface CharacterProps {
   deskContact?: DeskContactInfo;
   styleOverride?: CharacterStyle;
   poseMode?: 'seated' | 'standing';
+  seatStyle?: ChairSeatStyle;
+  studyMethod?: StudyMethod | null;
+  reactionClip?: AvatarReactionClip | null;
+  reactionNonce?: number;
 }
 
 export function Character({
@@ -640,21 +602,28 @@ export function Character({
   deskContact = DEFAULT_DESK_CONTACT,
   styleOverride,
   poseMode = 'seated',
+  seatStyle = 'task',
+  studyMethod = null,
+  reactionClip = null,
+  reactionNonce = 0,
 }: CharacterProps) {
   const charMeta = CHARACTER_MODELS[characterId] ?? CHARACTER_MODELS.vroid_student;
-  const modelUrl =
-    poseMode === 'standing' && charMeta.standModelUrl ? charMeta.standModelUrl : charMeta.modelUrl;
   return (
     <CharErrorBoundary fallback={<CharacterFallback position={position} />}>
       <Suspense fallback={<CharacterFallback position={position} />}>
         <AnimatedGlbCharacter
-          key={`${characterId}-${poseMode}`}
-          modelUrl={modelUrl}
+          key={characterId}
+          modelUrl={charMeta.modelUrl}
           state={state}
           position={position}
           rotationY={rotationY}
           deskContact={deskContact}
           styleOverride={styleOverride}
+          poseMode={poseMode}
+          seatStyle={seatStyle}
+          studyMethod={studyMethod}
+          reactionClip={reactionClip}
+          reactionNonce={reactionNonce}
         />
       </Suspense>
     </CharErrorBoundary>

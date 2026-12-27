@@ -566,6 +566,7 @@ export function Scene({
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
   const activeSlot = useRoomStore(selectActiveRoomSlot);
+  const activeSession = useSessionStore((s) => s.active);
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const batterySaver = useUserStore((s) => s.batterySaver);
   const renderStyle = useUserStore((s) => s.renderStyle);
@@ -608,6 +609,8 @@ export function Scene({
     return {
       position: roomTheme.characterPosition,
       rotationY: roomTheme.characterRotationY,
+      seatStyle: 'task' as const,
+      chairItemId: 'furn_chair_wood',
     };
   }, [effectiveRoomId, placedItemsByRoom, roomTheme.characterPosition, roomTheme.characterRotationY]);
 
@@ -753,6 +756,8 @@ export function Scene({
           state={characterState}
           position={effectiveCharacterTransform.position}
           rotationY={effectiveCharacterTransform.rotationY}
+          seatStyle={effectiveCharacterTransform.seatStyle}
+          studyMethod={activeSession?.method ?? null}
           deskContact={deskContact}
         />
         <Pet

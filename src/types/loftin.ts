@@ -149,6 +149,13 @@ export interface RoomGridBounds {
   rows: number;
 }
 
+export type ChairSeatStyle = 'task' | 'executive' | 'lounge';
+
+export interface ChairAnchorConfig {
+  offset: readonly [number, number, number];
+  style: ChairSeatStyle;
+}
+
 export interface CatalogItem {
   id: string;
   name: string;
@@ -159,6 +166,7 @@ export interface CatalogItem {
   color: string; // Primary procedural color hex
   modelUrl?: string; // Optional future .glb path
   surfaceRole?: 'underlay' | 'prop'; // Desk underlay (mat) allows props on top
+  seatAnchor?: ChairAnchorConfig; // Data-driven seat anchor for chairs and lounge seating
   starterDefault?: boolean; // Granted to every player by default
 }
 
