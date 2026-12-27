@@ -10,8 +10,10 @@ import type {
   RoomGridBounds,
   RoomThemeId,
   RotationDeg,
+  StarterRoomTier,
   WallId,
 } from '../types/loftin.ts';
+import { getStarterRoomBounds } from './progression.ts';
 
 export const GRID_SIZE = 8;
 export const CELL_SIZE = 0.5;
@@ -648,12 +650,36 @@ export const ROOM_WALL_GRIDS: Record<RoomThemeId, readonly WallGridConfig[]> = {
   ],
 };
 
-export function getWallGridsForRoom(roomId: RoomThemeId): readonly WallGridConfig[] {
-  return ROOM_WALL_GRIDS[roomId] ?? ROOM_WALL_GRIDS.starter_room;
+export function getRoomGridBounds(
+  roomId: RoomThemeId,
+  starterRoomTier: StarterRoomTier = 0,
+): RoomGridBounds {
+  if (roomId === 'starter_room') {
+    return getStarterRoomBounds(starterRoomTier);
+  }
+  return { cols: GRID_SIZE, rows: GRID_SIZE };
 }
 
-export function getWallGrid(roomId: RoomThemeId, wallId: WallId): WallGridConfig {
-  const list = getWallGridsForRoom(roomId);
+export function getWallGridsForRoom(
+  roomId: RoomThemeId,
+  starterRoomTier: StarterRoomTier = 0,
+): readonly WallGridConfig[] {
+  const base = ROOM_WALL_GRIDS[roomId] ?? ROOM_WALL_GRIDS.starter_room;
+  if (roomId !== 'starter_room') return base;
+  const bounds = getStarterRoomBounds(starterRoomTier);
+  if (bounds.cols === GRID_SIZE && bounds.rows === GRID_SIZE) return base;
+  return base.map((wall) => ({
+    ...wall,
+    cols: wall.id === 'wall_back' ? bounds.cols : bounds.rows,
+  }));
+}
+
+export function getWallGrid(
+  roomId: RoomThemeId,
+  wallId: WallId,
+  starterRoomTier: StarterRoomTier = 0,
+): WallGridConfig {
+  const list = getWallGridsForRoom(roomId, starterRoomTier);
   return list.find((w) => w.id === wallId) ?? list[0];
 }
 
@@ -687,7 +713,8 @@ export function getWallCellWorldCenter(
   footprint?: readonly [number, number],
 ): [number, number, number] {
   const [w, h] = footprint ?? [1, 1];
-  const u = (wallX + (w - 1) / 2 - (wall.cols - 1) / 2) * wall.cellSize;
+  // Anchor horizontally at base GRID_SIZE (8) so expanding walls (+X/+Z) never shifts existing items.
+  const u = (wallX + (w - 1) / 2 - (GRID_SIZE - 1) / 2) * wall.cellSize;
   const y = wall.baseY + (wallY + (h - 1) / 2) * wall.cellSize;
   return wall.id === 'wall_back' ? [u, y, wall.wallOffset] : [wall.wallOffset, y, u];
 }
@@ -695,6 +722,7 @@ export function getWallCellWorldCenter(
 export function getWallOpeningsForRoom(
   roomId: RoomThemeId,
   placedItems: readonly PlacedItem[],
+  starterRoomTier: StarterRoomTier = 0,
 ): WallOpening[] {
   if (roomId !== 'starter_room') return [];
   const openings: WallOpening[] = [];
@@ -707,7 +735,7 @@ export function getWallOpeningsForRoom(
     ) {
       continue;
     }
-    const wall = getWallGrid(roomId, item.wallId);
+    const wall = getWallGrid(roomId, item.wallId, starterRoomTier);
     const [wx, wy, wz] = getWallCellWorldCenter(wall, item.wallX, item.wallY, [3, 3]);
     openings.push({
       wallId: item.wallId,
@@ -1122,7 +1150,14 @@ export function canPlaceItem(
     ) {
       return false;
     }
-    const wall = getWallGrid(roomId ?? 'starter_room', candidate.wallId);
+    const baseWall = getWallGrid(roomId ?? 'starter_room', candidate.wallId);
+    const wall =
+      roomId === 'starter_room' && bounds
+        ? {
+            ...baseWall,
+            cols: candidate.wallId === 'wall_back' ? bounds.cols : bounds.rows,
+          }
+        : baseWall;
     const [w, h] = catalogItem.footprint;
     const candidateWallCells: { wallX: number; wallY: number }[] = [];
     for (let dx = 0; dx < w; dx++) {
