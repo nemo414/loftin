@@ -54,6 +54,7 @@ interface WardrobeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenShop: () => void;
+  onOpenAvatarStudio: () => void;
   onNotify: (msg: string) => void;
   timeOfDay: TimeOfDay;
   previewRoomId?: RoomThemeId | null;
@@ -64,6 +65,7 @@ export function WardrobeModal({
   isOpen,
   onClose,
   onOpenShop,
+  onOpenAvatarStudio,
   onNotify,
   timeOfDay,
   previewRoomId = null,
@@ -419,6 +421,18 @@ export function WardrobeModal({
 
           {activeTab === 'avatar' && (
             <>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAvatarStudio();
+                }}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#6B7EC2] px-4 py-2.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-[#5B6EB2]"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Open Full 3D Avatar Studio</span>
+              </button>
+
               <section className="space-y-2">
                 <p className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${mutedText}`}>
                   <User className="h-3 w-3" aria-hidden="true" />
