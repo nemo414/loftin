@@ -1,9 +1,9 @@
 import {
   ERGONOMIC_CHAIR_ID,
-  STARTER_WINDOW_ID,
   getCatalogItem,
   isChairItemId,
   isDeskItemId,
+  isWindowItemId,
 } from '../data/catalog.ts';
 import type {
   PlacedItem,
@@ -704,24 +704,54 @@ export function getWallOpeningsForRoom(
   const openings: WallOpening[] = [];
   for (const item of placedItems) {
     if (
-      item.itemId !== STARTER_WINDOW_ID ||
+      !isWindowItemId(item.itemId) ||
       !item.wallId ||
       item.wallX === undefined ||
       item.wallY === undefined
     ) {
       continue;
     }
+    const footprint = getCatalogItem(item.itemId)?.footprint ?? [3, 3];
     const wall = getWallGrid(roomId, item.wallId, starterRoomTier);
-    const [wx, wy, wz] = getWallCellWorldCenter(wall, item.wallX, item.wallY, [3, 3]);
+    const [wx, wy, wz] = getWallCellWorldCenter(wall, item.wallX, item.wallY, footprint);
     openings.push({
       wallId: item.wallId,
       uCenter: item.wallId === 'wall_back' ? wx : wz,
       yCenter: wy,
-      width: WINDOW_OPENING_WIDTH,
-      height: WINDOW_OPENING_HEIGHT,
+      width: Number((footprint[0] * CELL_SIZE - 0.06).toFixed(4)),
+      height: Number((footprint[1] * CELL_SIZE - 0.1).toFixed(4)),
     });
   }
   return openings;
+}
+
+export function computeWallSegmentsWithCutouts(
+  uMin: number,
+  uMax: number,
+  yMin: number,
+  yMax: number,
+  cutouts: readonly { uCenter: number; yCenter: number; width: number; height: number }[],
+): WallPanelRect[] {
+  let segments: WallPanelRect[] = [
+    {
+      uCenter: (uMin + uMax) / 2,
+      yCenter: (yMin + yMax) / 2,
+      width: uMax - uMin,
+      height: yMax - yMin,
+    },
+  ];
+  for (const cutout of cutouts) {
+    const next: WallPanelRect[] = [];
+    for (const seg of segments) {
+      const su0 = seg.uCenter - seg.width / 2;
+      const su1 = seg.uCenter + seg.width / 2;
+      const sy0 = seg.yCenter - seg.height / 2;
+      const sy1 = seg.yCenter + seg.height / 2;
+      next.push(...computeWallSegmentsWithCutout(su0, su1, sy0, sy1, cutout));
+    }
+    segments = next;
+  }
+  return segments;
 }
 
 export function computeWallSegmentsWithCutout(
@@ -1229,8 +1259,8 @@ export function canPlaceItem(
   // Ergonomic chair replaces the default chair via equippedChairId, never placed on grid.
   if (candidate.itemId === ERGONOMIC_CHAIR_ID) return false;
 
-  // Starter movable window only applies to starter_room (other rooms have baked-in windows).
-  if (candidate.itemId === STARTER_WINDOW_ID && roomId && roomId !== 'starter_room') {
+  // Starter movable windows only apply to starter_room (other rooms have baked-in windows).
+  if (isWindowItemId(candidate.itemId) && roomId && roomId !== 'starter_room') {
     return false;
   }
 
