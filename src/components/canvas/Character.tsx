@@ -269,9 +269,9 @@ function AnimatedGlbCharacter({
       createdGeos.push(blushGeo);
       clonedMats.push(blushMat);
 
-      const bx = isVroid ? -0.066 : -0.126;
-      const by = isVroid ? 0.044 : 0.145;
-      const bz = isVroid ? 0.032 : 0.062;
+      const bx = isVroid ? -0.092 : -0.126;
+      const by = isVroid ? 0.062 : 0.145;
+      const bz = isVroid ? 0.044 : 0.062;
 
       const blushL = new THREE.Mesh(blushGeo, blushMat);
       blushL.name = 'Char_MakeupBlush_L';
@@ -285,18 +285,18 @@ function AnimatedGlbCharacter({
 
       frecklesGroup = new THREE.Group();
       frecklesGroup.name = 'Char_MakeupFreckles';
-      const freckleGeo = new THREE.SphereGeometry(isVroid ? 0.0016 : 0.0028, 6, 6);
+      const freckleGeo = new THREE.SphereGeometry(isVroid ? 0.0022 : 0.0028, 6, 6);
       const freckleMat = new THREE.MeshStandardMaterial({ color: '#9C6248', roughness: 0.9 });
       createdGeos.push(freckleGeo);
       clonedMats.push(freckleMat);
       const dotPositions: [number, number, number][] = isVroid
         ? [
-            [-0.072, 0.048, 0.022],
-            [-0.069, 0.044, 0.029],
-            [-0.074, 0.046, 0.015],
-            [-0.072, 0.048, -0.022],
-            [-0.069, 0.044, -0.029],
-            [-0.074, 0.046, -0.015],
+            [-0.1, 0.068, 0.03],
+            [-0.096, 0.062, 0.04],
+            [-0.103, 0.065, 0.02],
+            [-0.1, 0.068, -0.03],
+            [-0.096, 0.062, -0.04],
+            [-0.103, 0.065, -0.02],
           ]
         : [
             [-0.132, 0.156, 0.045],
@@ -417,8 +417,8 @@ function AnimatedGlbCharacter({
       const bundle = buildHatAttachment(characterStyle.hatId);
       if (bundle) {
         if (rig.isVroid) {
-          bundle.group.position.set(0.01, -0.1, 0);
-          bundle.group.scale.setScalar(0.72);
+          bundle.group.position.set(0.015, -0.11, 0);
+          bundle.group.scale.setScalar(0.95);
         }
         rig.head.add(bundle.group);
         hatBundleRef.current = bundle;

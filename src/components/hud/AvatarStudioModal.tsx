@@ -193,8 +193,8 @@ function StageCameraRig({ isStanding }: { isStanding: boolean }) {
   const { camera } = useThree();
   useEffect(() => {
     if (isStanding) {
-      camera.position.set(0, 1.15, 3.55);
-      camera.lookAt(0, 0.85, 0);
+      camera.position.set(0, 1.32, 4.35);
+      camera.lookAt(0, 1.06, 0);
     } else {
       camera.position.set(0, 1.02, 2.95);
       camera.lookAt(0, 0.62, 0);
