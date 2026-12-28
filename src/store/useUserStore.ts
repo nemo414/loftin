@@ -98,6 +98,8 @@ export const useUserStore = create<UserStore>()(
       atmosphereLock: null,
       focusCamera: 'lockin',
       batterySaver: false,
+      showCharacter: true,
+      isCameraLocked: false,
       notificationsEnabled: false,
       dailyGoalMinutes: 60,
       unlockedRooms: [DEFAULT_ROOM_ID],
@@ -187,6 +189,14 @@ export const useUserStore = create<UserStore>()(
 
       toggleBatterySaver() {
         set((state) => ({ batterySaver: !state.batterySaver }));
+      },
+
+      toggleShowCharacter() {
+        set((state) => ({ showCharacter: !(state.showCharacter ?? true) }));
+      },
+
+      toggleCameraLocked() {
+        set((state) => ({ isCameraLocked: !(state.isCameraLocked ?? false) }));
       },
 
       setNotificationsEnabled(enabled: boolean) {
@@ -511,6 +521,8 @@ export const useUserStore = create<UserStore>()(
           activeWallId: safeWallId,
           characterStyle: safeStyle,
           favoriteOutfits: safeFavorites,
+          showCharacter: typeof parsed.showCharacter === 'boolean' ? parsed.showCharacter : true,
+          isCameraLocked: typeof parsed.isCameraLocked === 'boolean' ? parsed.isCameraLocked : false,
         };
       },
     },

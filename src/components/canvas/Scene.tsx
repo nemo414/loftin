@@ -576,6 +576,7 @@ export function Scene({
   const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const effectiveRoomId = previewRoomId ?? activeRoomId;
   const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'vroid_student';
+  const showCharacter = useUserStore((s) => s.showCharacter ?? true);
   const roomTheme = ROOM_THEMES[effectiveRoomId] ?? ROOM_THEMES.starter_room;
   const activeGridSize = Math.max(
     activeSlot.gridSize,
@@ -766,17 +767,19 @@ export function Scene({
             decay={2}
           />
         ))}
-        <Character
-          characterId={activeCharacterId}
-          state={characterState}
-          position={effectiveCharacterTransform.position}
-          rotationY={effectiveCharacterTransform.rotationY}
-          poseMode={effectiveCharacterTransform.poseMode}
-          wanderWhenStanding={effectiveCharacterTransform.poseMode === 'standing'}
-          seatStyle={effectiveCharacterTransform.seatStyle}
-          studyMethod={activeSession?.method ?? null}
-          deskContact={deskContact}
-        />
+        {showCharacter && (
+          <Character
+            characterId={activeCharacterId}
+            state={characterState}
+            position={effectiveCharacterTransform.position}
+            rotationY={effectiveCharacterTransform.rotationY}
+            poseMode={effectiveCharacterTransform.poseMode}
+            wanderWhenStanding={effectiveCharacterTransform.poseMode === 'standing'}
+            seatStyle={effectiveCharacterTransform.seatStyle}
+            studyMethod={activeSession?.method ?? null}
+            deskContact={deskContact}
+          />
+        )}
         <Pet
           petId={effectivePetId}
           petName={activeSlot.petConfig.name}

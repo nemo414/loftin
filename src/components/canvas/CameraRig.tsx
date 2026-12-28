@@ -178,6 +178,7 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
   const { camera, gl, invalidate, size, pointer } = useThree();
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
+  const isCameraLocked = useUserStore((s) => s.isCameraLocked ?? false);
   const activeSlot = useRoomStore(selectActiveRoomSlot);
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
   const placedItems = placedItemsByRoom[activeRoomId] ?? [];
@@ -229,6 +230,15 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
   }, [cameraMode, gl, resetView]);
 
   useEffect(() => {
+    if (!isCameraLocked) return;
+    dragStateRef.current = null;
+    isDraggingRef.current = false;
+    pinchDistRef.current = null;
+    gl.domElement.style.cursor = '';
+    invalidate();
+  }, [isCameraLocked, gl, invalidate]);
+
+  useEffect(() => {
     const domElement = gl.domElement;
     const clickRoot = domElement.parentElement ?? domElement;
 
@@ -243,6 +253,7 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
     };
 
     const handleWheel = (event: WheelEvent) => {
+      if (useUserStore.getState().isCameraLocked) return;
       event.preventDefault();
       targetZoomRef.current = applyWheelZoomDelta(
         targetZoomRef.current,
@@ -254,6 +265,7 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
     };
 
     const handlePointerDown = (event: PointerEvent) => {
+      if (useUserStore.getState().isCameraLocked) return;
       if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 1 && event.button !== 2) {
         return;
       }
@@ -376,12 +388,14 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
     };
 
     const handleDoubleClick = () => {
+      if (useUserStore.getState().isCameraLocked) return;
       if (!useRoomStore.getState().isEditMode) {
         resetView();
       }
     };
 
     const handleTouchStart = (event: TouchEvent) => {
+      if (useUserStore.getState().isCameraLocked) return;
       if (event.touches.length >= 2) {
         clearActiveDrag();
         pinchDistRef.current = getTouchDistance(event.touches);
@@ -391,6 +405,7 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
     };
 
     const handleTouchMove = (event: TouchEvent) => {
+      if (useUserStore.getState().isCameraLocked) return;
       if (
         event.touches.length === 1 &&
         dragStateRef.current?.isTouch &&
@@ -421,6 +436,7 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (useUserStore.getState().isCameraLocked) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
       if (
@@ -650,8 +666,8 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
       preset,
       size.width,
       size.height,
-      pointer.x,
-      pointer.y,
+      isCameraLocked ? 0 : pointer.x,
+      isCameraLocked ? 0 : pointer.y,
       currentZoomRef.current,
       currentAzimuthDeltaRef.current,
       currentPolarDeltaRef.current,

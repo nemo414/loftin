@@ -7,6 +7,7 @@ import {
   Grid2x2,
   LampDesk,
   ListTodo,
+  Lock,
   LogIn,
   LogOut,
   Menu,
@@ -22,6 +23,9 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Unlock,
+  User,
+  UserX,
   Volume2,
   X,
 } from 'lucide-react';
@@ -107,6 +111,10 @@ export function TopBar({
   const cameraMode = useRoomStore((s) => s.cameraMode);
   const isEditMode = useRoomStore((s) => s.isEditMode);
   const setCameraMode = useRoomStore((s) => s.setCameraMode);
+  const showCharacter = useUserStore((s) => s.showCharacter ?? true);
+  const isCameraLocked = useUserStore((s) => s.isCameraLocked ?? false);
+  const toggleShowCharacter = useUserStore((s) => s.toggleShowCharacter);
+  const toggleCameraLocked = useUserStore((s) => s.toggleCameraLocked);
 
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const totalFocusMinutes = useSessionStore((s) =>
@@ -333,6 +341,42 @@ export function TopBar({
                     );
                   })}
                 </div>
+                <div className="mt-1.5 grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleCameraLocked();
+                    }}
+                    aria-pressed={isCameraLocked}
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors ${
+                      isCameraLocked ? 'bg-accent-primary text-white' : hoverItem
+                    }`}
+                  >
+                    {isCameraLocked ? (
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <Unlock className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    <span>{isCameraLocked ? 'Camera Locked' : 'Lock Camera'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleShowCharacter();
+                    }}
+                    aria-pressed={!showCharacter}
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors ${
+                      !showCharacter ? 'bg-accent-secondary text-white' : hoverItem
+                    }`}
+                  >
+                    {showCharacter ? (
+                      <User className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <UserX className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    <span>{showCharacter ? 'Hide Avatar' : 'Show Avatar'}</span>
+                  </button>
+                </div>
 
                 <div className={`my-2 h-px w-full ${dividerColor}`} />
 
@@ -532,6 +576,43 @@ export function TopBar({
                 </button>
               );
             })}
+            <span className={`mx-0.5 h-4 w-px ${dividerColor}`} aria-hidden="true" />
+            <button
+              type="button"
+              onClick={toggleCameraLocked}
+              aria-pressed={isCameraLocked}
+              title={isCameraLocked ? 'Unlock camera movement' : 'Lock camera angle'}
+              aria-label={isCameraLocked ? 'Unlock camera' : 'Lock camera'}
+              className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                isCameraLocked
+                  ? 'bg-accent-primary text-white shadow-xs'
+                  : `${mutedText} ${hoverItem}`
+              }`}
+            >
+              {isCameraLocked ? (
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={toggleShowCharacter}
+              aria-pressed={!showCharacter}
+              title={showCharacter ? 'Hide 3D character' : 'Show 3D character'}
+              aria-label={showCharacter ? 'Hide character' : 'Show character'}
+              className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                !showCharacter
+                  ? 'bg-accent-secondary text-white shadow-xs'
+                  : `${mutedText} ${hoverItem}`
+              }`}
+            >
+              {showCharacter ? (
+                <User className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
           </nav>
 
           {/* Desktop Tauri Always-On-Top Mini Window toggle */}

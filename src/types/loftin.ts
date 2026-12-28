@@ -278,6 +278,8 @@ export interface UserStore {
   atmosphereLock: TimeOfDay | null; // null = follow device clock
   focusCamera: CameraMode; // default 'lockin'
   batterySaver: boolean;
+  showCharacter: boolean;
+  isCameraLocked: boolean;
   notificationsEnabled: boolean;
   dailyGoalMinutes: number;
   unlockedRooms: RoomThemeId[];
@@ -304,6 +306,8 @@ export interface UserStore {
   setAtmosphereLock(time: TimeOfDay | null): void;
   setFocusCamera(mode: CameraMode): void;
   toggleBatterySaver(): void;
+  toggleShowCharacter(): void;
+  toggleCameraLocked(): void;
   setNotificationsEnabled(enabled: boolean): void;
   setDailyGoalMinutes(minutes: number): void;
   setRenderStyle(style: RenderStyle): void;
