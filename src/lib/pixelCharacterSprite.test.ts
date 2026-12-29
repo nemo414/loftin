@@ -94,17 +94,23 @@ describe('pixelCharacterSprite helpers', () => {
     expect(ctx.fillRect).toHaveBeenCalled();
   });
 
-  it('draws zero shoe rows when seated and grounds shoes at y=45 when standing', () => {
+  it('angles seated legs forward-left above y=43 and grounds standing shoes at y=45', () => {
     const palette = resolvePixelSpritePalette(DEFAULT_CHARACTER_STYLE);
 
-    const recordRows = (opts: { pose: PixelSpritePose; seated?: boolean }) => {
+    const recordBounds = (opts: { pose: PixelSpritePose; seated?: boolean }) => {
+      const xs: number[] = [];
       const ys: number[] = [];
       const ctx = {
         fillStyle: '',
         imageSmoothingEnabled: true,
         clearRect: vi.fn(),
-        fillRect: vi.fn((_x: number, y: number, _w: number, h: number) => {
-          for (let dy = 0; dy < h; dy++) ys.push(y + dy);
+        fillRect: vi.fn((x: number, y: number, w: number, h: number) => {
+          for (let dy = 0; dy < h; dy++) {
+            for (let dx = 0; dx < w; dx++) {
+              xs.push(x + dx);
+              ys.push(y + dy);
+            }
+          }
         }),
       } as unknown as CanvasRenderingContext2D;
       drawPixelCharacterFrame(ctx, {
@@ -116,15 +122,16 @@ describe('pixelCharacterSprite helpers', () => {
         frame: 0,
         blink: false,
       });
-      return ys;
+      return { xs, ys };
     };
 
     for (const pose of ['sit_idle', 'sit_typing', 'celebrate'] as const) {
-      const seatedYs = recordRows({ pose, seated: true });
-      expect(seatedYs.some((y) => y >= 42)).toBe(false);
+      const { xs, ys } = recordBounds({ pose, seated: true });
+      expect(Math.max(...ys)).toBeLessThanOrEqual(43);
+      expect(Math.min(...xs)).toBeLessThanOrEqual(9);
     }
 
-    const standYs = recordRows({ pose: 'stand_idle', seated: false });
+    const { ys: standYs } = recordBounds({ pose: 'stand_idle', seated: false });
     expect(Math.max(...standYs)).toBe(45);
   });
 });
