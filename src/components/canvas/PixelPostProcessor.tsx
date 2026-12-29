@@ -32,6 +32,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uCameraNear;
   uniform float uCameraFar;
   uniform float uIsOrtho;
+  uniform float uOrthoPixelWorldSize;
   uniform float uDepthEdgeStrength;
   uniform float uNormalEdgeStrength;
   uniform float uCreaseStrength;
@@ -133,7 +134,7 @@ const FRAGMENT_SHADER = /* glsl */ `
       float depthDiff = 0.0;
       float convex = 0.0;
       float concave = 0.0;
-      float normalDepthTol = uIsOrtho > 0.5 ? 0.16 : max(0.18, centerDepth * 0.03);
+      float normalDepthTol = uIsOrtho > 0.5 ? max(0.16, uOrthoPixelWorldSize * 6.5) : max(0.18, centerDepth * 0.03);
       vec3 lightBias = normalize(vec3(0.7, 1.0, 0.7));
 
       for (int i = 0; i < 4; i++) {
@@ -158,7 +159,7 @@ const FRAGMENT_SHADER = /* glsl */ `
         }
       }
 
-      float thresh = uIsOrtho > 0.5 ? 0.13 : max(0.14, centerDepth * 0.022);
+      float thresh = uIsOrtho > 0.5 ? max(0.13, uOrthoPixelWorldSize * 5.5) : max(0.14, centerDepth * 0.022);
       dei = max(isSilhouette, smoothstep(thresh, thresh * 1.65, depthDiff));
       nei = step(0.16, convex);
       cei = step(0.22, concave);
@@ -246,6 +247,7 @@ export function PixelPostProcessor({
         uCameraNear: { value: 0.1 },
         uCameraFar: { value: 120 },
         uIsOrtho: { value: 1.0 },
+        uOrthoPixelWorldSize: { value: 0.016 },
         uDepthEdgeStrength: { value: 0.86 },
         uNormalEdgeStrength: { value: 0.24 },
         uCreaseStrength: { value: 0.34 },
@@ -314,6 +316,10 @@ export function PixelPostProcessor({
     const uniforms = resources.pixelMaterial.uniforms;
     const isOrtho = camera instanceof THREE.OrthographicCamera;
     uniforms.uIsOrtho.value = isOrtho ? 1.0 : 0.0;
+    if (isOrtho) {
+      const orthoWorldW = (camera.right - camera.left) / Math.max(0.001, camera.zoom);
+      uniforms.uOrthoPixelWorldSize.value = Math.max(0.015, orthoWorldW / Math.max(64, width));
+    }
     uniforms.uCameraNear.value =
       camera instanceof THREE.PerspectiveCamera || isOrtho
         ? camera.near

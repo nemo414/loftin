@@ -109,5 +109,15 @@ describe('pixelRender helpers', () => {
     const fineSized = computePixelSpriteWorldSize(46, 64, orthoWorldW8, fineRtW, 1.15);
     expect(fineSized.texelScale).toBe(2);
     expect(fineSized.worldW / fineSized.worldH).toBeCloseTo(46 / 64, 4);
+
+    // Large expanded rooms (20x20, 50x50) cap worldH to desiredWorldHeight so character never dwarfs walls
+    for (const bigSize of [20, 50] as const) {
+      const bigCam = computePixel2DCameraTransform(0, 0, bigSize, 1280, 800);
+      const bigOrthoW = 1280 / bigCam.zoom;
+      const bigRtW = computePixelRenderResolution(1280, 800, 3, 1).width;
+      const bigSized = computePixelSpriteWorldSize(46, 64, bigOrthoW, bigRtW, 1.15);
+      expect(bigSized.worldH).toBeCloseTo(1.15, 4);
+      expect(bigSized.worldW / bigSized.worldH).toBeCloseTo(46 / 64, 4);
+    }
   });
 });

@@ -158,6 +158,15 @@ export function computePixelSpriteWorldSize(
 ): PixelSpriteWorldSize {
   const texelWorldSize = orthoWorldWidth / Math.max(64, rtWidth);
   const nativeH = spriteH * texelWorldSize;
+  // On large expanded rooms (e.g. 16x16..50x50), cap world size to desiredWorldHeight
+  // so the character never balloons taller than chairs or walls.
+  if (nativeH > desiredWorldHeight * 1.15) {
+    return {
+      worldW: desiredWorldHeight * (spriteW / Math.max(1, spriteH)),
+      worldH: desiredWorldHeight,
+      texelScale: 1,
+    };
+  }
   const texelScale = nativeH < desiredWorldHeight * 0.56 ? 2 : 1;
   return {
     worldW: spriteW * texelScale * texelWorldSize,
