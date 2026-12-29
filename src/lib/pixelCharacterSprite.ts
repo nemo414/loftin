@@ -7,8 +7,10 @@ import {
 } from '../data/avatarCatalog.ts';
 import type { CharacterStyle } from '../types/loftin.ts';
 
-export const PIXEL_SPRITE_WIDTH = 32;
-export const PIXEL_SPRITE_HEIGHT = 46;
+export const PIXEL_SPRITE_WIDTH = 56;
+export const PIXEL_SPRITE_HEIGHT = 78;
+export const PIXEL_SPRITE_SEAT_ROW = 54;
+export const PIXEL_SPRITE_FOOT_ROW = 76;
 
 export type PixelSpriteFacing =
   | 'frontLeft'
@@ -224,387 +226,391 @@ export function drawPixelCharacterFrame(
     }
   };
 
-  const hy = 7 + bob;
-  const by = 20 + bob;
+  const hy = 11 + bob;
+  const by = 32 + bob;
 
-  // --- Organic Rounded 3/4 Head (rows 7..19, x = 10..23 with fuller back-hair curve) ---
-  rect(13, hy, 7, 1, p.outline);
-  rect(11, hy + 1, 11, 1, p.outline);
-  rect(10, hy + 2, 13, 8, p.outline);
-  rect(22, hy + 3, 2, 6, p.outline);
-  rect(10, hy + 10, 12, 1, p.outline);
-  rect(11, hy + 11, 10, 1, p.outline);
-  rect(12, hy + 12, 8, 1, p.outline);
+  // --- Organic Rounded 3/4 Head (22x21, rows 11..31, x = 18..41, canonical facing down-left) ---
+  rect(23, hy, 13, 1, p.outline);
+  rect(20, hy + 1, 19, 1, p.outline);
+  rect(19, hy + 2, 21, 2, p.outline);
+  rect(18, hy + 4, 23, 12, p.outline);
+  // Fuller rounded back-hair / bob sweep
+  rect(39, hy + 6, 3, 9, p.outline);
+  rect(19, hy + 16, 21, 2, p.outline);
+  rect(20, hy + 18, 18, 1, p.outline);
+  rect(22, hy + 19, 14, 1, p.outline);
+  rect(24, hy + 20, 10, 1, p.outline);
 
   if (isFront) {
-    // Rounded hair volume + fuller back-hair sweep + right-side shading
-    rect(12, hy + 1, 9, 1, p.hair);
-    rect(11, hy + 2, 11, 8, p.hair);
-    rect(21, hy + 4, 2, 4, p.hairShade);
-    rect(11, hy + 10, 10, 1, p.hair);
-    rect(12, hy + 11, 8, 1, p.hair);
-    rect(19, hy + 2, 3, 7, p.hairShade);
-    rect(18, hy + 8, 3, 3, p.hairShade);
-    rect(17, hy + 11, 3, 1, p.hairShade);
-    // 5px subtle top gloss highlight
-    px(14, hy + 2, p.hairHighlight);
-    px(15, hy + 2, p.hairHighlight);
-    px(16, hy + 2, p.hairHighlight);
-    px(13, hy + 3, p.hairHighlight);
-    px(17, hy + 3, p.hairHighlight);
+    // Full rounded hair mass + 3-tone shading
+    rect(23, hy + 1, 13, 1, p.hair);
+    rect(20, hy + 2, 18, 2, p.hair);
+    rect(19, hy + 4, 21, 12, p.hair);
+    rect(39, hy + 7, 2, 7, p.hairShade);
+    rect(20, hy + 16, 18, 2, p.hair);
+    rect(22, hy + 18, 14, 1, p.hair);
+    // Right-side & lower hair shading
+    rect(35, hy + 4, 5, 11, p.hairShade);
+    rect(33, hy + 14, 6, 3, p.hairShade);
+    rect(31, hy + 17, 6, 2, p.hairShade);
+    // Curved glossy top highlight arc
+    rect(24, hy + 3, 7, 1, p.hairHighlight);
+    rect(22, hy + 4, 3, 1, p.hairHighlight);
+    rect(30, hy + 4, 3, 1, p.hairHighlight);
+    px(21, hy + 5, p.hairHighlight);
 
-    // Warm peach 3/4 face with soft chin curve
-    rect(11, hy + 5, 7, 6, p.skin);
-    rect(11, hy + 6, 8, 4, p.skin);
-    rect(12, hy + 11, 5, 1, p.skin);
-    px(17, hy + 10, p.skinShade);
-    rect(12, hy + 11, 2, 1, p.skinShade);
-    px(16, hy + 11, p.skinShade);
+    // Spacious warm peach 3/4 face (x = 19..34, y = hy+7..hy+19)
+    rect(20, hy + 7, 15, 10, p.skin);
+    rect(19, hy + 9, 16, 7, p.skin);
+    rect(21, hy + 17, 12, 2, p.skin);
+    rect(24, hy + 19, 9, 1, p.skin);
+    // Soft jaw & chin shading
+    rect(33, hy + 15, 2, 2, p.skinShade);
+    rect(31, hy + 17, 3, 1, p.skinShade);
+    rect(23, hy + 19, 10, 1, p.skinShade);
+    rect(21, hy + 18, 3, 1, p.skinShade);
 
-    // Asymmetric diagonal sweeping side bangs (open forehead peek at 13..15)
-    rect(11, hy + 3, 10, 1, p.hair);
-    rect(11, hy + 4, 2, 1, p.hair);
-    rect(13, hy + 4, 3, 1, p.skin);
-    rect(16, hy + 4, 5, 1, p.hair);
-    rect(18, hy + 5, 3, 1, p.hair);
-    px(19, hy + 6, p.hairShade);
+    // Asymmetric diagonal sweeping bangs framing forehead (open peek at 22..27)
+    rect(19, hy + 5, 18, 2, p.hair);
+    rect(19, hy + 7, 3, 2, p.hair);
+    px(19, hy + 9, p.hair);
+    rect(28, hy + 7, 9, 1, p.hair);
+    rect(31, hy + 8, 7, 1, p.hair);
+    rect(34, hy + 9, 4, 2, p.hair);
+    rect(35, hy + 11, 2, 4, p.hairShade);
 
-    // Trailing ear
-    px(20, hy + 6, p.skin);
-    px(20, hy + 7, p.skinShade);
+    // Rounded trailing ear with inner shade
+    rect(36, hy + 10, 3, 4, p.outline);
+    rect(36, hy + 11, 2, 2, p.skin);
+    px(37, hy + 12, p.skinShade);
 
-    // Expressive open eyes (zero black-visor effect) or calm closed lids on blink
+    // Expressive eyebrows
+    rect(21, hy + 8, 3, 1, p.hairShade);
+    rect(28, hy + 8, 4, 1, p.hairShade);
+
+    // Crystal-clear 2x3 eyes with white sclera & specular shine, or happy blink
     if (blink) {
-      rect(11, hy + 7, 2, 1, p.outline);
-      rect(15, hy + 7, 2, 1, p.outline);
-    } else if (style.glassesEnabled) {
-      // Bright open 2x2 lenses: 3 bright pixels + 1 crisp dark pupil per lens
-      px(11, hy + 6, p.skin);
-      px(12, hy + 6, p.eyeWhite);
-      px(11, hy + 7, p.eye);
-      px(12, hy + 7, p.eyeWhite);
-      px(15, hy + 6, p.skin);
-      px(16, hy + 6, p.eyeWhite);
-      px(15, hy + 7, p.eye);
-      px(16, hy + 7, p.eyeWhite);
+      rect(21, hy + 11, 3, 1, p.outline);
+      px(20, hy + 12, p.outline);
+      rect(28, hy + 11, 3, 1, p.outline);
+      px(31, hy + 12, p.outline);
     } else {
-      rect(11, hy + 5, 2, 1, p.hairShade);
-      rect(15, hy + 5, 2, 1, p.hairShade);
-      px(11, hy + 6, p.eye);
-      px(11, hy + 7, p.eye);
-      px(12, hy + 6, p.eyeWhite);
-      px(15, hy + 6, p.eye);
-      px(15, hy + 7, p.eye);
-      px(16, hy + 6, p.eyeWhite);
+      // Far (left) eye
+      rect(21, hy + 10, 2, 3, p.eye);
+      rect(23, hy + 10, 1, 3, p.eyeWhite);
+      px(22, hy + 10, p.eyeShine);
+      // Near (right) eye
+      rect(28, hy + 10, 2, 3, p.eye);
+      rect(30, hy + 10, 1, 3, p.eyeWhite);
+      px(29, hy + 10, p.eyeShine);
     }
 
-    // Sleek 1px glasses rims with single inner divider & peach nose gap below bridge
+    // Spacious sleek 1px glasses framing wide open 3x3 lenses (zero black visor!)
     if (style.glassesEnabled) {
-      rect(11, hy + 5, 2, 1, p.glasses);
-      rect(15, hy + 5, 2, 1, p.glasses);
-      rect(11, hy + 8, 2, 1, p.glasses);
-      rect(15, hy + 8, 2, 1, p.glasses);
-      px(10, hy + 6, p.glasses);
-      px(10, hy + 7, p.glasses);
-      px(13, hy + 6, p.glasses);
-      px(13, hy + 7, p.glasses);
-      px(17, hy + 6, p.glasses);
-      px(17, hy + 7, p.glasses);
-      px(14, hy + 6, p.glasses);
-      px(18, hy + 6, p.glasses);
-      px(19, hy + 6, p.glasses);
+      rect(20, hy + 9, 5, 1, p.glasses);
+      rect(27, hy + 9, 5, 1, p.glasses);
+      rect(20, hy + 13, 5, 1, p.glasses);
+      rect(27, hy + 13, 5, 1, p.glasses);
+      rect(19, hy + 10, 1, 3, p.glasses);
+      rect(24, hy + 10, 1, 3, p.glasses);
+      rect(27, hy + 10, 1, 3, p.glasses);
+      rect(32, hy + 10, 1, 3, p.glasses);
+      // Sleek 2px bridge leaving peach nose cleanly open below
+      rect(25, hy + 10, 2, 1, p.glasses);
+      // Temple arm back to ear
+      rect(33, hy + 10, 4, 1, p.glasses);
     }
 
-    // Soft 1px blush strictly inside the face outline (never breaks x=10 outline!)
+    // Delicate cheek blush strictly inside face outline
     if (style.blushStyle !== 'none') {
-      px(11, hy + 9, p.blush);
-      px(17, hy + 8, p.blush);
+      rect(20, hy + 14, 2, 1, p.blush);
+      rect(31, hy + 14, 2, 1, p.blush);
     }
 
-    // Joyful bright white Tuber Simulator grin with warm smile corners
-    px(16, hy + 9, p.mouth);
-    px(12, hy + 10, p.mouth);
-    px(13, hy + 10, p.eyeWhite);
-    px(14, hy + 10, p.eyeWhite);
-    px(15, hy + 10, p.mouth);
+    // Joyful Tuber Simulator bright white smile with warm corners
+    px(29, hy + 14, p.mouth);
+    rect(23, hy + 15, 6, 1, p.mouth);
+    px(23, hy + 16, p.mouth);
+    rect(24, hy + 16, 4, 1, p.eyeWhite);
+    px(28, hy + 16, p.mouth);
+    rect(24, hy + 17, 4, 1, p.skinShade);
   } else {
-    // Back 3/4 view with rounded hair mass, fuller back curve, sheen arc, and 1px left ear peek
-    rect(12, hy + 1, 9, 1, p.hair);
-    rect(11, hy + 2, 11, 8, p.hair);
-    rect(21, hy + 4, 2, 4, p.hairShade);
-    rect(11, hy + 10, 10, 1, p.hairShade);
-    rect(12, hy + 11, 8, 1, p.hairShade);
-    rect(18, hy + 4, 4, 6, p.hairShade);
-    rect(12, hy + 9, 9, 2, p.hairShade);
-    px(14, hy + 2, p.hairHighlight);
-    px(15, hy + 2, p.hairHighlight);
-    px(16, hy + 2, p.hairHighlight);
-    px(13, hy + 3, p.hairHighlight);
-    px(17, hy + 3, p.hairHighlight);
-    px(11, hy + 6, p.skin);
-    px(11, hy + 7, p.skinShade);
+    // Back 3/4 view with rounded hair volume, glossy sheen arc, shaded nape, and left ear peek
+    rect(23, hy + 1, 13, 1, p.hair);
+    rect(20, hy + 2, 18, 2, p.hair);
+    rect(19, hy + 4, 21, 12, p.hair);
+    rect(39, hy + 7, 2, 7, p.hairShade);
+    rect(20, hy + 16, 18, 2, p.hairShade);
+    rect(22, hy + 18, 14, 1, p.hairShade);
+    rect(33, hy + 6, 7, 10, p.hairShade);
+    rect(21, hy + 14, 16, 3, p.hairShade);
+    rect(24, hy + 3, 7, 1, p.hairHighlight);
+    rect(22, hy + 4, 3, 1, p.hairHighlight);
+    rect(30, hy + 4, 3, 1, p.hairHighlight);
+    // Left ear/cheek peek
+    rect(19, hy + 10, 2, 3, p.skin);
+    px(19, hy + 13, p.skinShade);
   }
 
-  // --- Crisp Outlined Headwear (rows 2..7, centered on x = 11..21) ---
+  // --- Crisp Outlined Headwear (rows 2..11, centered on x = 21..37) ---
   switch (style.hatId) {
     case 'bunny_beanie':
-      rect(11, hy, 11, 2, p.outline);
-      rect(12, hy, 9, 1, p.hatMain);
-      rect(11, hy - 4, 4, 4, p.outline);
-      rect(12, hy - 3, 2, 2, p.hatAccent);
-      rect(12, hy - 1, 2, 1, p.hatMain);
-      rect(18, hy - 4, 4, 4, p.outline);
-      rect(19, hy - 3, 2, 2, p.hatAccent);
-      rect(19, hy - 1, 2, 1, p.hatMain);
+      rect(20, hy, 18, 3, p.outline);
+      rect(21, hy + 1, 16, 1, p.hatMain);
+      rect(20, hy - 7, 6, 7, p.outline);
+      rect(21, hy - 6, 4, 5, p.hatMain);
+      rect(22, hy - 5, 2, 3, p.hatAccent);
+      rect(32, hy - 7, 6, 7, p.outline);
+      rect(33, hy - 6, 4, 5, p.hatMain);
+      rect(34, hy - 5, 2, 3, p.hatAccent);
       break;
     case 'witch_hat':
-      rect(9, hy + 1, 15, 2, p.outline);
-      rect(10, hy + 1, 13, 1, p.hatMain);
-      rect(12, hy - 1, 9, 2, p.outline);
-      rect(13, hy - 1, 7, 2, p.hatMain);
-      rect(14, hy - 3, 5, 2, p.outline);
-      rect(15, hy - 3, 3, 2, p.hatMain);
-      rect(16, hy - 5, 3, 2, p.outline);
-      px(17, hy - 4, p.hatMain);
-      rect(13, hy, 7, 1, p.hatAccent);
+      rect(15, hy + 1, 28, 3, p.outline);
+      rect(16, hy + 2, 26, 1, p.hatMain);
+      rect(21, hy - 2, 16, 4, p.outline);
+      rect(22, hy - 1, 14, 3, p.hatMain);
+      rect(24, hy - 5, 10, 3, p.outline);
+      rect(25, hy - 4, 8, 3, p.hatMain);
+      rect(27, hy - 8, 6, 3, p.outline);
+      rect(28, hy - 7, 4, 3, p.hatMain);
+      rect(29, hy - 9, 3, 2, p.outline);
+      px(30, hy - 8, p.hatMain);
+      rect(22, hy, 14, 1, p.hatAccent);
       break;
     case 'beret':
-      rect(10, hy - 2, 13, 3, p.outline);
-      rect(11, hy - 1, 11, 2, p.hatMain);
-      px(18, hy - 3, p.outline);
-      px(18, hy - 2, p.hatAccent);
+      rect(18, hy - 4, 22, 5, p.outline);
+      rect(19, hy - 3, 20, 3, p.hatMain);
+      rect(31, hy - 6, 3, 2, p.outline);
+      px(32, hy - 5, p.hatAccent);
       break;
     case 'bucket_hat':
-      rect(10, hy + 1, 13, 2, p.outline);
-      rect(11, hy + 1, 11, 1, p.hatMain);
-      rect(12, hy - 2, 9, 3, p.outline);
-      rect(13, hy - 1, 7, 2, p.hatMain);
-      rect(13, hy, 7, 1, p.hatAccent);
+      rect(17, hy + 1, 24, 3, p.outline);
+      rect(18, hy + 2, 22, 1, p.hatMain);
+      rect(21, hy - 4, 16, 5, p.outline);
+      rect(22, hy - 3, 14, 4, p.hatMain);
+      rect(22, hy, 14, 1, p.hatAccent);
       break;
     case 'cat_ears':
-      rect(11, hy - 3, 3, 3, p.outline);
-      px(12, hy - 2, p.hatMain);
-      px(12, hy - 1, p.hatAccent);
-      rect(19, hy - 3, 3, 3, p.outline);
-      px(20, hy - 2, p.hatMain);
-      px(20, hy - 1, p.hatAccent);
-      rect(12, hy, 9, 1, p.hatMain);
+      rect(20, hy - 5, 5, 5, p.outline);
+      rect(21, hy - 4, 3, 3, p.hatMain);
+      rect(22, hy - 3, 2, 2, p.hatAccent);
+      rect(33, hy - 5, 5, 5, p.outline);
+      rect(34, hy - 4, 3, 3, p.hatMain);
+      rect(34, hy - 3, 2, 2, p.hatAccent);
+      rect(21, hy, 16, 1, p.hatMain);
       break;
     case 'headphones':
-      rect(11, hy - 1, 11, 2, p.outline);
-      rect(12, hy, 9, 1, p.hatMain);
-      rect(8, hy + 5, 3, 5, p.outline);
-      rect(9, hy + 6, 1, 3, p.hatAccent);
-      rect(21, hy + 5, 3, 5, p.outline);
-      rect(22, hy + 6, 1, 3, p.hatAccent);
+      rect(20, hy - 2, 18, 3, p.outline);
+      rect(21, hy - 1, 16, 1, p.hatMain);
+      rect(15, hy + 8, 4, 8, p.outline);
+      rect(16, hy + 9, 2, 6, p.hatAccent);
+      rect(39, hy + 8, 4, 8, p.outline);
+      rect(40, hy + 9, 2, 6, p.hatAccent);
       break;
     case 'ribbon_bow':
-      rect(12, hy - 2, 4, 3, p.outline);
-      rect(13, hy - 1, 2, 1, p.hatMain);
-      rect(17, hy - 2, 4, 3, p.outline);
-      rect(18, hy - 1, 2, 1, p.hatMain);
-      rect(15, hy - 1, 3, 2, p.outline);
-      px(16, hy - 1, p.hatAccent);
+      rect(20, hy - 4, 7, 5, p.outline);
+      rect(21, hy - 3, 5, 3, p.hatMain);
+      rect(31, hy - 4, 7, 5, p.outline);
+      rect(32, hy - 3, 5, 3, p.hatMain);
+      rect(26, hy - 3, 6, 4, p.outline);
+      rect(27, hy - 2, 4, 2, p.hatAccent);
       break;
     case 'crown':
-      // Crisp outlined 9px golden mini crown (x = 12..20, y = hy-4..hy)
-      px(13, hy - 4, p.outline);
-      px(16, hy - 4, p.outline);
-      px(19, hy - 4, p.outline);
-      rect(12, hy - 3, 9, 1, p.outline);
-      px(13, hy - 3, p.hatMain);
-      px(16, hy - 3, p.hatMain);
-      px(19, hy - 3, p.hatMain);
-      rect(12, hy - 2, 9, 2, p.outline);
-      rect(13, hy - 2, 7, 2, p.hatMain);
-      px(14, hy - 1, p.hatAccent);
-      px(16, hy - 1, p.hatAccent);
-      px(18, hy - 1, p.hatAccent);
-      rect(12, hy, 9, 1, p.outline);
+      // Iconic 15px bright golden mini crown (x = 22..36, y = hy-7..hy)
+      rect(23, hy - 7, 2, 1, p.outline);
+      rect(28, hy - 7, 3, 1, p.outline);
+      rect(34, hy - 7, 2, 1, p.outline);
+      rect(22, hy - 6, 15, 2, p.outline);
+      rect(23, hy - 6, 2, 2, p.hatMain);
+      rect(28, hy - 6, 3, 2, p.hatMain);
+      rect(34, hy - 6, 2, 2, p.hatMain);
+      rect(22, hy - 4, 15, 4, p.outline);
+      rect(23, hy - 4, 13, 4, p.hatMain);
+      // Soft crown gold rim shading & 3 bright jewels
+      rect(23, hy - 4, 3, 3, p.eyeWhite);
+      rect(24, hy - 4, 2, 3, p.hatMain);
+      rect(25, hy - 2, 2, 2, p.hatAccent);
+      rect(28, hy - 2, 3, 2, p.hatAccent);
+      rect(32, hy - 2, 2, 2, p.hatAccent);
+      rect(22, hy, 15, 1, p.outline);
       break;
     case 'none':
       break;
   }
 
-  // --- Slim Sloped 3/4 Cozy Sweater Torso (by = 20 + bob, rows 20..31) ---
-  rect(13, by, 7, 1, p.outline);
-  rect(14, by, 3, 1, p.skinShade);
-  rect(12, by + 1, 9, 1, p.outline);
-  rect(13, by + 1, 7, 1, p.sweater);
-  rect(11, by + 2, 11, 1, p.outline);
-  rect(12, by + 2, 9, 1, p.sweater);
-  rect(10, by + 3, 13, 7, p.outline);
-  rect(11, by + 3, 11, 7, p.sweater);
-  px(10, by + 10, p.outline);
-  rect(11, by + 10, 11, 1, p.sweaterShade);
-  px(22, by + 10, p.outline);
-  rect(11, by + 11, 11, 1, p.outline);
+  // --- Cozy Sloped 3/4 Sweater Torso (by = 32 + bob, rows 32..50, x = 20..39) ---
+  rect(25, by, 8, 2, p.outline);
+  rect(26, by, 6, 2, p.skinShade);
+  rect(23, by + 1, 13, 1, p.outline);
+  rect(26, by + 1, 6, 1, p.skinShade);
+  rect(21, by + 2, 17, 1, p.outline);
+  rect(22, by + 2, 15, 1, p.sweater);
+  rect(20, by + 3, 20, 14, p.outline);
+  rect(21, by + 3, 18, 14, p.sweater);
+  // Tapered bottom ribbed hem
+  rect(21, by + 17, 18, 2, p.outline);
+  rect(22, by + 17, 16, 1, p.sweaterShade);
+  rect(21, by + 18, 18, 1, p.outline);
 
-  // Soft 3-tone sweater shading (sunlit left shoulder/chest, shaded right flank)
-  rect(13, by + 1, 2, 1, p.sweaterLight);
-  rect(12, by + 2, 3, 1, p.sweaterLight);
-  rect(11, by + 3, 4, 6, p.sweaterLight);
-  rect(19, by + 2, 2, 1, p.sweaterShade);
-  rect(19, by + 3, 3, 7, p.sweaterShade);
+  // Clean 3-tone Tuber cel-shading on sweater
+  rect(22, by + 2, 5, 1, p.sweaterLight);
+  rect(21, by + 3, 6, 12, p.sweaterLight);
+  rect(34, by + 2, 3, 1, p.sweaterShade);
+  rect(34, by + 3, 5, 14, p.sweaterShade);
+  rect(22, by + 16, 16, 1, p.sweaterShade);
 
   if (isFront) {
-    // Subtle curved neckline shadow (no stark white bib)
-    rect(14, by + 1, 3, 1, p.sweaterShade);
+    // Clean curved sweater neckline (zero white bib)
+    rect(26, by + 2, 6, 1, p.sweaterShade);
+    rect(27, by + 3, 4, 1, p.sweaterShade);
   }
 
   // Neckwear accessory
   if (style.neckId !== 'none' && isFront) {
     if (style.neckId === 'necktie') {
-      rect(15, by + 2, 2, 6, p.neckMain);
-      px(15, by + 2, p.neckAccent);
+      rect(27, by + 3, 4, 10, p.neckMain);
+      rect(27, by + 3, 4, 2, p.neckAccent);
     } else if (style.neckId === 'pearl_necklace') {
-      rect(13, by + 1, 5, 1, p.neckMain);
-      px(15, by + 1, p.neckAccent);
+      rect(24, by + 2, 10, 2, p.neckMain);
+      rect(28, by + 2, 2, 2, p.neckAccent);
     } else {
-      rect(12, by + 1, 8, 2, p.neckMain);
-      rect(14, by + 3, 2, 3, p.neckMain);
-      px(15, by + 3, p.neckAccent);
+      rect(23, by + 2, 12, 3, p.neckMain);
+      rect(26, by + 5, 4, 5, p.neckMain);
+      rect(27, by + 5, 2, 2, p.neckAccent);
     }
   }
 
-  // --- Integrated Curved Arms & Pose Animation ---
+  // --- Natural Integrated 3/4 Arms ---
   if (pose === 'sit_typing') {
     const typeA = step % 2 === 0 ? 0 : 1;
     const typeB = step % 2 === 0 ? 1 : 0;
-    // Far/left arm angling smoothly forward-left
-    rect(8, by + 4, 3, 3, p.outline);
-    rect(9, by + 4, 1, 2, p.sweaterLight);
-    rect(5, by + 6 + typeA, 5, 3, p.outline);
-    rect(6, by + 7 + typeA, 3, 1, p.sweaterLight);
-    px(5, by + 7 + typeA, p.skin);
-    px(6, by + 8 + typeA, p.skinShade);
-    // Near/right arm curving across torso to forward typing hand
-    rect(20, by + 4, 3, 4, p.outline);
-    rect(20, by + 4, 2, 4, p.sweater);
-    px(21, by + 5, p.sweaterShade);
-    rect(15, by + 7 + typeB, 7, 3, p.outline);
-    rect(16, by + 8 + typeB, 5, 1, p.sweater);
-    px(20, by + 7 + typeB, p.sweaterShade);
-    rect(12, by + 8 + typeB, 4, 3, p.outline);
-    px(13, by + 9 + typeB, p.skin);
-    px(14, by + 9 + typeB, p.skin);
+    // Far/left arm extending forward-left typing on keyboard
+    rect(17, by + 5, 4, 6, p.outline);
+    rect(18, by + 5, 3, 5, p.sweaterLight);
+    rect(11, by + 10 + typeA, 9, 5, p.outline);
+    rect(12, by + 11 + typeA, 7, 3, p.sweaterLight);
+    rect(10, by + 11 + typeA, 4, 3, p.outline);
+    rect(11, by + 12 + typeA, 3, 2, p.skin);
+    // Near/right arm curving across chest to forward typing hand
+    rect(35, by + 5, 6, 8, p.outline);
+    rect(35, by + 5, 5, 7, p.sweater);
+    rect(38, by + 6, 2, 6, p.sweaterShade);
+    rect(25, by + 12 + typeB, 14, 5, p.outline);
+    rect(26, by + 13 + typeB, 12, 3, p.sweater);
+    rect(26, by + 15 + typeB, 11, 1, p.sweaterShade);
+    rect(21, by + 13 + typeB, 6, 4, p.outline);
+    rect(22, by + 14 + typeB, 4, 2, p.skin);
   } else if (isCelebrate) {
-    // Smooth upward-outward celebratory arms
-    rect(8, by + 1, 3, 3, p.outline);
-    rect(9, by + 2, 1, 1, p.sweaterLight);
-    rect(6, by - 2, 3, 4, p.outline);
-    rect(7, by - 1, 1, 2, p.sweaterLight);
-    rect(5, by - 4, 3, 3, p.outline);
-    px(6, by - 3, p.skin);
+    // Joyful raised arms angled up-outward
+    rect(16, by + 1, 5, 6, p.outline);
+    rect(17, by + 2, 3, 4, p.sweaterLight);
+    rect(13, by - 5, 5, 7, p.outline);
+    rect(14, by - 4, 3, 5, p.sweaterLight);
+    rect(11, by - 9, 5, 5, p.outline);
+    rect(12, by - 8, 3, 3, p.skin);
 
-    rect(21, by + 1, 3, 3, p.outline);
-    rect(21, by + 2, 1, 1, p.sweaterShade);
-    rect(23, by - 2, 3, 4, p.outline);
-    rect(24, by - 1, 1, 2, p.sweaterShade);
-    rect(24, by - 4, 3, 3, p.outline);
-    px(25, by - 3, p.skin);
+    rect(38, by + 1, 5, 6, p.outline);
+    rect(38, by + 2, 3, 4, p.sweaterShade);
+    rect(40, by - 5, 5, 7, p.outline);
+    rect(41, by - 4, 3, 5, p.sweaterShade);
+    rect(41, by - 9, 5, 5, p.outline);
+    rect(42, by - 8, 3, 3, p.skin);
 
-    const sy = step % 2 === 0 ? 0 : 1;
-    px(3, hy - sy, '#FFE066');
-    px(4, hy - 1 - sy, '#FFE066');
-    px(27, hy - 2 + sy, '#FFE066');
-    px(26, hy - 1 + sy, '#FFE066');
+    const sy = step % 2 === 0 ? 0 : 2;
+    rect(6, hy - sy, 3, 1, '#FFE066');
+    rect(7, hy - 1 - sy, 1, 3, '#FFE066');
+    rect(47, hy - 3 + sy, 3, 1, '#FFE066');
+    rect(48, hy - 4 + sy, 1, 3, '#FFE066');
   } else if (pose === 'sit_idle') {
-    // Far/left arm hugging gently forward-left to lap
-    px(9, by + 3, p.outline);
-    px(10, by + 3, p.sweaterLight);
-    px(8, by + 4, p.outline);
-    px(9, by + 4, p.sweaterLight);
-    px(10, by + 4, p.sweaterLight);
-    rect(8, by + 5, 3, 4, p.outline);
-    rect(9, by + 5, 1, 3, p.sweaterLight);
-    px(10, by + 5, p.sweaterShade);
-    rect(7, by + 9, 3, 2, p.outline);
-    px(8, by + 9, p.skin);
-    px(9, by + 9, p.skin);
-    px(8, by + 10, p.skinShade);
+    // Far/left arm hugging smoothly forward-left toward armrest/lap
+    rect(17, by + 5, 4, 9, p.outline);
+    rect(18, by + 5, 3, 8, p.sweaterLight);
+    rect(16, by + 9, 5, 6, p.outline);
+    rect(17, by + 10, 3, 4, p.sweaterLight);
+    rect(15, by + 13, 5, 4, p.outline);
+    rect(16, by + 14, 3, 2, p.skin);
+    px(16, by + 16, p.skinShade);
 
-    // Near/right arm curving organically from shoulder to lap hand
-    px(21, by + 2, p.outline);
-    px(22, by + 3, p.outline);
-    rect(20, by + 3, 2, 1, p.sweater);
-    rect(21, by + 4, 3, 4, p.outline);
-    rect(21, by + 4, 2, 4, p.sweater);
-    px(22, by + 4, p.sweaterShade);
-    px(20, by + 5, p.sweaterShade);
-    px(20, by + 6, p.sweaterShade);
-    px(20, by + 7, p.outline);
-    rect(18, by + 8, 5, 2, p.outline);
-    rect(19, by + 8, 3, 1, p.sweater);
-    rect(18, by + 9, 3, 1, p.sweaterShade);
-    rect(16, by + 9, 3, 3, p.outline);
-    px(17, by + 10, p.skin);
-    px(18, by + 10, p.skin);
+    // Near/right arm curving gracefully from right shoulder onto lap
+    rect(36, by + 4, 5, 10, p.outline);
+    rect(36, by + 4, 4, 9, p.sweater);
+    rect(38, by + 5, 2, 8, p.sweaterShade);
+    // Soft inner elbow crease (never a rigid vertical wall)
+    rect(35, by + 7, 1, 5, p.sweaterShade);
+    rect(35, by + 12, 1, 2, p.outline);
+    rect(29, by + 13, 11, 5, p.outline);
+    rect(30, by + 14, 9, 3, p.sweater);
+    rect(30, by + 16, 8, 1, p.sweaterShade);
+    rect(26, by + 14, 5, 4, p.outline);
+    rect(27, by + 15, 3, 2, p.skin);
+    px(27, by + 17, p.skinShade);
   } else {
-    // Slim integrated standing/walking sleeves hugging the 13px torso
-    const swing = isWalk ? (step === 1 ? -1 : step === 3 ? 1 : 0) : 0;
-    px(9, by + 2 + swing, p.outline);
-    px(10, by + 2 + swing, p.sweaterLight);
-    rect(8, by + 3 + swing, 3, 7, p.outline);
-    rect(9, by + 3 + swing, 1, 5, p.sweaterLight);
-    px(10, by + 4 + swing, p.sweaterShade);
-    px(9, by + 8 + swing, p.skin);
+    // Natural integrated standing/walking sleeves hugging the 20px torso
+    const swing = isWalk ? (step === 1 ? -2 : step === 3 ? 2 : 0) : 0;
+    rect(16, by + 4 + swing, 5, 13, p.outline);
+    rect(17, by + 4 + swing, 3, 10, p.sweaterLight);
+    rect(20, by + 6 + swing, 1, 6, p.sweaterShade);
+    rect(17, by + 14 + swing, 3, 2, p.skin);
 
-    px(21, by + 2 - swing, p.outline);
-    px(22, by + 2 - swing, p.outline);
-    rect(21, by + 3 - swing, 3, 7, p.outline);
-    px(21, by + 3 - swing, p.sweater);
-    rect(22, by + 3 - swing, 1, 5, p.sweaterShade);
-    px(22, by + 8 - swing, p.skinShade);
+    rect(38, by + 4 - swing, 5, 13, p.outline);
+    rect(39, by + 4 - swing, 3, 10, p.sweaterShade);
+    rect(38, by + 5 - swing, 1, 6, p.sweater);
+    rect(39, by + 14 - swing, 3, 2, p.skinShade);
   }
 
-  // --- True 3/4 Isometric Seated Legs (rows 32..43) or Slim Standing Legs (rows 32..45) ---
+  // --- True 2:1 Isometric Seated Legs (rows 50..74, hips pinned at row 54) or Grounded Standing Legs (rows 50..76) ---
   if (isSit) {
-    const ly = 32 + bob;
-    // Hips & thighs angled down-left at a 2:1 isometric slope
-    rect(10, ly, 12, 2, p.outline);
-    rect(11, ly, 5, 1, p.pantsShade);
-    rect(16, ly, 5, 1, p.pants);
-    rect(9, ly + 1, 12, 2, p.outline);
-    rect(10, ly + 1, 5, 1, p.pantsShade);
-    rect(15, ly + 1, 5, 2, p.pants);
-    rect(9, ly + 3, 10, 2, p.outline);
-    rect(10, ly + 3, 4, 2, p.pantsShade);
-    rect(14, ly + 3, 4, 2, p.pants);
+    const ly = 50 + bob;
+    // Hips & thighs resting deeply on chair cushion and sloping forward-left at 2:1 angle
+    rect(20, ly, 19, 4, p.outline);
+    rect(21, ly, 8, 3, p.pantsShade);
+    rect(29, ly, 9, 3, p.pants);
+    rect(16, ly + 2, 21, 5, p.outline);
+    rect(17, ly + 3, 9, 3, p.pantsShade);
+    rect(26, ly + 3, 10, 3, p.pants);
+    rect(13, ly + 5, 21, 5, p.outline);
+    rect(14, ly + 6, 8, 3, p.pantsShade);
+    rect(22, ly + 6, 11, 3, p.pants);
+    // Subtle inner knee crease
+    rect(21, ly + 6, 1, 3, p.outline);
 
-    // Bent shins dropping over front-left edge of chair cushion
-    rect(9, ly + 4, 4, 5, p.outline);
-    rect(10, ly + 4, 2, 4, p.pantsShade);
-    rect(13, ly + 5, 4, 5, p.outline);
-    rect(14, ly + 5, 2, 4, p.pants);
+    // Bent shins dropping cleanly over the front-left edge of the chair cushion
+    rect(13, ly + 8, 7, 12, p.outline);
+    rect(14, ly + 8, 5, 11, p.pantsShade);
+    rect(20, ly + 9, 7, 13, p.outline);
+    rect(21, ly + 9, 5, 12, p.pants);
 
-    // Compact muted seated shoes with subtle toe highlights
-    rect(7, ly + 8, 5, 3, p.outline);
-    rect(8, ly + 9, 3, 1, p.shoeSole);
-    px(8, ly + 9, p.shoes);
-    rect(11, ly + 9, 5, 3, p.outline);
-    rect(12, ly + 10, 3, 1, p.shoeSole);
-    px(12, ly + 10, p.shoes);
+    // Sleek cozy seated sneakers resting near the floor (rows 68..74)
+    rect(9, ly + 18, 10, 5, p.outline);
+    rect(10, ly + 19, 8, 2, p.shoeSole);
+    rect(11, ly + 19, 4, 1, p.shoes);
+    rect(10, ly + 21, 8, 1, p.outline);
+
+    rect(16, ly + 20, 10, 5, p.outline);
+    rect(17, ly + 21, 8, 2, p.shoes);
+    rect(17, ly + 23, 8, 1, p.shoeSole);
   } else {
-    const ly = 32;
+    const ly = 50;
     if (bob < 0) {
       // Keep waist connected to grounded legs during idle breath bob
-      rect(11, 31, 10, 1, p.outline);
-      rect(12, 31, 4, 1, p.pants);
-      rect(16, 31, 4, 1, p.pantsShade);
+      rect(21, 49, 17, 2, p.outline);
+      rect(22, 49, 7, 2, p.pants);
+      rect(30, 49, 7, 2, p.pantsShade);
     }
-    const leftLift = isWalk && step === 1 ? -1 : 0;
-    const rightLift = isWalk && step === 3 ? -1 : 0;
-    rect(11, ly + leftLift, 5, 11, p.outline);
-    rect(12, ly + leftLift, 3, 10, p.pants);
-    rect(10, ly + 11 + leftLift, 6, 3, p.outline);
-    rect(11, ly + 12 + leftLift, 4, 1, p.shoes);
-    rect(11, ly + 13 + leftLift, 4, 1, p.shoeSole);
+    const leftLift = isWalk && step === 1 ? -2 : 0;
+    const rightLift = isWalk && step === 3 ? -2 : 0;
+    // Left standing leg + grounded sneaker at y = 76
+    rect(21, ly + leftLift, 8, 22, p.outline);
+    rect(22, ly + leftLift, 6, 21, p.pants);
+    rect(19, ly + 22 + leftLift, 10, 5, p.outline);
+    rect(20, ly + 23 + leftLift, 8, 2, p.shoes);
+    rect(20, ly + 25 + leftLift, 8, 1, p.shoeSole);
 
-    rect(16, ly + rightLift, 5, 11, p.outline);
-    rect(17, ly + rightLift, 3, 10, p.pantsShade);
-    rect(16, ly + 11 + rightLift, 6, 3, p.outline);
-    rect(17, ly + 12 + rightLift, 4, 1, p.shoes);
-    rect(17, ly + 13 + rightLift, 4, 1, p.shoeSole);
+    // Right standing leg + grounded sneaker at y = 76
+    rect(30, ly + rightLift, 8, 22, p.outline);
+    rect(31, ly + rightLift, 6, 21, p.pantsShade);
+    rect(30, ly + 22 + rightLift, 10, 5, p.outline);
+    rect(31, ly + 23 + rightLift, 8, 2, p.shoes);
+    rect(31, ly + 25 + rightLift, 8, 1, p.shoeSole);
   }
 }

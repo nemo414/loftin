@@ -90,24 +90,24 @@ describe('pixelRender helpers', () => {
     expect(tiny.effectivePixelSize).toBe(6);
   });
 
-  it('aligns 32x46 pixel sprite to native 1x1 texels at Classic scale within readable world height', () => {
+  it('aligns 56x78 pixel sprite to native 1x1 texels at Classic scale within heroic world height', () => {
     for (const gridSize of [8, 12] as const) {
       const cam = computePixel2DCameraTransform(0, 0, gridSize, 1280, 800);
       const orthoWorldW = 1280 / cam.zoom;
       const rtW = computePixelRenderResolution(1280, 800, 3, 1).width;
-      const sized = computePixelSpriteWorldSize(32, 46, orthoWorldW, rtW, 0.88);
+      const sized = computePixelSpriteWorldSize(56, 78, orthoWorldW, rtW, 1.35);
       expect(sized.texelScale).toBe(1);
-      expect(sized.worldH).toBeGreaterThan(0.6);
-      expect(sized.worldH).toBeLessThan(1.0);
-      expect(sized.worldW / sized.worldH).toBeCloseTo(32 / 46, 4);
+      expect(sized.worldH).toBeGreaterThan(1.1);
+      expect(sized.worldH).toBeLessThan(1.65);
+      expect(sized.worldW / sized.worldH).toBeCloseTo(56 / 78, 4);
     }
 
     // Fine mode (higher virtual RT) doubles cleanly to 2x so the sprite keeps identical physical height
     const cam8 = computePixel2DCameraTransform(0, 0, 8, 1280, 800);
     const orthoWorldW8 = 1280 / cam8.zoom;
     const fineRtW = computePixelRenderResolution(1280, 800, 2, 1).width;
-    const fineSized = computePixelSpriteWorldSize(32, 46, orthoWorldW8, fineRtW, 0.88);
+    const fineSized = computePixelSpriteWorldSize(56, 78, orthoWorldW8, fineRtW, 1.35);
     expect(fineSized.texelScale).toBe(2);
-    expect(fineSized.worldW / fineSized.worldH).toBeCloseTo(32 / 46, 4);
+    expect(fineSized.worldW / fineSized.worldH).toBeCloseTo(56 / 78, 4);
   });
 });

@@ -20,9 +20,9 @@ function createMockCtx() {
 }
 
 describe('pixelCharacterSprite helpers', () => {
-  it('uses 32x46 Tuber Simulator pixel sprite dimensions and maps facings', () => {
-    expect(PIXEL_SPRITE_WIDTH).toBe(32);
-    expect(PIXEL_SPRITE_HEIGHT).toBe(46);
+  it('uses 56x78 Tuber Simulator pixel sprite dimensions and maps facings', () => {
+    expect(PIXEL_SPRITE_WIDTH).toBe(56);
+    expect(PIXEL_SPRITE_HEIGHT).toBe(78);
     expect(resolvePixelSpriteFacing(-Math.PI / 2)).toBe('backRight'); // chair 0 deg
     expect(resolvePixelSpriteFacing(0)).toBe('backLeft'); // chair 90 deg
     expect(resolvePixelSpriteFacing(Math.PI / 2)).toBe('frontLeft'); // chair 180 deg
@@ -94,7 +94,7 @@ describe('pixelCharacterSprite helpers', () => {
     expect(ctx.fillRect).toHaveBeenCalled();
   });
 
-  it('angles seated legs forward-left above y=43 and grounds standing shoes at y=45', () => {
+  it('angles seated legs forward-left down to y=74 and grounds standing shoes at y=76', () => {
     const palette = resolvePixelSpritePalette(DEFAULT_CHARACTER_STYLE);
 
     const recordBounds = (opts: { pose: PixelSpritePose; seated?: boolean }) => {
@@ -127,11 +127,11 @@ describe('pixelCharacterSprite helpers', () => {
 
     for (const pose of ['sit_idle', 'sit_typing', 'celebrate'] as const) {
       const { xs, ys } = recordBounds({ pose, seated: true });
-      expect(Math.max(...ys)).toBeLessThanOrEqual(43);
-      expect(Math.min(...xs)).toBeLessThanOrEqual(9);
+      expect(Math.max(...ys)).toBeLessThanOrEqual(74);
+      expect(Math.min(...xs)).toBeLessThanOrEqual(14);
     }
 
     const { ys: standYs } = recordBounds({ pose: 'stand_idle', seated: false });
-    expect(Math.max(...standYs)).toBe(45);
+    expect(Math.max(...standYs)).toBe(76);
   });
 });
