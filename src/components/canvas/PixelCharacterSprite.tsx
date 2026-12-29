@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  PIXEL_SPRITE_FOOT_ROW,
   PIXEL_SPRITE_HEIGHT,
+  PIXEL_SPRITE_SEAT_ROW,
   PIXEL_SPRITE_WIDTH,
   drawPixelCharacterFrame,
   resolvePixelSpriteFacing,
@@ -30,10 +32,10 @@ interface PixelCharacterSpriteProps {
 }
 
 /**
- * Crisp 32x46 Tuber Simulator-grade pixel-art billboard sprite used in 2D Isometric Pixel Mode.
- * Uses native 1x1 virtual-texel scaling on Classic/Chunky, writes alpha=2.0 via a custom ShaderMaterial
- * so PixelPostProcessor bypasses double-outline/dither on sprite pixels, and marks userData.isPixelSprite
- * so the normalRT pass skips the plane.
+ * Crisp 56x78 Tuber Simulator-grade pixel-art billboard sprite used in 2D Isometric Pixel Mode.
+ * Uses native 1x1 virtual-texel scaling on Classic/Chunky (~2x heroic scale with zero mixels),
+ * writes alpha=2.0 via a custom ShaderMaterial so PixelPostProcessor bypasses double-outline/dither,
+ * and pins seated hips (row 54) to chair seat height (0.45m) using exact 30-degree projection math.
  */
 export function PixelCharacterSprite({
   state,
@@ -129,9 +131,9 @@ export function PixelCharacterSprite({
     // Keep billboard facing the locked 2D isometric camera.
     mesh.quaternion.copy(camera.quaternion);
 
-    // Native 1x1 virtual-texel scaling on Classic/Chunky (2x only on Fine) to avoid fat mixels.
-    let worldW = 0.50;
-    let worldH = 0.71;
+    // Native 1x1 virtual-texel scaling on Classic/Chunky (2x only on Fine) for ~2x heroic size without mixels.
+    let worldW = 1.08;
+    let worldH = 1.51;
     if (camera instanceof THREE.OrthographicCamera) {
       gl.getDrawingBufferSize(drawBufRef.current);
       const { width: rtWidth } = computePixelRenderResolution(
@@ -146,7 +148,7 @@ export function PixelCharacterSprite({
         PIXEL_SPRITE_HEIGHT,
         orthoWorldW,
         rtWidth,
-        poseMode === 'seated' ? 0.88 : 0.94,
+        poseMode === 'seated' ? 1.35 : 1.45,
       );
       worldW = sized.worldW;
       worldH = sized.worldH;
@@ -204,22 +206,40 @@ export function PixelCharacterSprite({
       wanderRef.current.x = position[0];
       wanderRef.current.z = position[2];
       wanderRef.current.rotY = rotationY;
-      // Nestled forward clearance inside the chair without clipping its backrest
-      if (poseMode === 'seated') {
-        const fwdX = -Math.cos(activeRotY);
-        const fwdZ = Math.sin(activeRotY);
-        activeX += fwdX * 0.07;
-        activeZ += fwdZ * 0.07;
-      }
     }
 
-    const baseY =
-      poseMode === 'seated'
-        ? position[1] + 0.40 + worldH * 0.48
-        : position[1] + worldH * 0.5;
-    mesh.position.set(activeX, baseY, activeZ);
-
     const facing = resolvePixelSpriteFacing(activeRotY);
+    const isFrontFacing = facing === 'frontLeft' || facing === 'frontRight';
+
+    let baseY: number;
+    if (poseMode === 'seated') {
+      // Pin seated hips (PIXEL_SPRITE_SEAT_ROW) directly to the 0.45m chair seat cushion across all room sizes.
+      const seatOffsetY =
+        ((PIXEL_SPRITE_SEAT_ROW - PIXEL_SPRITE_HEIGHT / 2) / PIXEL_SPRITE_HEIGHT) *
+        worldH *
+        0.8660254;
+      baseY = position[1] + 0.45 + seatOffsetY;
+
+      // Center butt snugly on seat + apply orthographic camera-ray depth bias (0 screen shift)
+      // when facing front so tall head/crown clears chair backrest while staying behind desks/monitors.
+      const fwdX = -Math.cos(activeRotY);
+      const fwdZ = Math.sin(activeRotY);
+      activeX += fwdX * 0.02;
+      activeZ += fwdZ * 0.02;
+      if (isFrontFacing) {
+        const depthBias = 0.16;
+        activeX += 0.6123724 * depthBias;
+        baseY += 0.5 * depthBias;
+        activeZ += 0.6123724 * depthBias;
+      }
+    } else {
+      const footOffsetY =
+        ((PIXEL_SPRITE_FOOT_ROW - PIXEL_SPRITE_HEIGHT / 2) / PIXEL_SPRITE_HEIGHT) *
+        worldH *
+        0.8660254;
+      baseY = position[1] + footOffsetY;
+    }
+    mesh.position.set(activeX, baseY, activeZ);
     const pose: PixelSpritePose =
       state === 'Celebrate'
         ? 'celebrate'
@@ -257,8 +277,8 @@ export function PixelCharacterSprite({
       ref={meshRef}
       name="pixel-character-sprite"
       userData={{ isPixelSprite: true }}
-      position={[position[0], position[1] + (poseMode === 'seated' ? 0.74 : 0.36), position[2]]}
-      scale={[0.50, 0.71, 1]}
+      position={[position[0], position[1] + (poseMode === 'seated' ? 0.72 : 0.62), position[2]]}
+      scale={[1.08, 1.51, 1]}
       castShadow={false}
       receiveShadow={false}
     >
