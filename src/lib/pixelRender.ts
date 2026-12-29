@@ -143,6 +143,31 @@ export function computePixel2DCameraTransform(
   };
 }
 
+export interface PixelSpriteWorldSize {
+  worldW: number;
+  worldH: number;
+  texelScale: number;
+}
+
+export function computePixelSpriteWorldSize(
+  spriteW: number,
+  spriteH: number,
+  orthoWorldWidth: number,
+  rtWidth: number,
+  desiredWorldHeight: number,
+): PixelSpriteWorldSize {
+  const texelWorldSize = orthoWorldWidth / Math.max(64, rtWidth);
+  const texelScale = Math.max(
+    1,
+    Math.min(3, Math.round(desiredWorldHeight / Math.max(1e-4, spriteH * texelWorldSize))),
+  );
+  return {
+    worldW: spriteW * texelScale * texelWorldSize,
+    worldH: spriteH * texelScale * texelWorldSize,
+    texelScale,
+  };
+}
+
 export function computePixelRenderResolution(
   drawingWidth: number,
   drawingHeight: number,

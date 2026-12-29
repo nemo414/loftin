@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Tuber Simulator Grade 2D Pixel Mode (600px Virtual Density, Crisp 32x44 3-Tone Chibi Pixel Sprite, Cutaway Wall Top Rim Caps, Striped Studio Backdrop, Locked 2:1 Orthographic Camera)
-- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (25/25 files, 107/107 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
+- **Active Phase:** Pixel Mode Side-by-Side Polish (No Bounding Box Outline, Zero Chair Clipping, Integer Texel Scaling, Crisp 22x28 Tuber Simulator Sprite)
+- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (25/25 files, 108/108 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
 

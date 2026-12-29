@@ -3,6 +3,7 @@ import type { PixelScale, TimeOfDay } from '../types/loftin.ts';
 import {
   computePixel2DCameraTransform,
   computePixelRenderResolution,
+  computePixelSpriteWorldSize,
   getPixelBackdropColor,
   getPixelShaderConfig,
   getPixelWindowSkyColor,
@@ -87,5 +88,20 @@ describe('pixelRender helpers', () => {
     expect(tiny.width).toBe(64);
     expect(tiny.height).toBe(64);
     expect(tiny.effectivePixelSize).toBe(6);
+  });
+
+  it('aligns 22x28 pixel sprite to integer virtual texel blocks within readable world height', () => {
+    for (const gridSize of [8, 12] as const) {
+      const cam = computePixel2DCameraTransform(0, 0, gridSize, 1280, 800);
+      const orthoWorldW = 1280 / cam.zoom;
+      const rtW = computePixelRenderResolution(1280, 800, 3, 1).width;
+      const sized = computePixelSpriteWorldSize(22, 28, orthoWorldW, rtW, 1.02);
+      expect(Number.isInteger(sized.texelScale)).toBe(true);
+      expect(sized.texelScale).toBeGreaterThanOrEqual(1);
+      expect(sized.texelScale).toBeLessThanOrEqual(3);
+      expect(sized.worldH).toBeGreaterThan(0.55);
+      expect(sized.worldH).toBeLessThan(1.45);
+      expect(sized.worldW / sized.worldH).toBeCloseTo(22 / 28, 4);
+    }
   });
 });
