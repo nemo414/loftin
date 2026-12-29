@@ -613,14 +613,18 @@ export function Scene({
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
-  const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const effectiveRoomId = previewRoomId ?? activeRoomId;
   const activeCharacterId = useUserStore((s) => s.activeCharacterId) ?? 'vroid_student';
   const showCharacter = useUserStore((s) => s.showCharacter ?? true);
   const roomTheme = ROOM_THEMES[effectiveRoomId] ?? ROOM_THEMES.starter_room;
-  const activeGridSize = Math.max(
-    activeSlot.gridSize,
-    starterRoomTier === 2 ? 12 : starterRoomTier === 1 ? 10 : 8,
+  const activeGridSize = Math.max(8, Math.min(50, activeSlot.gridSize || 8));
+  const activeRoomBounds = useMemo(
+    () => ({ cols: activeGridSize, rows: activeGridSize }),
+    [activeGridSize],
+  );
+  const activeRoomItems = useMemo(
+    () => placedItemsByRoom[effectiveRoomId] ?? [],
+    [effectiveRoomId, placedItemsByRoom],
   );
   const floorSpan = activeGridSize * CELL_SIZE;
   const roomCenterX = -2.0 + floorSpan / 2;
@@ -839,6 +843,10 @@ export function Scene({
           mood={petMood}
           position={effectivePetPosition}
           rotationY={roomTheme.petRotationY}
+          roomBounds={activeRoomBounds}
+          placedItems={activeRoomItems}
+          isPixelMode={isPixelMode}
+          isFocusLocked={isLockingIn}
           onPetted={onPetted}
         />
         {isPixelMode && (
