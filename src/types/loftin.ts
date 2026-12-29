@@ -16,6 +16,8 @@ export type RotationDeg = 0 | 90 | 180 | 270;
 export type TimeOfDay = 'morning' | 'noon' | 'afternoon' | 'night';
 export type SessionPhase = 'idle' | 'focus' | 'reflection' | 'break';
 export type RenderStyle = 'flat3d' | 'pixel';
+export type PixelPreset = 'diorama' | 'kairosoft';
+export type PixelScale = 2 | 3 | 4;
 export type RoomThemeId = 'starter_room';
 export type CharacterId = 'vroid_student';
 export type UserRole = 'admin' | 'user';
@@ -289,6 +291,8 @@ export interface UserStore {
   isPro: boolean;
   ownedPetCoats: PetCoatId[];
   renderStyle: RenderStyle;
+  pixelPreset: PixelPreset;
+  pixelScale: PixelScale;
   activeWeather: WeatherType | null;
   activePetId: string | null;
   activeFloorId: string;
@@ -311,6 +315,8 @@ export interface UserStore {
   setNotificationsEnabled(enabled: boolean): void;
   setDailyGoalMinutes(minutes: number): void;
   setRenderStyle(style: RenderStyle): void;
+  setPixelPreset(preset: PixelPreset): void;
+  setPixelScale(scale: PixelScale): void;
   setActiveWeather(weather: WeatherType | null): void;
   setActivePetId(petId: string | null): void;
   setActiveFloorId(floorId: string): void;

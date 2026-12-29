@@ -32,6 +32,8 @@ import type {
   CharacterId,
   CharacterStyle,
   PetCoatId,
+  PixelPreset,
+  PixelScale,
   RenderStyle,
   RoomGridSize,
   RoomLevel,
@@ -109,6 +111,8 @@ export const useUserStore = create<UserStore>()(
       isPro: false,
       ownedPetCoats: ['cream_calico'],
       renderStyle: 'flat3d',
+      pixelPreset: 'diorama',
+      pixelScale: 3,
       activeWeather: null,
       activePetId: DEFAULT_PET_ID,
       activeFloorId: DEFAULT_FLOOR_ID,
@@ -214,6 +218,14 @@ export const useUserStore = create<UserStore>()(
           return;
         }
         set({ renderStyle: style });
+      },
+
+      setPixelPreset(preset: PixelPreset) {
+        set({ pixelPreset: preset });
+      },
+
+      setPixelScale(scale: PixelScale) {
+        set({ pixelScale: scale });
       },
 
       setActiveWeather(weather: WeatherType | null) {
@@ -503,6 +515,14 @@ export const useUserStore = create<UserStore>()(
             }
           }
         }
+        const safePixelPreset: PixelPreset =
+          parsed.pixelPreset === 'diorama' || parsed.pixelPreset === 'kairosoft'
+            ? parsed.pixelPreset
+            : 'diorama';
+        const safePixelScale: PixelScale =
+          parsed.pixelScale === 2 || parsed.pixelScale === 3 || parsed.pixelScale === 4
+            ? parsed.pixelScale
+            : 3;
         return {
           ...current,
           ...parsed,
@@ -521,6 +541,8 @@ export const useUserStore = create<UserStore>()(
           activeWallId: safeWallId,
           characterStyle: safeStyle,
           favoriteOutfits: safeFavorites,
+          pixelPreset: safePixelPreset,
+          pixelScale: safePixelScale,
           showCharacter: typeof parsed.showCharacter === 'boolean' ? parsed.showCharacter : true,
           isCameraLocked: typeof parsed.isCameraLocked === 'boolean' ? parsed.isCameraLocked : false,
         };
