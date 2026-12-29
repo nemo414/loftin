@@ -128,9 +128,7 @@ export function selectActiveRoomSlot(state: Pick<RoomStore, 'rooms' | 'activeRoo
 
 function resolveActiveBounds(state: Pick<RoomStore, 'rooms' | 'activeRoomSlotId'>, roomId: RoomThemeId) {
   const activeSlot = selectActiveRoomSlot(state);
-  const legacyTier = useUserStore.getState().starterRoomTier ?? 0;
-  const legacySize = legacyTier === 2 ? 12 : legacyTier === 1 ? 10 : 8;
-  const effectiveSize = Math.max(activeSlot.gridSize, legacySize);
+  const effectiveSize = Math.max(8, Math.min(50, activeSlot.gridSize || 8));
   return getRoomGridBounds(roomId, effectiveSize);
 }
 
@@ -494,33 +492,49 @@ export const useRoomStore = create<RoomStore>()(
         const state = get();
         const activeSlot = selectActiveRoomSlot(state);
         const nextBounds = { cols: size, rows: size };
-        // Keep items still valid within the new bounds (prevents floating furniture on downsize)
-        const kept: PlacedItem[] = [];
-        for (const item of activeSlot.placedItems) {
-          if (item.layer === 'surface') {
-            kept.push(item);
-            continue;
+        const pruneFloorItems = (items: readonly PlacedItem[]): PlacedItem[] => {
+          const kept: PlacedItem[] = [];
+          for (const item of items) {
+            if (item.layer === 'surface') {
+              kept.push(item);
+              continue;
+            }
+            if (canPlaceItem(item, kept, undefined, 'starter_room', nextBounds)) {
+              kept.push(item);
+            }
           }
-          if (canPlaceItem(item, kept, undefined, 'starter_room', nextBounds)) {
-            kept.push(item);
-          }
-        }
-        // Re-validate surface items against surviving desks
-        const finalItems = kept.filter((item) => {
-          if (item.layer !== 'surface') return true;
-          return canPlaceItem(item, kept, item.instanceId, 'starter_room', nextBounds);
-        });
+          return kept.filter((item) => {
+            if (item.layer !== 'surface') return true;
+            return canPlaceItem(item, kept, item.instanceId, 'starter_room', nextBounds);
+          });
+        };
+
+        const activeLevel = activeSlot.activeFloorLevel ?? 1;
+        const nextFloors = getSlotFloors(activeSlot).map((floor) => ({
+          ...floor,
+          placedItems: pruneFloorItems(floor.placedItems),
+        }));
+        const activeFloorItems =
+          nextFloors.find((f) => f.level === activeLevel)?.placedItems ??
+          pruneFloorItems(activeSlot.placedItems);
 
         const nextRooms = state.rooms.map((slot) =>
           slot.id === state.activeRoomSlotId
-            ? { ...slot, gridSize: size, placedItems: finalItems, updatedAt: Date.now() }
+            ? {
+                ...slot,
+                gridSize: size,
+                placedItems: activeFloorItems,
+                floors: nextFloors,
+                activeFloorLevel: activeLevel,
+                updatedAt: Date.now(),
+              }
             : slot,
         );
         set({
           rooms: nextRooms,
           placedItemsByRoom: {
             ...state.placedItemsByRoom,
-            starter_room: finalItems,
+            starter_room: activeFloorItems,
           },
         });
         return true;

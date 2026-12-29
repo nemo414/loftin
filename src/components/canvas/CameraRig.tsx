@@ -177,15 +177,11 @@ function getActivePreset(
 export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
   const { camera, gl, invalidate, size, pointer } = useThree();
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
-  const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const isCameraLocked = useUserStore((s) => s.isCameraLocked ?? false);
   const activeSlot = useRoomStore(selectActiveRoomSlot);
   const placedItemsByRoom = useRoomStore((s) => s.placedItemsByRoom);
   const placedItems = placedItemsByRoom[activeRoomId] ?? [];
-  const gridSize = Math.max(
-    activeSlot.gridSize,
-    starterRoomTier === 2 ? 12 : starterRoomTier === 1 ? 10 : 8,
-  );
+  const gridSize = Math.max(8, Math.min(50, activeSlot.gridSize || 8));
   const floorSpan = gridSize * CELL_SIZE;
   const maxPanOffset = Math.max(1.5, floorSpan / 2);
   const initializedRef = useRef(false);
@@ -227,7 +223,7 @@ export function CameraRig({ cameraMode, targetRef }: CameraRigProps) {
     isDraggingRef.current = false;
     gl.domElement.style.cursor = '';
     resetView();
-  }, [cameraMode, gl, resetView]);
+  }, [cameraMode, gl, gridSize, resetView]);
 
   useEffect(() => {
     if (!isCameraLocked) return;

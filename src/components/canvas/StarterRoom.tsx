@@ -95,7 +95,7 @@ export function StarterRoom({
 
   useEffect(() => {
     invalidate();
-  }, [invalidate, isPixelMode]);
+  }, [bounds.cols, bounds.rows, floorFinishId, invalidate, isPixelMode, openings, wallFinishId]);
 
   const leftSegments = useMemo(() => {
     const leftOpenings = openings.filter((o) => o.wallId === 'wall_left');
@@ -259,18 +259,18 @@ export function StarterRoom({
       ))}
 
       {/* Clean Baseboards tinted to complement active wall finish */}
-      <mesh position={[-1.985, 0.055, centerZ]} receiveShadow>
+      <mesh key={`bb-left-${floorD}`} position={[-1.985, 0.055, centerZ]} receiveShadow>
         <boxGeometry args={[0.03, 0.11, floorD]} />
         <meshStandardMaterial color={wallSpec.baseboardColor} roughness={0.78} />
       </mesh>
-      <mesh position={[centerX, 0.055, -1.985]} receiveShadow>
+      <mesh key={`bb-back-${floorW}`} position={[centerX, 0.055, -1.985]} receiveShadow>
         <boxGeometry args={[floorW, 0.11, 0.03]} />
         <meshStandardMaterial color={wallSpec.baseboardColor} roughness={0.78} />
       </mesh>
 
       {/* Cutaway architectural top rims & thick floor slab trim in 2D Pixel Mode (Tuber Simulator framing) */}
       {isPixelMode && (
-        <>
+        <group key={`cutaway-${floorW}-${floorD}`}>
           <mesh position={[-2.08, 2.715, (maxZ - 2.16) / 2]}>
             <boxGeometry args={[0.16, 0.04, floorD + 0.16]} />
             <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
@@ -279,25 +279,25 @@ export function StarterRoom({
             <boxGeometry args={[floorW, 0.04, 0.16]} />
             <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
           </mesh>
-          {/* Outer wall cutaway end-caps */}
-          <mesh position={[-2.08, 1.35, maxZ + 0.008]}>
-            <boxGeometry args={[0.16, 2.72, 0.02]} />
+          {/* Outer wall cutaway end-caps extending flush to floor slab base */}
+          <mesh position={[-2.08, (2.73 - floorThickness) / 2, maxZ + 0.008]}>
+            <boxGeometry args={[0.16, 2.73 + floorThickness, 0.02]} />
             <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
           </mesh>
-          <mesh position={[maxX + 0.008, 1.35, -2.08]}>
-            <boxGeometry args={[0.02, 2.72, 0.16]} />
+          <mesh position={[maxX + 0.008, (2.73 - floorThickness) / 2, -2.08]}>
+            <boxGeometry args={[0.02, 2.73 + floorThickness, 0.16]} />
             <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
           </mesh>
-          {/* Front cutaway floor slab rim along +X and +Z edges */}
-          <mesh position={[centerX, -floorThickness / 2, maxZ + 0.008]}>
-            <boxGeometry args={[floorW + 0.02, floorThickness, 0.02]} />
+          {/* Front cutaway floor slab rim along +X and +Z edges (spans under left wall cleanly) */}
+          <mesh position={[(maxX - 2.16) / 2, -floorThickness / 2, maxZ + 0.008]}>
+            <boxGeometry args={[floorW + 0.18, floorThickness, 0.02]} />
             <meshStandardMaterial color={pixelCutaway.floorSlabSide} roughness={0.96} metalness={0} />
           </mesh>
           <mesh position={[maxX + 0.008, -floorThickness / 2, centerZ]}>
             <boxGeometry args={[0.02, floorThickness, floorD + 0.02]} />
             <meshStandardMaterial color={pixelCutaway.floorSlabSide} roughness={0.96} metalness={0} />
           </mesh>
-        </>
+        </group>
       )}
     </group>
   );

@@ -128,13 +128,9 @@ export function Room({
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const activeFloorId = useUserStore((s) => s.activeFloorId);
   const activeWallId = useUserStore((s) => s.activeWallId);
-  const starterRoomTier = useUserStore((s) => s.starterRoomTier) ?? 0;
   const effectiveRoomId = previewRoomId ?? activeRoomId;
   const equippedChairId = useUserStore((s) => s.equippedChairId);
-  const effectiveGridSize = Math.max(
-    activeSlot.gridSize,
-    starterRoomTier === 2 ? 12 : starterRoomTier === 1 ? 10 : 8,
-  );
+  const effectiveGridSize = Math.max(8, Math.min(50, activeSlot.gridSize || 8));
   const placedItems = useMemo(
     () => placedItemsByRoom[effectiveRoomId] ?? [],
     [effectiveRoomId, placedItemsByRoom],

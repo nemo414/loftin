@@ -1029,9 +1029,10 @@ export function canPlaceItem(
     ) {
       return false;
     }
-    const baseWall = getWallGrid(roomId ?? 'starter_room', candidate.wallId);
+    const effectiveRoomId = roomId ?? 'starter_room';
+    const baseWall = getWallGrid(effectiveRoomId, candidate.wallId);
     const wall =
-      roomId === 'starter_room' && bounds
+      effectiveRoomId === 'starter_room' && bounds
         ? {
             ...baseWall,
             cols: candidate.wallId === 'wall_back' ? bounds.cols : bounds.rows,
