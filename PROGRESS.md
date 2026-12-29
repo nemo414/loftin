@@ -3,7 +3,7 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pixel Mode Clean-Bypass Sprite (32x46 Tuber Simulator Proportions, Alpha=2.0 Post-Process Bypass, Seated Lap Tucked Behind Desk)
+- **Active Phase:** Pixel Mode Organic 3/4 Sprite (Sloped Sweater Torso, Integrated Curved Arms, Isometric Seated Legs, Open-Lens Glasses)
 - **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (25/25 files, 109/109 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
@@ -40,6 +40,9 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-29:* Polished **Pixel Mode `32x46` sprite into organic 3/4 isometric style**:
+  - Replaced the boxy front-facing sweater block and detached straight arms in `src/lib/pixelCharacterSprite.ts` with sloped shoulders, slim `13px` curved torso, integrated 3/4 curved arms, diagonal side bangs, bright open `2x2` glasses lenses (eliminating the black visor effect), upturned 3/4 smile, subtle curved neckline, and 2:1 isometric seated thighs/shins/muted shoes (`y <= 43`, standing grounded at `y = 45`).
+  - Fine-tuned seated `baseY` in `src/components/canvas/PixelCharacterSprite.tsx` (`position[1] + 0.45 + worldH * 0.48`, initial JSX `0.79`) and updated bounds assertions in `src/lib/pixelCharacterSprite.test.ts`.
 - *2026-12-29:* Upgraded **Pixel Mode sprite to `32x46` with post-process bypass**:
   - `src/components/canvas/PixelCharacterSprite.tsx` now uses `THREE.NoColorSpace` and a custom `ShaderMaterial` writing `alpha = 2.0` into the `HalfFloatType` `beautyRT` buffer (`NoBlending`, full 3D depth occlusion), plus `seated` prop forwarding, `desiredWorldHeight` (`0.88` seated / `0.94` standing), seated clearance `+0.09m`, and `baseY = position[1] + 0.44 + worldH * 0.48`.
   - `src/components/canvas/PixelPostProcessor.tsx` bypasses ACESFilmic darkening, Bayer dithering, quantization, and depth-edge outlines when `beautySample.a > 1.5`, applying only subtle `uSpriteTint` per `timeOfDay` (`#FFFFFF` / `#FFF4E8` / `#D8DFF2`).
