@@ -157,10 +157,8 @@ export function computePixelSpriteWorldSize(
   desiredWorldHeight: number,
 ): PixelSpriteWorldSize {
   const texelWorldSize = orthoWorldWidth / Math.max(64, rtWidth);
-  const texelScale = Math.max(
-    1,
-    Math.min(3, Math.round(desiredWorldHeight / Math.max(1e-4, spriteH * texelWorldSize))),
-  );
+  const nativeH = spriteH * texelWorldSize;
+  const texelScale = nativeH < desiredWorldHeight * 0.56 ? 2 : 1;
   return {
     worldW: spriteW * texelScale * texelWorldSize,
     worldH: spriteH * texelScale * texelWorldSize,
