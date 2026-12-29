@@ -3,7 +3,7 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Locked 2D Isometric Pixel Art Diorama + Crisp 18x24 Chibi Pixel Character Sprite (Fixed 2:1 Orthographic Camera, Studio Backdrop, Opaque Pixel Window Skies, Exact Linear Ortho Ink Outlines, Animated 4-Way Sprite Billboard)
+- **Active Phase:** Tuber Simulator Grade 2D Pixel Mode (600px Virtual Density, Crisp 32x44 3-Tone Chibi Pixel Sprite, Cutaway Wall Top Rim Caps, Striped Studio Backdrop, Locked 2:1 Orthographic Camera)
 - **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (25/25 files, 107/107 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---

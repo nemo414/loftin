@@ -224,6 +224,20 @@ export function StarterRoom({
         <boxGeometry args={[floorW, 0.11, 0.03]} />
         <meshStandardMaterial color={wallSpec.baseboardColor} roughness={0.78} />
       </mesh>
+
+      {/* Cutaway architectural top rim caps in 2D Pixel Mode (Tuber Simulator border) */}
+      {isPixelMode && (
+        <>
+          <mesh position={[-2.08, 2.715, (maxZ - 2.16) / 2]}>
+            <boxGeometry args={[0.16, 0.03, floorD + 0.16]} />
+            <meshStandardMaterial color="#4C515E" roughness={0.92} metalness={0} />
+          </mesh>
+          <mesh position={[centerX, 2.715, -2.08]}>
+            <boxGeometry args={[floorW, 0.03, 0.16]} />
+            <meshStandardMaterial color="#4C515E" roughness={0.92} metalness={0} />
+          </mesh>
+        </>
+      )}
     </group>
   );
 }

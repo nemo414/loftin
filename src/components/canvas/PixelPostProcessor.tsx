@@ -94,11 +94,13 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 linearColor = texture2D(tDiffuse, uv).rgb;
     float rawDepth = texture2D(tDepth, uv).x;
 
-    // Pure flat studio backdrop in 2D orthographic mode (zero dither or outline noise)
+    // Subtle vertically striped studio backdrop in 2D orthographic mode (Tuber Simulator framing)
     if (uIsOrtho > 0.5 && rawDepth >= 0.9999) {
       vec3 bgCol = acesFilmic(max(linearColor * uToneMappingExposure, vec3(0.0)));
       bgCol = pow(clamp(bgCol, 0.0, 1.0), vec3(1.0 / 2.2));
-      gl_FragColor = vec4(bgCol, 1.0);
+      float stripe = mod(floor(pixelCoord.x / 20.0), 2.0);
+      bgCol *= mix(0.94, 1.04, stripe);
+      gl_FragColor = vec4(clamp(bgCol, 0.0, 1.0), 1.0);
       return;
     }
 
@@ -168,8 +170,8 @@ const FRAGMENT_SHADER = /* glsl */ `
     float dither = (bayer4x4(pixelCoord) - 0.5) * (uDitherStrength / uColorSteps) * ditherFade;
     c = floor(clamp(c + dither, 0.0, 1.0) * uColorSteps + 0.5) / uColorSteps;
 
-    // Lift deep shadows slightly before ink outlines so dark materials stay rich charcoal/indigo.
-    c = max(c, vec3(0.06, 0.055, 0.072));
+    // Lift deep shadows slightly before ink outlines so dark materials stay rich matte charcoal.
+    c = max(c, vec3(0.085, 0.085, 0.1));
 
     if (dei > 0.05) {
       vec3 inkColor = mix(uOutlineColor, c * 0.22, 0.15);
@@ -232,13 +234,13 @@ export function PixelPostProcessor({
         uCameraNear: { value: 0.1 },
         uCameraFar: { value: 120 },
         uIsOrtho: { value: 1.0 },
-        uDepthEdgeStrength: { value: 0.92 },
-        uNormalEdgeStrength: { value: 0.28 },
-        uCreaseStrength: { value: 0.56 },
-        uColorSteps: { value: 8 },
-        uDitherStrength: { value: 0.26 },
-        uSaturationBoost: { value: 1.14 },
-        uOutlineColor: { value: new THREE.Color('#221814') },
+        uDepthEdgeStrength: { value: 0.86 },
+        uNormalEdgeStrength: { value: 0.24 },
+        uCreaseStrength: { value: 0.34 },
+        uColorSteps: { value: 12 },
+        uDitherStrength: { value: 0.16 },
+        uSaturationBoost: { value: 1.12 },
+        uOutlineColor: { value: new THREE.Color('#1F1815') },
         uToneMappingExposure: { value: 1.08 },
       },
       vertexShader: VERTEX_SHADER,
