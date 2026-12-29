@@ -20,9 +20,9 @@ function createMockCtx() {
 }
 
 describe('pixelCharacterSprite helpers', () => {
-  it('uses 22x28 Tuber Simulator chibi sprite dimensions and maps facings', () => {
-    expect(PIXEL_SPRITE_WIDTH).toBe(22);
-    expect(PIXEL_SPRITE_HEIGHT).toBe(28);
+  it('uses 26x36 balanced pixel sprite dimensions and maps facings', () => {
+    expect(PIXEL_SPRITE_WIDTH).toBe(26);
+    expect(PIXEL_SPRITE_HEIGHT).toBe(36);
     expect(resolvePixelSpriteFacing(-Math.PI / 2)).toBe('backRight'); // chair 0 deg
     expect(resolvePixelSpriteFacing(0)).toBe('backLeft'); // chair 90 deg
     expect(resolvePixelSpriteFacing(Math.PI / 2)).toBe('frontLeft'); // chair 180 deg
