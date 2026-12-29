@@ -38,7 +38,7 @@ describe('pixelRender helpers', () => {
 
     // Night uses cooler darker outline hex than morning/noon
     expect(getPixelShaderConfig('diorama', 'night').outlineColor).toBe('#0E121C');
-    expect(getPixelShaderConfig('diorama', 'morning').outlineColor).toBe('#221814');
+    expect(getPixelShaderConfig('diorama', 'morning').outlineColor).toBe('#1F1815');
     expect(getPixelShaderConfig('diorama', 'afternoon').outlineColor).toBe('#2A1B15');
     expect(getPixelShaderConfig('kairosoft', 'night').outlineColor).toBe('#0B0D14');
     expect(getPixelShaderConfig('kairosoft', 'noon').outlineColor).toBe('#111116');
@@ -72,20 +72,20 @@ describe('pixelRender helpers', () => {
     expect(widths[0]).toBeGreaterThan(widths[1]);
     expect(widths[1]).toBeGreaterThan(widths[2]);
 
-    // DPR 1.5 floors effectivePixelSize to a crisp integer (Math.floor(3 * 1.5) = 4) for sharper detail
+    // Classic (3) targets ~600-640 virtual pixels wide across DPR 1 and 1.5 (Tuber Simulator clarity)
     const dpr1 = computePixelRenderResolution(1200, 800, 3, 1);
     const dpr15 = computePixelRenderResolution(1800, 1200, 3, 1.5);
-    expect(dpr1.effectivePixelSize).toBe(3);
-    expect(dpr1.width).toBe(400);
-    expect(dpr1.height).toBe(266);
-    expect(dpr15.effectivePixelSize).toBe(4);
-    expect(dpr15.width).toBe(450);
-    expect(dpr15.height).toBe(300);
+    expect(dpr1.effectivePixelSize).toBe(2);
+    expect(dpr1.width).toBe(600);
+    expect(dpr1.height).toBe(400);
+    expect(dpr15.effectivePixelSize).toBe(3);
+    expect(dpr15.width).toBe(600);
+    expect(dpr15.height).toBe(400);
 
     // Clamps tiny viewports to minimum 64px
     const tiny = computePixelRenderResolution(120, 80, 4, 2);
     expect(tiny.width).toBe(64);
     expect(tiny.height).toBe(64);
-    expect(tiny.effectivePixelSize).toBe(8);
+    expect(tiny.effectivePixelSize).toBe(6);
   });
 });

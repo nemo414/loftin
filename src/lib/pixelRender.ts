@@ -33,30 +33,30 @@ export function getPixelShaderConfig(
 ): PixelShaderConfig {
   if (preset === 'kairosoft') {
     return {
-      depthEdgeStrength: 0.96,
-      normalEdgeStrength: 0.32,
-      creaseStrength: 0.48,
-      colorSteps: 7,
-      ditherStrength: 0.14,
+      depthEdgeStrength: 0.94,
+      normalEdgeStrength: 0.3,
+      creaseStrength: 0.44,
+      colorSteps: 8,
+      ditherStrength: 0.12,
       saturationBoost: 1.2,
       outlineColor: timeOfDay === 'night' ? '#0B0D14' : '#111116',
     };
   }
 
-  // Default: 'diorama' (Cozy Diorama with warm espresso outlines & softer Bayer dither)
+  // Default: 'diorama' (Cozy Diorama with warm espresso outlines & Tuber-grade clarity)
   const outlineColor =
     timeOfDay === 'night'
       ? '#0E121C'
       : timeOfDay === 'afternoon'
         ? '#2A1B15'
-        : '#221814';
+        : '#1F1815';
 
   return {
-    depthEdgeStrength: 0.88,
-    normalEdgeStrength: 0.26,
-    creaseStrength: 0.38,
-    colorSteps: 10,
-    ditherStrength: 0.2,
+    depthEdgeStrength: 0.86,
+    normalEdgeStrength: 0.24,
+    creaseStrength: 0.34,
+    colorSteps: 12,
+    ditherStrength: 0.16,
     saturationBoost: 1.12,
     outlineColor,
   };
@@ -115,7 +115,7 @@ export function computePixel2DCameraTransform(
   const distance = Math.max(28, floorSpan * 4.5);
   const elevation = Math.PI / 6; // Exact 30 deg -> sin(30) = 0.5 (true 2:1 pixel isometric slopes)
   const azimuth = Math.PI / 4; // 45 deg diagonal isometric view
-  const targetY = 0.92;
+  const targetY = 0.98;
 
   const target: [number, number, number] = [roomCenterX, targetY, roomCenterZ];
   const position: [number, number, number] = [
@@ -124,12 +124,12 @@ export function computePixel2DCameraTransform(
     roomCenterZ + distance * Math.cos(elevation) * Math.sin(azimuth),
   ];
 
-  const worldW = floorSpan * Math.SQRT2 + 0.65;
-  const worldH = floorSpan * Math.SQRT2 * 0.5 + 2.7 * Math.cos(elevation) + 0.65;
+  const worldW = floorSpan * Math.SQRT2 + 0.25;
+  const worldH = floorSpan * Math.SQRT2 * 0.5 + 2.7 * Math.cos(elevation) + 0.25;
   const safeW = Math.max(240, viewportWidth);
   const safeH = Math.max(240, viewportHeight);
-  const usableW = safeW * (safeW < 600 ? 0.92 : 0.86);
-  const usableH = safeH * (safeW < 600 ? 0.66 : 0.78);
+  const usableW = safeW * (safeW < 600 ? 0.96 : 0.92);
+  const usableH = safeH * (safeW < 600 ? 0.72 : 0.88);
   const zoom = Math.max(8, Math.min(usableW / worldW, usableH / worldH));
 
   return {
@@ -152,7 +152,12 @@ export function computePixelRenderResolution(
   const safeDpr = Number.isFinite(dpr) && dpr > 0 ? Math.max(1, dpr) : 1;
   const safeW = Number.isFinite(drawingWidth) && drawingWidth > 0 ? drawingWidth : 640;
   const safeH = Number.isFinite(drawingHeight) && drawingHeight > 0 ? drawingHeight : 480;
-  const effectivePixelSize = Math.max(2, Math.floor(pixelScale * safeDpr));
+  const effectivePixelSize =
+    pixelScale === 2
+      ? Math.max(1, Math.floor(1.35 * safeDpr))
+      : pixelScale === 3
+        ? Math.max(2, Math.round(2.0 * safeDpr))
+        : Math.max(3, Math.round(3.0 * safeDpr));
   return {
     width: Math.max(64, Math.floor(safeW / effectivePixelSize)),
     height: Math.max(64, Math.floor(safeH / effectivePixelSize)),
