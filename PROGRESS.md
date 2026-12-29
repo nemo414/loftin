@@ -3,7 +3,7 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pixel Mode Side-by-Side Polish (No Bounding Box Outline, Zero Chair Clipping, Integer Texel Scaling, Crisp 22x28 Tuber Simulator Sprite)
+- **Active Phase:** Pixel Mode Native 1x1 Sprite Proportions (26x36 Balanced Silhouette, Zero Mixels, Elevated Seated Torso)
 - **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (25/25 files, 108/108 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-29:* Fixed **Pixel Mode bobblehead and mixel scaling** (`26x36` balanced sprite):
+  - Updated `computePixelSpriteWorldSize` in `src/lib/pixelRender.ts` so `Classic`/`Chunky` lock to native `1x1` virtual texels (`texelScale = 1`) and only `Fine` doubles to `2x`, matching room/furniture texel density.
+  - Redesigned `src/lib/pixelCharacterSprite.ts` to `26x36` balanced proportions (`11x11` head, `12x10` torso, delicate `1x2` dark eyes with `1px` sclera accent, ultra-thin `1px` glasses rims, subtle `2px` `#6E3D2E` warm smile, compact `7-9px` headwear variants, natural typing/idle/walk/celebrate arms, grounded standing legs).
+  - Updated `src/components/canvas/PixelCharacterSprite.tsx` (`desiredWorldHeight`: `0.78` seated / `0.86` standing, seated clearance `+0.11m`, seated `baseY = position[1] + 0.80`) so torso, typing forearms, and head stay cleanly above the desk.
 - *2026-12-27:* Completed **Loftin Polish Master Blueprint (Fase 0 through Fase 4)**:
   - **Fase 0 (Cleanup):** Removed legacy character/room preset GLBs (`loftin_character.glb`, `loftin_char_nyc.glb`, `loftin_room_nyc.glb`, `loftin_studio.glb`), `IndoKosRoom.tsx`, `WardrobeModal.tsx`, and `ROOM MODE (ADMIN)`, keeping all 102 modular items in `src/data/catalog.ts`.
   - **Fase 1 (3D WebP Thumbnail Pipeline):** Built `thumbnail-harness.html`, `src/tools/thumbnailHarness.ts`, `scripts/generate-thumbnails.mjs` (Playwright headless WebGL + SHA-256 incremental cache), `scripts/check-thumbnails.mjs` CI gate, and upgraded `ItemThumbnail.tsx` to load 134 160x160 transparent WebP previews (~363 KB total) with footprint badges and SVG fallback.
