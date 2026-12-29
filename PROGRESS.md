@@ -3,7 +3,7 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pixel Mode Heroic 56x78 Character (~2x Native 1x1 Scale, Exact 0.45m Chair Seat Pinning & Orthographic Depth Bias)
+- **Active Phase:** Pixel Mode Balanced 1.5x Character (46x64 Native 1x1 Scale, Exact 0.45m Chair Seat Pinning)
 - **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (26/26 files, 112/112 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
@@ -40,6 +40,8 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-29:* Tuned **Pixel Mode character to `46x64` (~1.5x native `1x1` scale)** per user feedback:
+  - Resized `src/lib/pixelCharacterSprite.ts` (`PIXEL_SPRITE_WIDTH = 46`, `PIXEL_SPRITE_HEIGHT = 64`, `PIXEL_SPRITE_SEAT_ROW = 44`, `PIXEL_SPRITE_FOOT_ROW = 62`) and updated `src/components/canvas/PixelCharacterSprite.tsx` (`desiredWorldHeight`: `1.15` seated / `1.22` standing) plus unit tests (`pixelCharacterSprite.test.ts`, `pixelRender.test.ts`).
 - *2026-12-29:* Upgraded **Pixel Mode character to heroic `56x78` native `1x1` scale & exact chair-seat pinning**:
   - Scaled `src/lib/pixelCharacterSprite.ts` from `32x46` to `56x78` (~1.8-2x larger at `texelScale = 1` with zero mixels), adding `PIXEL_SPRITE_SEAT_ROW = 54` and `PIXEL_SPRITE_FOOT_ROW = 76`, `22x21` rounded head with `2x3` eyes and spacious `3x3` open glasses lenses, `15px` crown, sloped `20px` sweater torso, and 2:1 isometric thighs/shins/sneakers reaching cleanly over the chair seat edge toward the floor.
   - Updated `src/components/canvas/PixelCharacterSprite.tsx` (`desiredWorldHeight`: `1.35` seated / `1.45` standing) to pin `PIXEL_SPRITE_SEAT_ROW` directly to `0.45m` via `cos(30 deg)` projection and apply a zero-screen-shift `+0.16m` orthographic camera-ray depth bias when front-facing so the character sits centered in the Boss Chair without backrest clipping while staying occluded behind desks and monitors.
