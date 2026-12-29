@@ -194,7 +194,8 @@ export function PixelPostProcessor({
   const { gl, scene, camera, invalidate } = useThree();
   const drawBufRef = useRef(new THREE.Vector2());
   const rtSizeRef = useRef({ width: 0, height: 0 });
-  const outlineColorRef = useRef(new THREE.Color('#221814'));
+  const outlineColorRef = useRef(new THREE.Color('#1F1815'));
+  const hiddenSpritesRef = useRef<THREE.Object3D[]>([]);
 
   useEffect(() => {
     invalidate();
@@ -316,9 +317,18 @@ export function PixelPostProcessor({
     gl.clear();
     gl.render(scene, camera);
 
-    // 2. Normal pass (FrontSide automatically excludes BackSide sky dome)
+    // 2. Normal pass (exclude BackSide sky dome and alpha-cutout 2D pixel sprites
+    //    so MeshNormalMaterial never draws a bounding-box outline around the sprite plane)
     const prevOverride = scene.overrideMaterial;
     const prevBg = scene.background;
+    const hidden = hiddenSpritesRef.current;
+    hidden.length = 0;
+    scene.traverse((obj) => {
+      if (obj.userData?.isPixelSprite === true && obj.visible) {
+        obj.visible = false;
+        hidden.push(obj);
+      }
+    });
     try {
       scene.overrideMaterial = resources.normalMaterial;
       scene.background = null;
@@ -328,6 +338,10 @@ export function PixelPostProcessor({
     } finally {
       scene.overrideMaterial = prevOverride;
       scene.background = prevBg;
+      for (let i = 0; i < hidden.length; i++) {
+        hidden[i]!.visible = true;
+      }
+      hidden.length = 0;
     }
 
     // 3. Pixel art composite pass straight to native screen buffer
