@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pixel Mode Balanced 1.5x Character (46x64 Native 1x1 Scale, Exact 0.45m Chair Seat Pinning)
-- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (26/26 files, 112/112 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
+- **Active Phase:** Expanded Wall/Room Bug Fixes & Autonomous Pet Walking/Meowing Interaction
+- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (27/27 files, 115/115 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
 
@@ -40,6 +40,13 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-29:* Fixed **expanded wall/room size bugs** and added **autonomous pet walking & meowing**:
+  - **Expanded Wall/Room Fixes:**
+    - Scaled orthographic `uOrthoPixelWorldSize` depth/normal tolerances in `src/components/canvas/PixelPostProcessor.tsx` so flat expanded walls & floors (`16x16..50x50`) never get false dark outline scars.
+    - Capped `computePixelSpriteWorldSize` in `src/lib/pixelRender.ts` so the 2D character sprite never balloons taller than walls on `20x20..50x50` rooms.
+    - Made `activeSlot.gridSize` the single source of truth across `useRoomStore.ts`, `Room.tsx`, `Scene.tsx`, and `CameraRig.tsx` (fixing stuck downsizing after `12x12` unlock), synced all multi-floor `floors` on resize in `setActiveRoomGridSize`, fixed `canPlaceItem` wall bounds when `roomId` is omitted in `src/lib/gridUtils.ts`, and closed cutaway slab/wall corner gaps plus added `invalidate()` triggers on resize in `StarterRoom.tsx` and `CameraRig.tsx`.
+  - **Autonomous Pet Walking & Meowing:**
+    - Added `src/lib/petBehavior.ts` (`src/lib/petBehavior.test.ts`) for obstacle-aware wandering inside dynamic room bounds, `playPetMeowSound()` / `playPetBarkSound()` in `src/lib/soundEffects.ts`, and upgraded `src/components/canvas/Pet.tsx` (`idle` -> `walk` bouncy trot -> `vocalize` with crisp pixel-bypass `Meow~`/`Woof!` speech bubble and sound, automatically sleeping calmly during Focus Lock).
 - *2026-12-29:* Tuned **Pixel Mode character to `46x64` (~1.5x native `1x1` scale)** per user feedback:
   - Resized `src/lib/pixelCharacterSprite.ts` (`PIXEL_SPRITE_WIDTH = 46`, `PIXEL_SPRITE_HEIGHT = 64`, `PIXEL_SPRITE_SEAT_ROW = 44`, `PIXEL_SPRITE_FOOT_ROW = 62`) and updated `src/components/canvas/PixelCharacterSprite.tsx` (`desiredWorldHeight`: `1.15` seated / `1.22` standing) plus unit tests (`pixelCharacterSprite.test.ts`, `pixelRender.test.ts`).
 - *2026-12-29:* Upgraded **Pixel Mode character to heroic `56x78` native `1x1` scale & exact chair-seat pinning**:
