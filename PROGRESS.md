@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Post-Blueprint Feature Drop (Multi-Floor Rooms up to 5 Floors, Interior Partition Walls, Repeatable Shop Purchases)
-- **Last Verified Build:** 2026-12-27 | `npm run typecheck` (0 errors), `npx vitest run` (22/22 files, 100/100 tests passed), `npm run check:thumbs` (137/137 WebP valid <= 20 KB), `npm run build` (clean), GLB total under 8 MiB CI budget.
+- **Active Phase:** True Pixel Art Mode Upgrade (Linearized Depth Ink Outlines, Normal-Edge Bevel Highlights, Stepped Palette Quantization, 4x4 Bayer Dithering, Nearest-Neighbor Floor/Wall Tiles, Cozy Diorama & Retro Office Presets)
+- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (24/24 files, 103/103 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
 

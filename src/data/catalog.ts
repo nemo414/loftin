@@ -1127,7 +1127,7 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
     id: PIXEL_MODE_ITEM_ID,
     name: 'Pixel Mode',
     category: 'render_style',
-    description: 'Crisp retro low-res 3D render with sharp HUD',
+    description: 'True isometric pixel art shader with ink outlines & sharp HUD',
     price: 160,
     color: '#7A9A7E',
   },

@@ -33,7 +33,7 @@ import {
   useSessionStore,
 } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
-import type { TimeOfDay } from '../../types/loftin.ts';
+import type { PixelPreset, PixelScale, TimeOfDay } from '../../types/loftin.ts';
 import { SpotifyPanel } from './SpotifyPanel.tsx';
 
 type SoundChannelId = 'lofi' | 'rain' | 'brown' | 'white' | 'snow' | 'petals';
@@ -300,6 +300,10 @@ export function SoundMixer({
   const ownedItemIds = useUserStore((s) => s.ownedItemIds);
   const renderStyle = useUserStore((s) => s.renderStyle);
   const setRenderStyle = useUserStore((s) => s.setRenderStyle);
+  const pixelPreset = useUserStore((s) => s.pixelPreset ?? 'diorama');
+  const pixelScale = useUserStore((s) => s.pixelScale ?? 3);
+  const setPixelPreset = useUserStore((s) => s.setPixelPreset);
+  const setPixelScale = useUserStore((s) => s.setPixelScale);
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const [notifHint, setNotifHint] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'ambience' | 'spotify'>('ambience');
@@ -658,37 +662,100 @@ export function SoundMixer({
 
       {/* Pixel Mode Quick Toggle (once owned in Shop) */}
       {ownsPixelMode && (
-        <div className={`mt-2 flex items-center justify-between gap-3 rounded-xl p-2.5 ${cardBgClass}`}>
-          <div className="flex items-center gap-2">
-            <Grid3x3
-              className={`h-4 w-4 ${renderStyle === 'pixel' ? 'text-accent-primary' : mutedTextClass}`}
-              aria-hidden="true"
-            />
-            <div>
-              <p className="text-xs font-semibold leading-tight">Pixel Mode</p>
-              <p className={`text-[10px] ${mutedTextClass}`}>Low-res 3D, sharp HUD</p>
+        <div className={`mt-2 space-y-2.5 rounded-xl p-2.5 ${cardBgClass}`}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Grid3x3
+                className={`h-4 w-4 ${renderStyle === 'pixel' ? 'text-accent-primary' : mutedTextClass}`}
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-xs font-semibold leading-tight">Pixel Mode</p>
+                <p className={`text-[10px] ${mutedTextClass}`}>Pixel art shader, sharp HUD</p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={renderStyle === 'pixel'}
+              onClick={() => setRenderStyle(renderStyle === 'pixel' ? 'flat3d' : 'pixel')}
+              className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
+                renderStyle === 'pixel'
+                  ? 'bg-accent-primary'
+                  : isDark
+                    ? 'bg-white/20'
+                    : 'bg-black/15'
+              }`}
+            >
+              <span
+                className={`block h-4 w-4 translate-y-0.5 rounded-full bg-white shadow-xs transition-transform ${
+                  renderStyle === 'pixel' ? 'translate-x-4.5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={renderStyle === 'pixel'}
-            onClick={() => setRenderStyle(renderStyle === 'pixel' ? 'flat3d' : 'pixel')}
-            className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
-              renderStyle === 'pixel'
-                ? 'bg-accent-primary'
-                : isDark
-                  ? 'bg-white/20'
-                  : 'bg-black/15'
-            }`}
-          >
-            <span
-              className={`block h-4 w-4 translate-y-0.5 rounded-full bg-white shadow-xs transition-transform ${
-                renderStyle === 'pixel' ? 'translate-x-4.5' : 'translate-x-0.5'
-              }`}
-            />
-          </button>
+          {renderStyle === 'pixel' && (
+            <div className="space-y-2 border-t border-black/8 pt-2 dark:border-white/10">
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-[10px] font-medium ${mutedTextClass}`}>Style</span>
+                <div className="flex gap-1">
+                  {(
+                    [
+                      { id: 'diorama', label: 'Cozy Diorama' },
+                      { id: 'kairosoft', label: 'Retro Office' },
+                    ] as const satisfies readonly { id: PixelPreset; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setPixelPreset(opt.id)}
+                      aria-pressed={pixelPreset === opt.id}
+                      className={`cursor-pointer rounded-lg px-2 py-1 text-[10px] font-semibold transition-colors ${
+                        pixelPreset === opt.id
+                          ? 'bg-accent-primary text-white'
+                          : isDark
+                            ? 'bg-white/10 text-white/75 hover:bg-white/16'
+                            : 'bg-black/6 text-[#4A453F] hover:bg-black/12'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-[10px] font-medium ${mutedTextClass}`}>Pixel Size</span>
+                <div className="flex gap-1">
+                  {(
+                    [
+                      { scale: 2, label: 'Fine' },
+                      { scale: 3, label: 'Classic' },
+                      { scale: 4, label: 'Chunky' },
+                    ] as const satisfies readonly { scale: PixelScale; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.scale}
+                      type="button"
+                      onClick={() => setPixelScale(opt.scale)}
+                      aria-pressed={pixelScale === opt.scale}
+                      className={`cursor-pointer rounded-lg px-2 py-1 text-[10px] font-semibold transition-colors ${
+                        pixelScale === opt.scale
+                          ? 'bg-accent-secondary text-white'
+                          : isDark
+                            ? 'bg-white/10 text-white/75 hover:bg-white/16'
+                            : 'bg-black/6 text-[#4A453F] hover:bg-black/12'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
             </>
