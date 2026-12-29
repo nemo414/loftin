@@ -113,6 +113,7 @@ export function TopBar({
   const setCameraMode = useRoomStore((s) => s.setCameraMode);
   const showCharacter = useUserStore((s) => s.showCharacter ?? true);
   const isCameraLocked = useUserStore((s) => s.isCameraLocked ?? false);
+  const isPixelMode = useUserStore((s) => s.renderStyle === 'pixel');
   const toggleShowCharacter = useUserStore((s) => s.toggleShowCharacter);
   const toggleCameraLocked = useUserStore((s) => s.toggleCameraLocked);
 
@@ -319,64 +320,92 @@ export function TopBar({
                 <p className={`px-2 pb-1.5 pt-0.5 text-[10px] font-semibold uppercase tracking-wider ${mutedText}`}>
                   Camera
                 </p>
-                <div className="grid grid-cols-3 gap-1">
-                  {CAMERA_OPTIONS.map(({ mode, label, Icon }) => {
-                    const isActive = cameraMode === mode;
-                    return (
+                {isPixelMode ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-center gap-1.5 rounded-xl bg-accent-primary/15 px-2.5 py-2 text-[10px] font-semibold text-accent-primary">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      <span>2D Isometric (Fixed)</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleShowCharacter();
+                      }}
+                      aria-pressed={!showCharacter}
+                      className={`flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors ${
+                        !showCharacter ? 'bg-accent-secondary text-white' : hoverItem
+                      }`}
+                    >
+                      {showCharacter ? (
+                        <User className="h-3 w-3" aria-hidden="true" />
+                      ) : (
+                        <UserX className="h-3 w-3" aria-hidden="true" />
+                      )}
+                      <span>{showCharacter ? 'Hide Avatar' : 'Show Avatar'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-3 gap-1">
+                      {CAMERA_OPTIONS.map(({ mode, label, Icon }) => {
+                        const isActive = cameraMode === mode;
+                        return (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => {
+                              handleCameraSelect(mode);
+                              setIsCompactMenuOpen(false);
+                            }}
+                            aria-pressed={isActive}
+                            className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-medium transition-colors ${
+                              isActive ? 'bg-accent-primary text-white' : hoverItem
+                            }`}
+                          >
+                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-1.5 grid grid-cols-2 gap-1">
                       <button
-                        key={mode}
                         type="button"
                         onClick={() => {
-                          handleCameraSelect(mode);
-                          setIsCompactMenuOpen(false);
+                          toggleCameraLocked();
                         }}
-                        aria-pressed={isActive}
-                        className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-medium transition-colors ${
-                          isActive ? 'bg-accent-primary text-white' : hoverItem
+                        aria-pressed={isCameraLocked}
+                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors ${
+                          isCameraLocked ? 'bg-accent-primary text-white' : hoverItem
                         }`}
                       >
-                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{label}</span>
+                        {isCameraLocked ? (
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                        ) : (
+                          <Unlock className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span>{isCameraLocked ? 'Camera Locked' : 'Lock Camera'}</span>
                       </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-1.5 grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      toggleCameraLocked();
-                    }}
-                    aria-pressed={isCameraLocked}
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors ${
-                      isCameraLocked ? 'bg-accent-primary text-white' : hoverItem
-                    }`}
-                  >
-                    {isCameraLocked ? (
-                      <Lock className="h-3 w-3" aria-hidden="true" />
-                    ) : (
-                      <Unlock className="h-3 w-3" aria-hidden="true" />
-                    )}
-                    <span>{isCameraLocked ? 'Camera Locked' : 'Lock Camera'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      toggleShowCharacter();
-                    }}
-                    aria-pressed={!showCharacter}
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors ${
-                      !showCharacter ? 'bg-accent-secondary text-white' : hoverItem
-                    }`}
-                  >
-                    {showCharacter ? (
-                      <User className="h-3 w-3" aria-hidden="true" />
-                    ) : (
-                      <UserX className="h-3 w-3" aria-hidden="true" />
-                    )}
-                    <span>{showCharacter ? 'Hide Avatar' : 'Show Avatar'}</span>
-                  </button>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleShowCharacter();
+                        }}
+                        aria-pressed={!showCharacter}
+                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors ${
+                          !showCharacter ? 'bg-accent-secondary text-white' : hoverItem
+                        }`}
+                      >
+                        {showCharacter ? (
+                          <User className="h-3 w-3" aria-hidden="true" />
+                        ) : (
+                          <UserX className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span>{showCharacter ? 'Hide Avatar' : 'Show Avatar'}</span>
+                      </button>
+                    </div>
+                  </>
+                )}
 
                 <div className={`my-2 h-px w-full ${dividerColor}`} />
 
@@ -554,47 +583,60 @@ export function TopBar({
             aria-label="Camera angle"
             className={`flex h-9 items-center gap-0.5 rounded-full p-1 ${cozySurface}`}
           >
-            {CAMERA_OPTIONS.map(({ mode, label, shortcut, Icon }) => {
-              const isActive = cameraMode === mode;
-              return (
+            {isPixelMode ? (
+              <span
+                className="flex h-7 items-center gap-1 rounded-full bg-accent-primary/15 px-2.5 text-[11px] font-bold text-accent-primary"
+                title="Locked 2D Isometric view in Pixel Mode"
+              >
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                <span>2D</span>
+              </span>
+            ) : (
+              <>
+                {CAMERA_OPTIONS.map(({ mode, label, shortcut, Icon }) => {
+                  const isActive = cameraMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      title={`${label} (Shortcut ${shortcut})`}
+                      aria-label={label}
+                      onClick={() => handleCameraSelect(mode)}
+                      aria-pressed={isActive}
+                      className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                        isActive
+                          ? isDark
+                            ? 'bg-white text-[#181C24] shadow-xs'
+                            : 'bg-[#242220] text-[#FAF8F4] shadow-xs'
+                          : `${mutedText} ${hoverItem}`
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+                <span className={`mx-0.5 h-4 w-px ${dividerColor}`} aria-hidden="true" />
                 <button
-                  key={mode}
                   type="button"
-                  title={`${label} (Shortcut ${shortcut})`}
-                  aria-label={label}
-                  onClick={() => handleCameraSelect(mode)}
-                  aria-pressed={isActive}
+                  onClick={toggleCameraLocked}
+                  aria-pressed={isCameraLocked}
+                  title={isCameraLocked ? 'Unlock camera movement' : 'Lock camera angle'}
+                  aria-label={isCameraLocked ? 'Unlock camera' : 'Lock camera'}
                   className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
-                    isActive
-                      ? isDark
-                        ? 'bg-white text-[#181C24] shadow-xs'
-                        : 'bg-[#242220] text-[#FAF8F4] shadow-xs'
+                    isCameraLocked
+                      ? 'bg-accent-primary text-white shadow-xs'
                       : `${mutedText} ${hoverItem}`
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isCameraLocked ? (
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
                 </button>
-              );
-            })}
+              </>
+            )}
             <span className={`mx-0.5 h-4 w-px ${dividerColor}`} aria-hidden="true" />
-            <button
-              type="button"
-              onClick={toggleCameraLocked}
-              aria-pressed={isCameraLocked}
-              title={isCameraLocked ? 'Unlock camera movement' : 'Lock camera angle'}
-              aria-label={isCameraLocked ? 'Unlock camera' : 'Lock camera'}
-              className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
-                isCameraLocked
-                  ? 'bg-accent-primary text-white shadow-xs'
-                  : `${mutedText} ${hoverItem}`
-              }`}
-            >
-              {isCameraLocked ? (
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
             <button
               type="button"
               onClick={toggleShowCharacter}

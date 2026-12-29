@@ -671,7 +671,7 @@ export function SoundMixer({
               />
               <div>
                 <p className="text-xs font-semibold leading-tight">Pixel Mode</p>
-                <p className={`text-[10px] ${mutedTextClass}`}>Pixel art shader, sharp HUD</p>
+                <p className={`text-[10px] ${mutedTextClass}`}>Fixed 2D isometric pixel art</p>
               </div>
             </div>
 
