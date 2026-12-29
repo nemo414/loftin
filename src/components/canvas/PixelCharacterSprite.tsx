@@ -30,9 +30,10 @@ interface PixelCharacterSpriteProps {
 }
 
 /**
- * Crisp 22x28 pixel-art chibi billboard sprite used in 2D Isometric Pixel Mode.
- * Uses integer virtual-texel scaling so zero pixels are ever dropped or blurred,
- * and marks userData.isPixelSprite so PixelPostProcessor skips it during the normal pass.
+ * Crisp 26x36 balanced pixel-art billboard sprite used in 2D Isometric Pixel Mode.
+ * Uses native 1x1 virtual-texel scaling on Classic/Chunky so zero pixels are ever dropped,
+ * blurred, or inflated into mixels, and marks userData.isPixelSprite so PixelPostProcessor
+ * skips it during the normal pass.
  */
 export function PixelCharacterSprite({
   state,
@@ -102,9 +103,9 @@ export function PixelCharacterSprite({
     // Keep billboard facing the locked 2D isometric camera.
     mesh.quaternion.copy(camera.quaternion);
 
-    // Exact integer virtual-texel scaling (1x / 2x / 3x) so zero pixels drop or distort.
-    let worldW = 0.84;
-    let worldH = 1.06;
+    // Native 1x1 virtual-texel scaling on Classic/Chunky (2x only on Fine) to avoid fat mixels.
+    let worldW = 0.50;
+    let worldH = 0.70;
     if (camera instanceof THREE.OrthographicCamera) {
       gl.getDrawingBufferSize(drawBufRef.current);
       const { width: rtWidth } = computePixelRenderResolution(
@@ -119,7 +120,7 @@ export function PixelCharacterSprite({
         PIXEL_SPRITE_HEIGHT,
         orthoWorldW,
         rtWidth,
-        poseMode === 'seated' ? 1.02 : 1.08,
+        poseMode === 'seated' ? 0.78 : 0.86,
       );
       worldW = sized.worldW;
       worldH = sized.worldH;
@@ -181,12 +182,12 @@ export function PixelCharacterSprite({
       if (poseMode === 'seated') {
         const fwdX = -Math.cos(activeRotY);
         const fwdZ = Math.sin(activeRotY);
-        activeX += fwdX * 0.18;
-        activeZ += fwdZ * 0.18;
+        activeX += fwdX * 0.11;
+        activeZ += fwdZ * 0.11;
       }
     }
 
-    const baseY = poseMode === 'seated' ? position[1] + 0.72 : position[1] + worldH * 0.5;
+    const baseY = poseMode === 'seated' ? position[1] + 0.80 : position[1] + worldH * 0.5;
     mesh.position.set(activeX, baseY, activeZ);
 
     const facing = resolvePixelSpriteFacing(activeRotY);
@@ -226,8 +227,8 @@ export function PixelCharacterSprite({
       ref={meshRef}
       name="pixel-character-sprite"
       userData={{ isPixelSprite: true }}
-      position={[position[0], position[1] + (poseMode === 'seated' ? 0.72 : 0.54), position[2]]}
-      scale={[0.84, 1.06, 1]}
+      position={[position[0], position[1] + (poseMode === 'seated' ? 0.80 : 0.43), position[2]]}
+      scale={[0.50, 0.70, 1]}
       castShadow={false}
       receiveShadow={false}
     >
