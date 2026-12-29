@@ -20,7 +20,9 @@ function createMockCtx() {
 }
 
 describe('pixelCharacterSprite helpers', () => {
-  it('maps Loftin character rotationY to exact 2D isometric quadrant facings', () => {
+  it('uses 32x44 Tuber Simulator chibi sprite dimensions and maps facings', () => {
+    expect(PIXEL_SPRITE_WIDTH).toBe(32);
+    expect(PIXEL_SPRITE_HEIGHT).toBe(44);
     expect(resolvePixelSpriteFacing(-Math.PI / 2)).toBe('backRight'); // chair 0 deg
     expect(resolvePixelSpriteFacing(0)).toBe('backLeft'); // chair 90 deg
     expect(resolvePixelSpriteFacing(Math.PI / 2)).toBe('frontLeft'); // chair 180 deg

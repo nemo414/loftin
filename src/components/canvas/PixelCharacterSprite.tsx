@@ -148,7 +148,7 @@ export function PixelCharacterSprite({
       wanderRef.current.rotY = rotationY;
     }
 
-    const baseY = position[1] + (poseMode === 'seated' ? 0.64 : 0.56);
+    const baseY = position[1] + (poseMode === 'seated' ? 0.72 : 0.62);
     mesh.position.set(activeX, baseY, activeZ);
 
     const facing = resolvePixelSpriteFacing(activeRotY);
@@ -187,11 +187,11 @@ export function PixelCharacterSprite({
     <mesh
       ref={meshRef}
       name="pixel-character-sprite"
-      position={[position[0], position[1] + (poseMode === 'seated' ? 0.64 : 0.56), position[2]]}
+      position={[position[0], position[1] + (poseMode === 'seated' ? 0.72 : 0.62), position[2]]}
       castShadow={false}
       receiveShadow={false}
     >
-      <planeGeometry args={[0.84, 1.12]} />
+      <planeGeometry args={[0.92, 1.26]} />
       <meshBasicMaterial
         map={texture}
         alphaTest={0.5}
