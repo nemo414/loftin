@@ -3,7 +3,7 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pixel Mode Full Tuber Simulator Aesthetic (Clean 32x32 Pixel Surfaces, Thick Cutaway Slab, Checkerboard Backdrop, Window Glass Sheen, Joyful Character Grin)
+- **Active Phase:** Pixel Mode Heroic 56x78 Character (~2x Native 1x1 Scale, Exact 0.45m Chair Seat Pinning & Orthographic Depth Bias)
 - **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (26/26 files, 112/112 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
@@ -40,6 +40,9 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-29:* Upgraded **Pixel Mode character to heroic `56x78` native `1x1` scale & exact chair-seat pinning**:
+  - Scaled `src/lib/pixelCharacterSprite.ts` from `32x46` to `56x78` (~1.8-2x larger at `texelScale = 1` with zero mixels), adding `PIXEL_SPRITE_SEAT_ROW = 54` and `PIXEL_SPRITE_FOOT_ROW = 76`, `22x21` rounded head with `2x3` eyes and spacious `3x3` open glasses lenses, `15px` crown, sloped `20px` sweater torso, and 2:1 isometric thighs/shins/sneakers reaching cleanly over the chair seat edge toward the floor.
+  - Updated `src/components/canvas/PixelCharacterSprite.tsx` (`desiredWorldHeight`: `1.35` seated / `1.45` standing) to pin `PIXEL_SPRITE_SEAT_ROW` directly to `0.45m` via `cos(30 deg)` projection and apply a zero-screen-shift `+0.16m` orthographic camera-ray depth bias when front-facing so the character sits centered in the Boss Chair without backrest clipping while staying occluded behind desks and monitors.
 - *2026-12-29:* Completed **Full Tuber Simulator Pixel Diorama Overhaul**:
   - Added `src/lib/pixelSurfaceTextures.ts` (`src/lib/pixelSurfaceTextures.test.ts`) to replace noisy high-frequency 3D PBR marble/wood textures in Pixel Mode with clean cached `32x32` pixel-art floor/wall surfaces (wood planks, soft matte tiles, bricks, acoustic slats, botanical, plaster) and `16x16` window glass reflection sheen textures.
   - Upgraded `src/components/canvas/StarterRoom.tsx` with clean pixel textures, lifted dark finish readability, 2-tone left/back wall contrast, thicker `0.24m` cutaway floor slab with front rim trim, and harmonious cutaway wall top/end caps.
