@@ -31,6 +31,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec4 uResolution;
   uniform float uCameraNear;
   uniform float uCameraFar;
+  uniform float uIsOrtho;
   uniform float uDepthEdgeStrength;
   uniform float uNormalEdgeStrength;
   uniform float uCreaseStrength;
@@ -42,9 +43,11 @@ const FRAGMENT_SHADER = /* glsl */ `
 
   varying vec2 vUv;
 
-  float readLinearDepth(vec2 sampleUv) {
-    float fragCoordZ = texture2D(tDepth, sampleUv).x;
-    return -perspectiveDepthToViewZ(fragCoordZ, uCameraNear, uCameraFar);
+  float readLinearDepth(float rawZ) {
+    if (uIsOrtho > 0.5) {
+      return mix(uCameraNear, uCameraFar, rawZ);
+    }
+    return -perspectiveDepthToViewZ(rawZ, uCameraNear, uCameraFar);
   }
 
   vec3 readNormal(vec2 sampleUv) {
@@ -89,15 +92,24 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec2 uv = (pixelCoord + 0.5) * uResolution.zw;
 
     vec3 linearColor = texture2D(tDiffuse, uv).rgb;
-    float centerDepth = readLinearDepth(uv);
+    float rawDepth = texture2D(tDepth, uv).x;
+
+    // Pure flat studio backdrop in 2D orthographic mode (zero dither or outline noise)
+    if (uIsOrtho > 0.5 && rawDepth >= 0.9999) {
+      vec3 bgCol = acesFilmic(max(linearColor * uToneMappingExposure, vec3(0.0)));
+      bgCol = pow(clamp(bgCol, 0.0, 1.0), vec3(1.0 / 2.2));
+      gl_FragColor = vec4(bgCol, 1.0);
+      return;
+    }
+
+    float centerDepth = readLinearDepth(rawDepth);
     vec3 centerNormal = readNormal(uv);
 
     float dei = 0.0;
     float nei = 0.0;
     float cei = 0.0;
 
-    // Skip edge outlines on far sky dome pixels so sky stays smooth and airy.
-    if (centerDepth < uCameraFar * 0.65) {
+    if (uIsOrtho > 0.5 || centerDepth < uCameraFar * 0.65) {
       vec2 stepUv = uResolution.zw;
       vec2 offsets[4];
       offsets[0] = vec2(stepUv.x, 0.0);
@@ -105,52 +117,62 @@ const FRAGMENT_SHADER = /* glsl */ `
       offsets[2] = vec2(0.0, stepUv.y);
       offsets[3] = vec2(0.0, -stepUv.y);
 
+      float isSilhouette = 0.0;
       float depthDiff = 0.0;
       float convex = 0.0;
       float concave = 0.0;
-      float normalDepthTol = max(0.18, centerDepth * 0.03);
+      float normalDepthTol = uIsOrtho > 0.5 ? 0.16 : max(0.18, centerDepth * 0.03);
       vec3 lightBias = normalize(vec3(0.7, 1.0, 0.7));
 
       for (int i = 0; i < 4; i++) {
         vec2 nUv = clamp(uv + offsets[i], vec2(0.0), vec2(1.0));
-        float nDepth = readLinearDepth(nUv);
+        float nRawDepth = texture2D(tDepth, nUv).x;
+        if (uIsOrtho > 0.5 && nRawDepth >= 0.9999) {
+          isSilhouette = 1.0;
+          continue;
+        }
+        float nDepth = readLinearDepth(nRawDepth);
         depthDiff += max(0.0, nDepth - centerDepth);
 
         if (abs(nDepth - centerDepth) < normalDepthTol) {
           vec3 nNormal = readNormal(nUv);
           float ndot = 1.0 - max(0.0, dot(centerNormal, nNormal));
           float biasDot = dot(centerNormal - nNormal, lightBias);
-          if (biasDot > 0.02 && nDepth >= centerDepth - 0.04) {
+          if (biasDot > 0.03 && nDepth >= centerDepth - 0.04) {
             convex += ndot;
-          } else if (biasDot < -0.02) {
+          } else if (biasDot < -0.03 || ndot > 0.42) {
             concave += ndot;
           }
         }
       }
 
-      float thresh = max(0.14, centerDepth * 0.022);
-      dei = smoothstep(thresh, thresh * 1.85, depthDiff);
-      nei = step(0.18, convex);
-      cei = step(0.24, concave);
+      float thresh = uIsOrtho > 0.5 ? 0.13 : max(0.14, centerDepth * 0.022);
+      dei = max(isSilhouette, smoothstep(thresh, thresh * 1.65, depthDiff));
+      nei = step(0.16, convex);
+      cei = step(0.22, concave);
     }
 
-    // Tone map & convert to perceptual sRGB before saturation, dither & quantization.
+    // Tone map & convert to perceptual sRGB before saturation, hue shift, dither & quantization.
     vec3 c = acesFilmic(max(linearColor * uToneMappingExposure, vec3(0.0)));
     c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
 
     float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = clamp(mix(vec3(luma), c, uSaturationBoost), 0.0, 1.0);
 
+    // Subtle cool shadow / warm highlight hue shift typical of cozy 2D pixel dioramas.
+    float shadowMask = clamp(1.0 - luma * 1.4, 0.0, 1.0);
+    c = mix(c, c * vec3(0.92, 0.94, 1.08), shadowMask * 0.25);
+
     float dither = (bayer4x4(pixelCoord) - 0.5) * (uDitherStrength / uColorSteps);
     c = floor(clamp(c + dither, 0.0, 1.0) * uColorSteps + 0.5) / uColorSteps;
 
     if (dei > 0.05) {
-      vec3 inkColor = mix(uOutlineColor, c * 0.25, 0.22);
+      vec3 inkColor = mix(uOutlineColor, c * 0.22, 0.15);
       c = mix(c, inkColor, clamp(dei * uDepthEdgeStrength, 0.0, 1.0));
-    } else if (nei > 0.5) {
-      c = clamp(c + vec3(uNormalEdgeStrength * 0.16), 0.0, 1.0);
     } else if (cei > 0.5) {
-      c = mix(c, uOutlineColor, uCreaseStrength * 0.45);
+      c = mix(c, uOutlineColor, uCreaseStrength * 0.58);
+    } else if (nei > 0.5) {
+      c = clamp(c + vec3(uNormalEdgeStrength * 0.18), 0.0, 1.0);
     }
 
     gl_FragColor = vec4(c, 1.0);
@@ -165,7 +187,7 @@ export function PixelPostProcessor({
   const { gl, scene, camera, invalidate } = useThree();
   const drawBufRef = useRef(new THREE.Vector2());
   const rtSizeRef = useRef({ width: 0, height: 0 });
-  const outlineColorRef = useRef(new THREE.Color('#231A15'));
+  const outlineColorRef = useRef(new THREE.Color('#221814'));
 
   useEffect(() => {
     invalidate();
@@ -204,13 +226,14 @@ export function PixelPostProcessor({
         uResolution: { value: new THREE.Vector4(1, 1, 1, 1) },
         uCameraNear: { value: 0.1 },
         uCameraFar: { value: 120 },
-        uDepthEdgeStrength: { value: 0.78 },
-        uNormalEdgeStrength: { value: 0.24 },
-        uCreaseStrength: { value: 0.22 },
-        uColorSteps: { value: 11 },
-        uDitherStrength: { value: 0.32 },
-        uSaturationBoost: { value: 1.09 },
-        uOutlineColor: { value: new THREE.Color('#231A15') },
+        uIsOrtho: { value: 1.0 },
+        uDepthEdgeStrength: { value: 0.92 },
+        uNormalEdgeStrength: { value: 0.28 },
+        uCreaseStrength: { value: 0.56 },
+        uColorSteps: { value: 8 },
+        uDitherStrength: { value: 0.26 },
+        uSaturationBoost: { value: 1.14 },
+        uOutlineColor: { value: new THREE.Color('#221814') },
         uToneMappingExposure: { value: 1.08 },
       },
       vertexShader: VERTEX_SHADER,
@@ -262,14 +285,14 @@ export function PixelPostProcessor({
     outlineColorRef.current.set(cfg.outlineColor);
 
     const uniforms = resources.pixelMaterial.uniforms;
+    const isOrtho = camera instanceof THREE.OrthographicCamera;
+    uniforms.uIsOrtho.value = isOrtho ? 1.0 : 0.0;
     uniforms.uCameraNear.value =
-      camera instanceof THREE.PerspectiveCamera ||
-      camera instanceof THREE.OrthographicCamera
+      camera instanceof THREE.PerspectiveCamera || isOrtho
         ? camera.near
         : 0.1;
     uniforms.uCameraFar.value =
-      camera instanceof THREE.PerspectiveCamera ||
-      camera instanceof THREE.OrthographicCamera
+      camera instanceof THREE.PerspectiveCamera || isOrtho
         ? camera.far
         : 120;
     uniforms.uDepthEdgeStrength.value = cfg.depthEdgeStrength;

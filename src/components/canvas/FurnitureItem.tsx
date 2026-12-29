@@ -8,6 +8,8 @@ import {
   isWindowItemId,
 } from '../../data/catalog.ts';
 import { getChairTuckOffset } from '../../lib/gridUtils.ts';
+import { getPixelWindowSkyColor } from '../../lib/pixelRender.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 import { GlbModel } from './GlbModel.tsx';
 
@@ -386,12 +388,14 @@ function ProceduralMesh({
   clockTexture,
   useErgoChairVisual = false,
   timeOfDay = 'morning',
+  isPixelMode = false,
 }: {
   itemId: string;
   monitorTexture?: THREE.CanvasTexture | null;
   clockTexture?: THREE.CanvasTexture | null;
   useErgoChairVisual?: boolean;
   timeOfDay?: TimeOfDay;
+  isPixelMode?: boolean;
 }) {
   switch (itemId) {
     case 'furn_desk_wood':
@@ -658,18 +662,25 @@ function ProceduralMesh({
             <boxGeometry args={[0.04, 1.36, 0.08]} />
             <meshStandardMaterial color="#D4B796" roughness={0.65} />
           </mesh>
-          {/* Translucent live-sky glass pane synced to time of day */}
+          {/* Translucent live-sky glass pane synced to time of day (opaque pixel sky in 2D Pixel Mode) */}
           <mesh position={[0, 0, -0.095]}>
             <planeGeometry args={[1.38, 1.34]} />
-            <meshStandardMaterial
-              color={tint.color}
-              transparent
-              opacity={tint.opacity}
-              roughness={0.1}
-              metalness={0.05}
-              depthWrite={false}
-              side={THREE.DoubleSide}
-            />
+            {isPixelMode ? (
+              <meshBasicMaterial
+                color={getPixelWindowSkyColor(timeOfDay)}
+                side={THREE.DoubleSide}
+              />
+            ) : (
+              <meshStandardMaterial
+                color={tint.color}
+                transparent
+                opacity={tint.opacity}
+                roughness={0.1}
+                metalness={0.05}
+                depthWrite={false}
+                side={THREE.DoubleSide}
+              />
+            )}
           </mesh>
         </group>
       );
@@ -1859,15 +1870,22 @@ function ProceduralMesh({
           </mesh>
           <mesh position={[0, 0, -0.095]}>
             <planeGeometry args={[w - 0.1, h - 0.1]} />
-            <meshStandardMaterial
-              color={tint.color}
-              transparent
-              opacity={isFrosted ? Math.min(0.56, tint.opacity + 0.3) : tint.opacity}
-              roughness={isFrosted ? 0.42 : 0.1}
-              metalness={0.05}
-              depthWrite={false}
-              side={THREE.DoubleSide}
-            />
+            {isPixelMode ? (
+              <meshBasicMaterial
+                color={getPixelWindowSkyColor(timeOfDay)}
+                side={THREE.DoubleSide}
+              />
+            ) : (
+              <meshStandardMaterial
+                color={tint.color}
+                transparent
+                opacity={isFrosted ? Math.min(0.56, tint.opacity + 0.3) : tint.opacity}
+                roughness={isFrosted ? 0.42 : 0.1}
+                metalness={0.05}
+                depthWrite={false}
+                side={THREE.DoubleSide}
+              />
+            )}
           </mesh>
         </group>
       );
@@ -2077,6 +2095,7 @@ export function FurnitureItem({
     onSelect();
   };
 
+  const isPixelMode = useUserStore((s) => s.renderStyle === 'pixel');
   const catalogItem = getCatalogItem(itemId);
   const procedural = (
     <ProceduralMesh
@@ -2085,6 +2104,7 @@ export function FurnitureItem({
       clockTexture={clockTexture}
       useErgoChairVisual={useErgoChairVisual}
       timeOfDay={timeOfDay}
+      isPixelMode={isPixelMode}
     />
   );
 

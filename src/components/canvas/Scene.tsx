@@ -10,6 +10,7 @@ import {
   getFootprintWorldCenter,
   getSurfaceGridsForRoom,
 } from '../../lib/gridUtils.ts';
+import { getPixelBackdropColor } from '../../lib/pixelRender.ts';
 import { TIME_OF_DAY_PRESETS } from '../../lib/timeOfDay.ts';
 import { captureError, trackStudyEvent } from '../../services/telemetry.ts';
 import { selectActiveRoomSlot, useRoomStore } from '../../store/useRoomStore.ts';
@@ -20,6 +21,7 @@ import {
 import { useUserStore } from '../../store/useUserStore.ts';
 import type {
   CharacterState,
+  PixelPreset,
   RoomThemeId,
   RotationDeg,
   TimeOfDay,
@@ -28,6 +30,7 @@ import type {
 import { CameraRig } from './CameraRig.tsx';
 import { Character } from './Character.tsx';
 import { Pet, type PetMood } from './Pet.tsx';
+import { Pixel2DCameraRig } from './Pixel2DCameraRig.tsx';
 import { PixelPostProcessor } from './PixelPostProcessor.tsx';
 import { Room } from './Room.tsx';
 import { WeatherEffects } from './WeatherEffects.tsx';
@@ -324,6 +327,8 @@ interface AtmosphereLightsProps {
   batterySaver: boolean;
   gridSize: number;
   targetRef: MutableRefObject<THREE.Vector3>;
+  isPixelMode: boolean;
+  pixelPreset: PixelPreset;
 }
 
 function AtmosphereLights({
@@ -331,14 +336,22 @@ function AtmosphereLights({
   batterySaver,
   gridSize,
   targetRef,
+  isPixelMode,
+  pixelPreset,
 }: AtmosphereLightsProps) {
-  const { scene } = useThree();
+  const { scene, invalidate } = useThree();
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const sunRef = useRef<THREE.DirectionalLight>(null);
   const sunTargetObjRef = useRef(new THREE.Object3D());
 
-  const bgTargetRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].bgColor));
+  const bgTargetRef = useRef(
+    new THREE.Color(
+      isPixelMode
+        ? getPixelBackdropColor(pixelPreset, timeOfDay)
+        : TIME_OF_DAY_PRESETS[timeOfDay].bgColor,
+    ),
+  );
   const hemiSkyRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].hemiSkyColor));
   const hemiGroundRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].hemiGroundColor));
   const ambientColorRef = useRef(new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].ambientColor));
@@ -346,8 +359,25 @@ function AtmosphereLights({
   const sunPosRef = useRef(new THREE.Vector3(...TIME_OF_DAY_PRESETS[timeOfDay].sunPosition));
 
   useEffect(() => {
+    const targetHex = isPixelMode
+      ? getPixelBackdropColor(pixelPreset, timeOfDay)
+      : TIME_OF_DAY_PRESETS[timeOfDay].bgColor;
+    bgTargetRef.current.set(targetHex);
+    if (scene.background instanceof THREE.Color) {
+      scene.background.set(targetHex);
+    } else {
+      scene.background = new THREE.Color(targetHex);
+    }
+    invalidate();
+  }, [invalidate, isPixelMode, pixelPreset, scene, timeOfDay]);
+
+  useEffect(() => {
     if (!scene.background) {
-      scene.background = new THREE.Color(TIME_OF_DAY_PRESETS[timeOfDay].bgColor);
+      scene.background = new THREE.Color(
+        isPixelMode
+          ? getPixelBackdropColor(pixelPreset, timeOfDay)
+          : TIME_OF_DAY_PRESETS[timeOfDay].bgColor,
+      );
     }
     const targetObj = sunTargetObjRef.current;
     scene.add(targetObj);
@@ -365,9 +395,11 @@ function AtmosphereLights({
     const t = 1 - Math.exp(-dt * 2.8);
     const preset = TIME_OF_DAY_PRESETS[timeOfDay];
 
-    bgTargetRef.current.set(preset.bgColor);
+    bgTargetRef.current.set(
+      isPixelMode ? getPixelBackdropColor(pixelPreset, timeOfDay) : preset.bgColor,
+    );
     if (scene.background instanceof THREE.Color) {
-      scene.background.lerp(bgTargetRef.current, t);
+      scene.background.lerp(bgTargetRef.current, isPixelMode ? 1 : t);
     }
 
     if (hemiRef.current) {
@@ -377,7 +409,7 @@ function AtmosphereLights({
       hemiRef.current.groundColor.lerp(hemiGroundRef.current, t);
       hemiRef.current.intensity = THREE.MathUtils.lerp(
         hemiRef.current.intensity,
-        preset.hemiIntensity,
+        preset.hemiIntensity + (isPixelMode ? 0.26 : 0),
         t,
       );
     }
@@ -387,7 +419,7 @@ function AtmosphereLights({
       ambientRef.current.color.lerp(ambientColorRef.current, t);
       ambientRef.current.intensity = THREE.MathUtils.lerp(
         ambientRef.current.intensity,
-        preset.ambientIntensity,
+        preset.ambientIntensity + (isPixelMode ? 0.38 : 0),
         t,
       );
     }
@@ -699,40 +731,55 @@ export function Scene({
       >
         <FrameLoopController targetFps={targetFps} />
         {/* Offline procedural studio Environment for soft realistic material reflections */}
-        <Environment resolution={128} frames={1}>
-          <Lightformer
-            form="rect"
-            intensity={timeOfDay === 'night' ? 0.6 : 1.6}
-            color={timeOfDay === 'night' ? '#8CA8DE' : '#FFF1D6'}
-            position={[0.4, 2.2, -5]}
-            scale={[5, 3, 1]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={timeOfDay === 'night' ? 1.4 : 0.9}
-            color="#FFC87A"
-            position={[-4, 1.8, 0]}
-            rotation={[0, Math.PI / 2, 0]}
-            scale={[4, 2.5, 1]}
-          />
-          <Lightformer
-            form="ring"
-            intensity={timeOfDay === 'night' ? 0.4 : 0.8}
-            color="#F5EDE0"
-            position={[0, 6, 0]}
-            rotation={[Math.PI / 2, 0, 0]}
-            scale={6}
-          />
-        </Environment>
-        <SkyBackdrop timeOfDay={timeOfDay} domeRadius={Math.max(48, floorSpan * 3.5)} />
+        {!isPixelMode && (
+          <Environment resolution={128} frames={1}>
+            <Lightformer
+              form="rect"
+              intensity={timeOfDay === 'night' ? 0.6 : 1.6}
+              color={timeOfDay === 'night' ? '#8CA8DE' : '#FFF1D6'}
+              position={[0.4, 2.2, -5]}
+              scale={[5, 3, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={timeOfDay === 'night' ? 1.4 : 0.9}
+              color="#FFC87A"
+              position={[-4, 1.8, 0]}
+              rotation={[0, Math.PI / 2, 0]}
+              scale={[4, 2.5, 1]}
+            />
+            <Lightformer
+              form="ring"
+              intensity={timeOfDay === 'night' ? 0.4 : 0.8}
+              color="#F5EDE0"
+              position={[0, 6, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={6}
+            />
+          </Environment>
+        )}
+        {!isPixelMode && (
+          <SkyBackdrop timeOfDay={timeOfDay} domeRadius={Math.max(48, floorSpan * 3.5)} />
+        )}
         <WeatherEffects weather={activeWeather} />
         <AtmosphereLights
           timeOfDay={timeOfDay}
           batterySaver={batterySaver}
           gridSize={activeGridSize}
           targetRef={cameraTargetRef}
+          isPixelMode={isPixelMode}
+          pixelPreset={pixelPreset}
         />
-        <CameraRig cameraMode={cameraMode} targetRef={cameraTargetRef} />
+        {isPixelMode ? (
+          <Pixel2DCameraRig
+            roomCenterX={roomCenterX}
+            roomCenterZ={roomCenterZ}
+            gridSize={activeGridSize}
+            targetRef={cameraTargetRef}
+          />
+        ) : (
+          <CameraRig cameraMode={cameraMode} targetRef={cameraTargetRef} />
+        )}
         <Room
           timeOfDay={timeOfDay}
           previewRoomId={previewRoomId}
