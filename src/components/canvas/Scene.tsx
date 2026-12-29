@@ -829,6 +829,7 @@ export function Scene({
             seatStyle={effectiveCharacterTransform.seatStyle}
             studyMethod={activeSession?.method ?? null}
             deskContact={deskContact}
+            usePixelSprite={isPixelMode}
           />
         )}
         <Pet

@@ -17,6 +17,7 @@ import {
   type DeskContactInfo,
 } from '../../lib/deskInteraction.ts';
 import { solveTwoBoneArmIK } from '../../lib/armIk.ts';
+import { PixelCharacterSprite } from './PixelCharacterSprite.tsx';
 import {
   DEFAULT_CHARACTER_STYLE,
   normalizeCharacterStyle,
@@ -875,6 +876,7 @@ interface CharacterProps {
   studyMethod?: StudyMethod | null;
   reactionClip?: AvatarReactionClip | null;
   reactionNonce?: number;
+  usePixelSprite?: boolean;
 }
 
 export function Character({
@@ -890,7 +892,20 @@ export function Character({
   studyMethod = null,
   reactionClip = null,
   reactionNonce = 0,
+  usePixelSprite = false,
 }: CharacterProps) {
+  if (usePixelSprite) {
+    return (
+      <PixelCharacterSprite
+        state={state}
+        position={position}
+        rotationY={rotationY}
+        poseMode={poseMode}
+        wanderWhenStanding={wanderWhenStanding}
+        styleOverride={styleOverride}
+      />
+    );
+  }
   const charMeta = CHARACTER_MODELS[characterId] ?? CHARACTER_MODELS.vroid_student;
   return (
     <CharErrorBoundary fallback={<CharacterFallback position={position} />}>
