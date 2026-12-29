@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pixel Mode Native 1x1 Sprite Proportions (26x36 Balanced Silhouette, Zero Mixels, Elevated Seated Torso)
-- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (25/25 files, 108/108 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
+- **Active Phase:** Pixel Mode Clean-Bypass Sprite (32x46 Tuber Simulator Proportions, Alpha=2.0 Post-Process Bypass, Seated Lap Tucked Behind Desk)
+- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (25/25 files, 109/109 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
 
@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-29:* Upgraded **Pixel Mode sprite to `32x46` with post-process bypass**:
+  - `src/components/canvas/PixelCharacterSprite.tsx` now uses `THREE.NoColorSpace` and a custom `ShaderMaterial` writing `alpha = 2.0` into the `HalfFloatType` `beautyRT` buffer (`NoBlending`, full 3D depth occlusion), plus `seated` prop forwarding, `desiredWorldHeight` (`0.88` seated / `0.94` standing), seated clearance `+0.09m`, and `baseY = position[1] + 0.44 + worldH * 0.48`.
+  - `src/components/canvas/PixelPostProcessor.tsx` bypasses ACESFilmic darkening, Bayer dithering, quantization, and depth-edge outlines when `beautySample.a > 1.5`, applying only subtle `uSpriteTint` per `timeOfDay` (`#FFFFFF` / `#FFF4E8` / `#D8DFF2`).
+  - `src/lib/pixelCharacterSprite.ts` redesigned to `32x46` (`14x14` head, `2x2` pupil+sclera eyes, clean 1px glasses with skin gap above `3px` `#6B382A` smile, outlined 9px golden crown and headwear variants, `18px` sweater torso, seated lap-only without floating sneakers, grounded standing legs at `y = 45`).
 - *2026-12-29:* Fixed **Pixel Mode bobblehead and mixel scaling** (`26x36` balanced sprite):
   - Updated `computePixelSpriteWorldSize` in `src/lib/pixelRender.ts` so `Classic`/`Chunky` lock to native `1x1` virtual texels (`texelScale = 1`) and only `Fine` doubles to `2x`, matching room/furniture texel density.
   - Redesigned `src/lib/pixelCharacterSprite.ts` to `26x36` balanced proportions (`11x11` head, `12x10` torso, delicate `1x2` dark eyes with `1px` sclera accent, ultra-thin `1px` glasses rims, subtle `2px` `#6E3D2E` warm smile, compact `7-9px` headwear variants, natural typing/idle/walk/celebrate arms, grounded standing legs).
