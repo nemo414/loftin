@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { PixelScale, TimeOfDay } from '../types/loftin.ts';
 import {
+  computePixel2DCameraTransform,
   computePixelRenderResolution,
+  getPixelBackdropColor,
   getPixelShaderConfig,
+  getPixelWindowSkyColor,
 } from './pixelRender.ts';
 
 const ALL_TIMES: readonly TimeOfDay[] = ['morning', 'noon', 'afternoon', 'night'];
@@ -26,14 +29,39 @@ describe('pixelRender helpers', () => {
       // Retro Office ('kairosoft') uses stronger outlines and fewer color bands than Cozy Diorama
       expect(kairosoft.depthEdgeStrength).toBeGreaterThan(diorama.depthEdgeStrength);
       expect(kairosoft.colorSteps).toBeLessThan(diorama.colorSteps);
+
+      // Studio backdrop and window sky hex values stay valid
+      expect(getPixelBackdropColor('diorama', time)).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(getPixelBackdropColor('kairosoft', time)).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(getPixelWindowSkyColor(time)).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
 
     // Night uses cooler darker outline hex than morning/noon
     expect(getPixelShaderConfig('diorama', 'night').outlineColor).toBe('#0E121C');
-    expect(getPixelShaderConfig('diorama', 'morning').outlineColor).toBe('#231A15');
-    expect(getPixelShaderConfig('diorama', 'afternoon').outlineColor).toBe('#2A1C16');
+    expect(getPixelShaderConfig('diorama', 'morning').outlineColor).toBe('#221814');
+    expect(getPixelShaderConfig('diorama', 'afternoon').outlineColor).toBe('#2A1B15');
     expect(getPixelShaderConfig('kairosoft', 'night').outlineColor).toBe('#0B0D14');
-    expect(getPixelShaderConfig('kairosoft', 'noon').outlineColor).toBe('#121216');
+    expect(getPixelShaderConfig('kairosoft', 'noon').outlineColor).toBe('#111116');
+  });
+
+  it('computes exact 2:1 locked 2D isometric camera transforms across grid sizes and viewports', () => {
+    const cam8 = computePixel2DCameraTransform(0, 0, 8, 1280, 800);
+    const cam50 = computePixel2DCameraTransform(10.5, 10.5, 50, 1280, 800);
+    const mobile = computePixel2DCameraTransform(0, 0, 8, 390, 844);
+
+    // Exact 30-degree elevation gives sin(elevation) = 0.5 (2:1 pixel isometric slopes)
+    expect(Math.sin(cam8.elevation)).toBeCloseTo(0.5, 6);
+    expect(Math.sin(cam50.elevation)).toBeCloseTo(0.5, 6);
+    expect(cam8.azimuth).toBeCloseTo(Math.PI / 4, 6);
+
+    // Zoom shrinks smoothly as room grid grows from 8x8 to 50x50
+    expect(cam50.zoom).toBeLessThan(cam8.zoom);
+    expect(cam8.far).toBeGreaterThan(cam8.near);
+
+    // Narrow mobile viewport fits cleanly with positive finite zoom
+    expect(Number.isFinite(mobile.zoom)).toBe(true);
+    expect(mobile.zoom).toBeGreaterThanOrEqual(8);
+    expect(mobile.zoom).toBeLessThan(cam8.zoom);
   });
 
   it('computes consistent pixel-art render dimensions across scale and DPR', () => {

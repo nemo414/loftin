@@ -1,4 +1,5 @@
 import type { PixelPreset, PixelScale, TimeOfDay } from '../types/loftin.ts';
+import { CELL_SIZE } from './gridUtils.ts';
 
 export interface PixelShaderConfig {
   depthEdgeStrength: number;
@@ -16,19 +17,29 @@ export interface PixelRenderResolution {
   effectivePixelSize: number;
 }
 
+export interface Pixel2DCameraTransform {
+  position: [number, number, number];
+  target: [number, number, number];
+  zoom: number;
+  near: number;
+  far: number;
+  elevation: number;
+  azimuth: number;
+}
+
 export function getPixelShaderConfig(
   preset: PixelPreset,
   timeOfDay: TimeOfDay,
 ): PixelShaderConfig {
   if (preset === 'kairosoft') {
     return {
-      depthEdgeStrength: 0.92,
-      normalEdgeStrength: 0.32,
-      creaseStrength: 0.28,
-      colorSteps: 8,
-      ditherStrength: 0.22,
-      saturationBoost: 1.18,
-      outlineColor: timeOfDay === 'night' ? '#0B0D14' : '#121216',
+      depthEdgeStrength: 1.0,
+      normalEdgeStrength: 0.34,
+      creaseStrength: 0.68,
+      colorSteps: 6,
+      ditherStrength: 0.18,
+      saturationBoost: 1.24,
+      outlineColor: timeOfDay === 'night' ? '#0B0D14' : '#111116',
     };
   }
 
@@ -37,17 +48,98 @@ export function getPixelShaderConfig(
     timeOfDay === 'night'
       ? '#0E121C'
       : timeOfDay === 'afternoon'
-        ? '#2A1C16'
-        : '#231A15';
+        ? '#2A1B15'
+        : '#221814';
 
   return {
-    depthEdgeStrength: 0.78,
-    normalEdgeStrength: 0.24,
-    creaseStrength: 0.22,
-    colorSteps: 11,
-    ditherStrength: 0.32,
-    saturationBoost: 1.09,
+    depthEdgeStrength: 0.92,
+    normalEdgeStrength: 0.28,
+    creaseStrength: 0.56,
+    colorSteps: 8,
+    ditherStrength: 0.26,
+    saturationBoost: 1.14,
     outlineColor,
+  };
+}
+
+export function getPixelBackdropColor(
+  preset: PixelPreset,
+  timeOfDay: TimeOfDay,
+): string {
+  if (preset === 'kairosoft') {
+    switch (timeOfDay) {
+      case 'morning':
+        return '#E6ECF0';
+      case 'noon':
+        return '#EDF1F4';
+      case 'afternoon':
+        return '#E3D7CB';
+      case 'night':
+        return '#1D2230';
+    }
+  }
+
+  switch (timeOfDay) {
+    case 'morning':
+      return '#383C48';
+    case 'noon':
+      return '#3B3E4A';
+    case 'afternoon':
+      return '#3E3239';
+    case 'night':
+      return '#1B1E2A';
+  }
+}
+
+export function getPixelWindowSkyColor(timeOfDay: TimeOfDay): string {
+  switch (timeOfDay) {
+    case 'morning':
+      return '#B8E5FA';
+    case 'noon':
+      return '#9CD8F7';
+    case 'afternoon':
+      return '#F5B484';
+    case 'night':
+      return '#1A2544';
+  }
+}
+
+export function computePixel2DCameraTransform(
+  roomCenterX: number,
+  roomCenterZ: number,
+  gridSize: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): Pixel2DCameraTransform {
+  const floorSpan = Math.max(4, gridSize * CELL_SIZE);
+  const distance = Math.max(28, floorSpan * 4.5);
+  const elevation = Math.PI / 6; // Exact 30 deg -> sin(30) = 0.5 (true 2:1 pixel isometric slopes)
+  const azimuth = Math.PI / 4; // 45 deg diagonal isometric view
+  const targetY = 0.92;
+
+  const target: [number, number, number] = [roomCenterX, targetY, roomCenterZ];
+  const position: [number, number, number] = [
+    roomCenterX + distance * Math.cos(elevation) * Math.cos(azimuth),
+    targetY + distance * Math.sin(elevation),
+    roomCenterZ + distance * Math.cos(elevation) * Math.sin(azimuth),
+  ];
+
+  const worldW = floorSpan * Math.SQRT2 + 0.65;
+  const worldH = floorSpan * Math.SQRT2 * 0.5 + 2.7 * Math.cos(elevation) + 0.65;
+  const safeW = Math.max(240, viewportWidth);
+  const safeH = Math.max(240, viewportHeight);
+  const usableW = safeW * (safeW < 600 ? 0.92 : 0.86);
+  const usableH = safeH * (safeW < 600 ? 0.66 : 0.78);
+  const zoom = Math.max(8, Math.min(usableW / worldW, usableH / worldH));
+
+  return {
+    position,
+    target,
+    zoom,
+    near: 0.1,
+    far: Math.max(80, distance * 3),
+    elevation,
+    azimuth,
   };
 }
 
