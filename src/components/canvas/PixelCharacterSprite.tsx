@@ -32,10 +32,10 @@ interface PixelCharacterSpriteProps {
 }
 
 /**
- * Crisp 56x78 Tuber Simulator-grade pixel-art billboard sprite used in 2D Isometric Pixel Mode.
- * Uses native 1x1 virtual-texel scaling on Classic/Chunky (~2x heroic scale with zero mixels),
+ * Crisp 46x64 Tuber Simulator-grade pixel-art billboard sprite used in 2D Isometric Pixel Mode.
+ * Uses native 1x1 virtual-texel scaling on Classic/Chunky (~1.5x balanced scale with zero mixels),
  * writes alpha=2.0 via a custom ShaderMaterial so PixelPostProcessor bypasses double-outline/dither,
- * and pins seated hips (row 54) to chair seat height (0.45m) using exact 30-degree projection math.
+ * and pins seated hips (row 44) to chair seat height (0.45m) using exact 30-degree projection math.
  */
 export function PixelCharacterSprite({
   state,
@@ -131,9 +131,9 @@ export function PixelCharacterSprite({
     // Keep billboard facing the locked 2D isometric camera.
     mesh.quaternion.copy(camera.quaternion);
 
-    // Native 1x1 virtual-texel scaling on Classic/Chunky (2x only on Fine) for ~2x heroic size without mixels.
-    let worldW = 1.08;
-    let worldH = 1.51;
+    // Native 1x1 virtual-texel scaling on Classic/Chunky (2x only on Fine) for ~1.5x balanced size without mixels.
+    let worldW = 0.89;
+    let worldH = 1.24;
     if (camera instanceof THREE.OrthographicCamera) {
       gl.getDrawingBufferSize(drawBufRef.current);
       const { width: rtWidth } = computePixelRenderResolution(
@@ -148,7 +148,7 @@ export function PixelCharacterSprite({
         PIXEL_SPRITE_HEIGHT,
         orthoWorldW,
         rtWidth,
-        poseMode === 'seated' ? 1.35 : 1.45,
+        poseMode === 'seated' ? 1.15 : 1.22,
       );
       worldW = sized.worldW;
       worldH = sized.worldH;
@@ -277,8 +277,8 @@ export function PixelCharacterSprite({
       ref={meshRef}
       name="pixel-character-sprite"
       userData={{ isPixelSprite: true }}
-      position={[position[0], position[1] + (poseMode === 'seated' ? 0.72 : 0.62), position[2]]}
-      scale={[1.08, 1.51, 1]}
+      position={[position[0], position[1] + (poseMode === 'seated' ? 0.65 : 0.51), position[2]]}
+      scale={[0.89, 1.24, 1]}
       castShadow={false}
       receiveShadow={false}
     >
