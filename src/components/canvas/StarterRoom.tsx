@@ -7,6 +7,11 @@ import {
   computeWallSegmentsWithCutouts,
   type WallOpening,
 } from '../../lib/gridUtils.ts';
+import {
+  getPixelFloorTexture,
+  getPixelRoomCutawayColors,
+  getPixelWallTexture,
+} from '../../lib/pixelSurfaceTextures.ts';
 import { sharedSurfaceFactory } from '../../lib/proceduralSurfaceFactory.ts';
 import {
   createWorldUvBoxGeometry,
@@ -75,6 +80,19 @@ export function StarterRoom({
     [batterySaver, size.width, wallSpec.id],
   );
 
+  const pixelFloorTex = useMemo(
+    () => (isPixelMode ? getPixelFloorTexture(floorSpec) : null),
+    [floorSpec, isPixelMode],
+  );
+  const pixelWallTex = useMemo(
+    () => (isPixelMode ? getPixelWallTexture(wallSpec) : null),
+    [isPixelMode, wallSpec],
+  );
+  const pixelCutaway = useMemo(
+    () => getPixelRoomCutawayColors(wallSpec.fallbackColor, floorSpec.fallbackColor),
+    [floorSpec.fallbackColor, wallSpec.fallbackColor],
+  );
+
   useEffect(() => {
     invalidate();
   }, [invalidate, isPixelMode]);
@@ -89,18 +107,19 @@ export function StarterRoom({
     return computeWallSegmentsWithCutouts(-2.0, maxX, 0, 2.7, backOpenings);
   }, [maxX, openings]);
 
+  const floorThickness = isPixelMode ? 0.24 : 0.1;
   const floorGeometry = useMemo(
     () =>
       createWorldUvBoxGeometry(
         floorW,
-        0.1,
+        floorThickness,
         floorD,
         centerX,
-        -0.05,
+        -floorThickness / 2,
         centerZ,
         floorSpec.tilesPerMeter,
       ),
-    [floorW, floorD, centerX, centerZ, floorSpec.tilesPerMeter],
+    [floorW, floorThickness, floorD, centerX, centerZ, floorSpec.tilesPerMeter],
   );
 
   useEffect(() => {
@@ -157,14 +176,22 @@ export function StarterRoom({
     <group ref={rootRef} name="starter-room-root">
       {/* Customizable Floor Slab anchored at (-2.0, -2.0) */}
       <mesh
-        position={[centerX, -0.05, centerZ]}
+        position={[centerX, -floorThickness / 2, centerZ]}
         geometry={floorGeometry}
         receiveShadow
       >
         <meshStandardMaterial
           key={`floor-mat-${floorPbr.key}-${isPixelMode ? 'px' : 'std'}`}
-          color={floorPbr.map ? '#FFFFFF' : floorSpec.fallbackColor}
-          map={floorPbr.map ?? undefined}
+          color={
+            isPixelMode
+              ? pixelFloorTex
+                ? '#FFFFFF'
+                : floorSpec.fallbackColor
+              : floorPbr.map
+                ? '#FFFFFF'
+                : floorSpec.fallbackColor
+          }
+          map={(isPixelMode ? pixelFloorTex : floorPbr.map) ?? undefined}
           bumpMap={isPixelMode ? undefined : floorPbr.bumpMap ?? undefined}
           bumpScale={isPixelMode ? 0 : floorPbr.bumpScale}
           roughnessMap={isPixelMode ? undefined : floorPbr.roughnessMap ?? undefined}
@@ -183,8 +210,16 @@ export function StarterRoom({
         >
           <meshStandardMaterial
             key={`wall-left-mat-${wallPbr.key}-${isPixelMode ? 'px' : 'std'}`}
-            color={wallPbr.map ? '#FFFFFF' : wallSpec.fallbackColor}
-            map={wallPbr.map ?? undefined}
+            color={
+              isPixelMode
+                ? pixelWallTex
+                  ? pixelCutaway.leftWallTint
+                  : wallSpec.fallbackColor
+                : wallPbr.map
+                  ? '#FFFFFF'
+                  : wallSpec.fallbackColor
+            }
+            map={(isPixelMode ? pixelWallTex : wallPbr.map) ?? undefined}
             bumpMap={isPixelMode ? undefined : wallPbr.bumpMap ?? undefined}
             bumpScale={isPixelMode ? 0 : wallPbr.bumpScale}
             roughnessMap={isPixelMode ? undefined : wallPbr.roughnessMap ?? undefined}
@@ -204,8 +239,16 @@ export function StarterRoom({
         >
           <meshStandardMaterial
             key={`wall-back-mat-${wallPbr.key}-${isPixelMode ? 'px' : 'std'}`}
-            color={wallPbr.map ? '#FAF6F0' : wallSpec.fallbackColor}
-            map={wallPbr.map ?? undefined}
+            color={
+              isPixelMode
+                ? pixelWallTex
+                  ? pixelCutaway.backWallTint
+                  : wallSpec.fallbackColor
+                : wallPbr.map
+                  ? '#FAF6F0'
+                  : wallSpec.fallbackColor
+            }
+            map={(isPixelMode ? pixelWallTex : wallPbr.map) ?? undefined}
             bumpMap={isPixelMode ? undefined : wallPbr.bumpMap ?? undefined}
             bumpScale={isPixelMode ? 0 : wallPbr.bumpScale}
             roughnessMap={isPixelMode ? undefined : wallPbr.roughnessMap ?? undefined}
@@ -225,16 +268,34 @@ export function StarterRoom({
         <meshStandardMaterial color={wallSpec.baseboardColor} roughness={0.78} />
       </mesh>
 
-      {/* Cutaway architectural top rim caps in 2D Pixel Mode (Tuber Simulator border) */}
+      {/* Cutaway architectural top rims & thick floor slab trim in 2D Pixel Mode (Tuber Simulator framing) */}
       {isPixelMode && (
         <>
           <mesh position={[-2.08, 2.715, (maxZ - 2.16) / 2]}>
-            <boxGeometry args={[0.16, 0.03, floorD + 0.16]} />
-            <meshStandardMaterial color="#4C515E" roughness={0.92} metalness={0} />
+            <boxGeometry args={[0.16, 0.04, floorD + 0.16]} />
+            <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
           </mesh>
           <mesh position={[centerX, 2.715, -2.08]}>
-            <boxGeometry args={[floorW, 0.03, 0.16]} />
-            <meshStandardMaterial color="#4C515E" roughness={0.92} metalness={0} />
+            <boxGeometry args={[floorW, 0.04, 0.16]} />
+            <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
+          </mesh>
+          {/* Outer wall cutaway end-caps */}
+          <mesh position={[-2.08, 1.35, maxZ + 0.008]}>
+            <boxGeometry args={[0.16, 2.72, 0.02]} />
+            <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
+          </mesh>
+          <mesh position={[maxX + 0.008, 1.35, -2.08]}>
+            <boxGeometry args={[0.02, 2.72, 0.16]} />
+            <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
+          </mesh>
+          {/* Front cutaway floor slab rim along +X and +Z edges */}
+          <mesh position={[centerX, -floorThickness / 2, maxZ + 0.008]}>
+            <boxGeometry args={[floorW + 0.02, floorThickness, 0.02]} />
+            <meshStandardMaterial color={pixelCutaway.floorSlabSide} roughness={0.96} metalness={0} />
+          </mesh>
+          <mesh position={[maxX + 0.008, -floorThickness / 2, centerZ]}>
+            <boxGeometry args={[0.02, floorThickness, floorD + 0.02]} />
+            <meshStandardMaterial color={pixelCutaway.floorSlabSide} roughness={0.96} metalness={0} />
           </mesh>
         </>
       )}
