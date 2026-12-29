@@ -39,6 +39,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uDitherStrength;
   uniform float uSaturationBoost;
   uniform vec3 uOutlineColor;
+  uniform vec3 uSpriteTint;
   uniform float uToneMappingExposure;
 
   varying vec2 vUv;
@@ -91,8 +92,16 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec2 pixelCoord = floor(vUv * uResolution.xy);
     vec2 uv = (pixelCoord + 0.5) * uResolution.zw;
 
-    vec3 linearColor = texture2D(tDiffuse, uv).rgb;
+    vec4 beautySample = texture2D(tDiffuse, uv);
+    vec3 linearColor = beautySample.rgb;
     float rawDepth = texture2D(tDepth, uv).x;
+
+    // Hand-authored 2D pixel sprites (alpha > 1.5) preserve exact pixel colors
+    // with subtle time-of-day tinting and zero double-outline or Bayer dithering.
+    if (beautySample.a > 1.5) {
+      gl_FragColor = vec4(clamp(linearColor, 0.0, 1.0) * uSpriteTint, 1.0);
+      return;
+    }
 
     // Subtle vertically striped studio backdrop in 2D orthographic mode (Tuber Simulator framing)
     if (uIsOrtho > 0.5 && rawDepth >= 0.9999) {
@@ -195,6 +204,7 @@ export function PixelPostProcessor({
   const drawBufRef = useRef(new THREE.Vector2());
   const rtSizeRef = useRef({ width: 0, height: 0 });
   const outlineColorRef = useRef(new THREE.Color('#1F1815'));
+  const spriteTintRef = useRef(new THREE.Color('#FFFFFF'));
   const hiddenSpritesRef = useRef<THREE.Object3D[]>([]);
 
   useEffect(() => {
@@ -242,6 +252,7 @@ export function PixelPostProcessor({
         uDitherStrength: { value: 0.16 },
         uSaturationBoost: { value: 1.12 },
         uOutlineColor: { value: new THREE.Color('#1F1815') },
+        uSpriteTint: { value: new THREE.Color('#FFFFFF') },
         uToneMappingExposure: { value: 1.08 },
       },
       vertexShader: VERTEX_SHADER,
@@ -291,6 +302,13 @@ export function PixelPostProcessor({
 
     const cfg = getPixelShaderConfig(preset, timeOfDay);
     outlineColorRef.current.set(cfg.outlineColor);
+    const spriteTintHex =
+      timeOfDay === 'night'
+        ? '#D8DFF2'
+        : timeOfDay === 'afternoon'
+          ? '#FFF4E8'
+          : '#FFFFFF';
+    spriteTintRef.current.set(spriteTintHex);
 
     const uniforms = resources.pixelMaterial.uniforms;
     const isOrtho = camera instanceof THREE.OrthographicCamera;
@@ -310,6 +328,7 @@ export function PixelPostProcessor({
     uniforms.uDitherStrength.value = cfg.ditherStrength;
     uniforms.uSaturationBoost.value = cfg.saturationBoost;
     uniforms.uOutlineColor.value.copy(outlineColorRef.current);
+    uniforms.uSpriteTint.value.copy(spriteTintRef.current);
     uniforms.uToneMappingExposure.value = gl.toneMappingExposure;
 
     // 1. Beauty pass (captures linear HDR color + hardware depth)

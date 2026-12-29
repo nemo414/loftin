@@ -30,10 +30,10 @@ interface PixelCharacterSpriteProps {
 }
 
 /**
- * Crisp 26x36 balanced pixel-art billboard sprite used in 2D Isometric Pixel Mode.
- * Uses native 1x1 virtual-texel scaling on Classic/Chunky so zero pixels are ever dropped,
- * blurred, or inflated into mixels, and marks userData.isPixelSprite so PixelPostProcessor
- * skips it during the normal pass.
+ * Crisp 32x46 Tuber Simulator-grade pixel-art billboard sprite used in 2D Isometric Pixel Mode.
+ * Uses native 1x1 virtual-texel scaling on Classic/Chunky, writes alpha=2.0 via a custom ShaderMaterial
+ * so PixelPostProcessor bypasses double-outline/dither on sprite pixels, and marks userData.isPixelSprite
+ * so the normalRT pass skips the plane.
  */
 export function PixelCharacterSprite({
   state,
@@ -71,7 +71,7 @@ export function PixelCharacterSprite({
     waypointIdx: 0,
   });
 
-  const { canvas, texture } = useMemo(() => {
+  const { canvas, texture, spriteMaterial } = useMemo(() => {
     const c = document.createElement('canvas');
     c.width = PIXEL_SPRITE_WIDTH;
     c.height = PIXEL_SPRITE_HEIGHT;
@@ -79,15 +79,41 @@ export function PixelCharacterSprite({
     t.minFilter = THREE.NearestFilter;
     t.magFilter = THREE.NearestFilter;
     t.generateMipmaps = false;
-    t.colorSpace = THREE.SRGBColorSpace;
-    return { canvas: c, texture: t };
+    t.colorSpace = THREE.NoColorSpace;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: t } },
+      transparent: false,
+      blending: THREE.NoBlending,
+      depthTest: true,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uMap;
+        varying vec2 vUv;
+        void main() {
+          vec4 tex = texture2D(uMap, vUv);
+          if (tex.a < 0.5) discard;
+          gl_FragColor = vec4(tex.rgb, 2.0);
+        }
+      `,
+    });
+    return { canvas: c, texture: t, spriteMaterial: mat };
   }, []);
 
   useEffect(() => {
     return () => {
       texture.dispose();
+      spriteMaterial.dispose();
     };
-  }, [texture]);
+  }, [spriteMaterial, texture]);
 
   useEffect(() => {
     lastDrawKeyRef.current = '';
@@ -105,7 +131,7 @@ export function PixelCharacterSprite({
 
     // Native 1x1 virtual-texel scaling on Classic/Chunky (2x only on Fine) to avoid fat mixels.
     let worldW = 0.50;
-    let worldH = 0.70;
+    let worldH = 0.71;
     if (camera instanceof THREE.OrthographicCamera) {
       gl.getDrawingBufferSize(drawBufRef.current);
       const { width: rtWidth } = computePixelRenderResolution(
@@ -120,7 +146,7 @@ export function PixelCharacterSprite({
         PIXEL_SPRITE_HEIGHT,
         orthoWorldW,
         rtWidth,
-        poseMode === 'seated' ? 0.78 : 0.86,
+        poseMode === 'seated' ? 0.88 : 0.94,
       );
       worldW = sized.worldW;
       worldH = sized.worldH;
@@ -178,16 +204,19 @@ export function PixelCharacterSprite({
       wanderRef.current.x = position[0];
       wanderRef.current.z = position[2];
       wanderRef.current.rotY = rotationY;
-      // Forward clearance so the chair backrest & headrest never clip through the sprite
+      // Nestled forward clearance inside the chair without clipping its backrest
       if (poseMode === 'seated') {
         const fwdX = -Math.cos(activeRotY);
         const fwdZ = Math.sin(activeRotY);
-        activeX += fwdX * 0.11;
-        activeZ += fwdZ * 0.11;
+        activeX += fwdX * 0.09;
+        activeZ += fwdZ * 0.09;
       }
     }
 
-    const baseY = poseMode === 'seated' ? position[1] + 0.80 : position[1] + worldH * 0.5;
+    const baseY =
+      poseMode === 'seated'
+        ? position[1] + 0.44 + worldH * 0.48
+        : position[1] + worldH * 0.5;
     mesh.position.set(activeX, baseY, activeZ);
 
     const facing = resolvePixelSpriteFacing(activeRotY);
@@ -204,7 +233,7 @@ export function PixelCharacterSprite({
     const animFrame = Math.floor(t * 6) % 4;
     const blink = t % 4.2 > 4.02;
 
-    const drawKey = `${facing}|${pose}|${animFrame}|${blink ? 1 : 0}|${styleKey}`;
+    const drawKey = `${facing}|${pose}|${poseMode}|${animFrame}|${blink ? 1 : 0}|${styleKey}`;
     if (drawKey !== lastDrawKeyRef.current) {
       lastDrawKeyRef.current = drawKey;
       const ctx = canvas.getContext('2d');
@@ -214,6 +243,7 @@ export function PixelCharacterSprite({
           style: characterStyle,
           facing,
           pose,
+          seated: poseMode === 'seated',
           frame: animFrame,
           blink,
         });
@@ -227,18 +257,13 @@ export function PixelCharacterSprite({
       ref={meshRef}
       name="pixel-character-sprite"
       userData={{ isPixelSprite: true }}
-      position={[position[0], position[1] + (poseMode === 'seated' ? 0.80 : 0.43), position[2]]}
-      scale={[0.50, 0.70, 1]}
+      position={[position[0], position[1] + (poseMode === 'seated' ? 0.78 : 0.36), position[2]]}
+      scale={[0.50, 0.71, 1]}
       castShadow={false}
       receiveShadow={false}
     >
       <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial
-        map={texture}
-        alphaTest={0.5}
-        toneMapped={true}
-        side={THREE.DoubleSide}
-      />
+      <primitive object={spriteMaterial} attach="material" />
     </mesh>
   );
 }
