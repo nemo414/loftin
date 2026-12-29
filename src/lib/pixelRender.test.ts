@@ -72,15 +72,15 @@ describe('pixelRender helpers', () => {
     expect(widths[0]).toBeGreaterThan(widths[1]);
     expect(widths[1]).toBeGreaterThan(widths[2]);
 
-    // DPR 1.5 rounds effectivePixelSize to a crisp integer (Math.round(3 * 1.5) = 5) so blocks stay uniform
+    // DPR 1.5 floors effectivePixelSize to a crisp integer (Math.floor(3 * 1.5) = 4) for sharper detail
     const dpr1 = computePixelRenderResolution(1200, 800, 3, 1);
     const dpr15 = computePixelRenderResolution(1800, 1200, 3, 1.5);
     expect(dpr1.effectivePixelSize).toBe(3);
     expect(dpr1.width).toBe(400);
     expect(dpr1.height).toBe(266);
-    expect(dpr15.effectivePixelSize).toBe(5);
-    expect(dpr15.width).toBe(360);
-    expect(dpr15.height).toBe(240);
+    expect(dpr15.effectivePixelSize).toBe(4);
+    expect(dpr15.width).toBe(450);
+    expect(dpr15.height).toBe(300);
 
     // Clamps tiny viewports to minimum 64px
     const tiny = computePixelRenderResolution(120, 80, 4, 2);

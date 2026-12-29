@@ -33,12 +33,12 @@ export function getPixelShaderConfig(
 ): PixelShaderConfig {
   if (preset === 'kairosoft') {
     return {
-      depthEdgeStrength: 1.0,
-      normalEdgeStrength: 0.34,
-      creaseStrength: 0.68,
-      colorSteps: 6,
-      ditherStrength: 0.18,
-      saturationBoost: 1.24,
+      depthEdgeStrength: 0.96,
+      normalEdgeStrength: 0.32,
+      creaseStrength: 0.48,
+      colorSteps: 7,
+      ditherStrength: 0.14,
+      saturationBoost: 1.2,
       outlineColor: timeOfDay === 'night' ? '#0B0D14' : '#111116',
     };
   }
@@ -52,12 +52,12 @@ export function getPixelShaderConfig(
         : '#221814';
 
   return {
-    depthEdgeStrength: 0.92,
-    normalEdgeStrength: 0.28,
-    creaseStrength: 0.56,
-    colorSteps: 8,
-    ditherStrength: 0.26,
-    saturationBoost: 1.14,
+    depthEdgeStrength: 0.88,
+    normalEdgeStrength: 0.26,
+    creaseStrength: 0.38,
+    colorSteps: 10,
+    ditherStrength: 0.2,
+    saturationBoost: 1.12,
     outlineColor,
   };
 }
@@ -152,7 +152,7 @@ export function computePixelRenderResolution(
   const safeDpr = Number.isFinite(dpr) && dpr > 0 ? Math.max(1, dpr) : 1;
   const safeW = Number.isFinite(drawingWidth) && drawingWidth > 0 ? drawingWidth : 640;
   const safeH = Number.isFinite(drawingHeight) && drawingHeight > 0 ? drawingHeight : 480;
-  const effectivePixelSize = Math.max(2, Math.round(pixelScale * safeDpr));
+  const effectivePixelSize = Math.max(2, Math.floor(pixelScale * safeDpr));
   return {
     width: Math.max(64, Math.floor(safeW / effectivePixelSize)),
     height: Math.max(64, Math.floor(safeH / effectivePixelSize)),

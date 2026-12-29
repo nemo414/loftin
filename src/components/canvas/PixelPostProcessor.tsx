@@ -163,14 +163,19 @@ const FRAGMENT_SHADER = /* glsl */ `
     float shadowMask = clamp(1.0 - luma * 1.4, 0.0, 1.0);
     c = mix(c, c * vec3(0.92, 0.94, 1.08), shadowMask * 0.25);
 
-    float dither = (bayer4x4(pixelCoord) - 0.5) * (uDitherStrength / uColorSteps);
+    // Gate Bayer dithering smoothly by luminance so dark pixels never sparkle with RGB confetti.
+    float ditherFade = smoothstep(0.08, 0.28, luma);
+    float dither = (bayer4x4(pixelCoord) - 0.5) * (uDitherStrength / uColorSteps) * ditherFade;
     c = floor(clamp(c + dither, 0.0, 1.0) * uColorSteps + 0.5) / uColorSteps;
+
+    // Lift deep shadows slightly before ink outlines so dark materials stay rich charcoal/indigo.
+    c = max(c, vec3(0.06, 0.055, 0.072));
 
     if (dei > 0.05) {
       vec3 inkColor = mix(uOutlineColor, c * 0.22, 0.15);
       c = mix(c, inkColor, clamp(dei * uDepthEdgeStrength, 0.0, 1.0));
     } else if (cei > 0.5) {
-      c = mix(c, uOutlineColor, uCreaseStrength * 0.58);
+      c = mix(c, uOutlineColor, uCreaseStrength * 0.48);
     } else if (nei > 0.5) {
       c = clamp(c + vec3(uNormalEdgeStrength * 0.18), 0.0, 1.0);
     }
