@@ -84,6 +84,8 @@ export function resolvePixelSurfacePattern(finishId: string): PixelSurfacePatter
 export interface PixelCutawayPalette {
   wallTopCap: string;
   floorSlabSide: string;
+  floorSlabLip: string;
+  wallCornerSeam: string;
   leftWallTint: string;
   backWallTint: string;
 }
@@ -97,6 +99,8 @@ export function getPixelRoomCutawayColors(
   return {
     wallTopCap: shadeHex(liftedWall, 0.78, 12),
     floorSlabSide: shadeHex(liftedFloor, 0.52, 8),
+    floorSlabLip: shadeHex(liftedFloor, 0.78, 10),
+    wallCornerSeam: shadeHex(liftedWall, 0.52, -4),
     leftWallTint: '#FFFFFF',
     backWallTint: '#ECE6DF',
   };

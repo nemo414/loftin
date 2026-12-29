@@ -30,6 +30,9 @@ describe('pixelSurfaceTextures helpers', () => {
     const cutaway = getPixelRoomCutawayColors('#191B1E', '#25423A');
     expect(cutaway.wallTopCap).toMatch(/^#[0-9A-Fa-f]{6}$/);
     expect(cutaway.floorSlabSide).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    expect(cutaway.floorSlabLip).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    expect(cutaway.wallCornerSeam).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    expect(cutaway.floorSlabLip).not.toBe(cutaway.floorSlabSide);
     expect(cutaway.leftWallTint).toBe('#FFFFFF');
     expect(cutaway.backWallTint).not.toBe('#FFFFFF');
   });

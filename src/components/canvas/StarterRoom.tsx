@@ -288,6 +288,11 @@ export function StarterRoom({
             <boxGeometry args={[0.02, 2.73 + floorThickness, 0.16]} />
             <meshStandardMaterial color={pixelCutaway.wallTopCap} roughness={0.94} metalness={0} />
           </mesh>
+          {/* Crisp vertical inner wall corner seam for clean 2-wall isometric separation */}
+          <mesh position={[-1.992, 1.35, -1.992]}>
+            <boxGeometry args={[0.02, 2.7, 0.02]} />
+            <meshStandardMaterial color={pixelCutaway.wallCornerSeam} roughness={0.96} metalness={0} />
+          </mesh>
           {/* Front cutaway floor slab rim along +X and +Z edges (spans under left wall cleanly) */}
           <mesh position={[(maxX - 2.16) / 2, -floorThickness / 2, maxZ + 0.008]}>
             <boxGeometry args={[floorW + 0.18, floorThickness, 0.02]} />
@@ -296,6 +301,28 @@ export function StarterRoom({
           <mesh position={[maxX + 0.008, -floorThickness / 2, centerZ]}>
             <boxGeometry args={[0.02, floorThickness, floorD + 0.02]} />
             <meshStandardMaterial color={pixelCutaway.floorSlabSide} roughness={0.96} metalness={0} />
+          </mesh>
+          {/* 2-tone cutaway floor slab upper bevel lip (PTS diorama framing) */}
+          <mesh position={[(maxX - 2.16) / 2, -0.0175, maxZ + 0.013]}>
+            <boxGeometry args={[floorW + 0.18, 0.035, 0.012]} />
+            <meshStandardMaterial color={pixelCutaway.floorSlabLip} roughness={0.94} metalness={0} />
+          </mesh>
+          <mesh position={[maxX + 0.013, -0.0175, centerZ]}>
+            <boxGeometry args={[0.012, 0.035, floorD + 0.024]} />
+            <meshStandardMaterial color={pixelCutaway.floorSlabLip} roughness={0.94} metalness={0} />
+          </mesh>
+          {/* Soft floating diorama drop-shadow grounding the cutaway slab */}
+          <mesh
+            position={[centerX + 0.08, -floorThickness - 0.04, centerZ + 0.08]}
+            rotation={[-Math.PI / 2, 0, 0]}
+          >
+            <planeGeometry args={[floorW + 0.35, floorD + 0.35]} />
+            <meshBasicMaterial
+              color="#121521"
+              transparent
+              opacity={0.22}
+              depthWrite={false}
+            />
           </mesh>
         </group>
       )}
