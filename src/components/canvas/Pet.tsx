@@ -20,10 +20,24 @@ import {
   type PetBehaviorPhase,
 } from '../../lib/petBehavior.ts';
 import {
+  PIXEL_PET_FOOT_ROW,
+  PIXEL_PET_HEIGHT,
+  PIXEL_PET_WIDTH,
+  drawPixelPetFrame,
+  resolvePixelPetFacingRight,
+  resolvePixelPetPalette,
+  type PixelPetPose,
+} from '../../lib/pixelPetSprite.ts';
+import {
+  computePixelRenderResolution,
+  computePixelSpriteWorldSize,
+} from '../../lib/pixelRender.ts';
+import {
   playPetBarkSound,
   playPetMeowSound,
   playPetPurrChime,
 } from '../../lib/soundEffects.ts';
+import { useUserStore } from '../../store/useUserStore.ts';
 import type { PetCoatId, PlacedItem, RoomGridBounds } from '../../types/loftin.ts';
 
 export type PetMood = 'sleep' | 'awake' | 'celebrate';
@@ -163,6 +177,8 @@ function PetSpeechBubble({
     };
   }, [pixelMaterial, texture]);
 
+  const parentQuatRef = useRef(new THREE.Quaternion());
+
   useFrame(({ camera, clock }) => {
     const mesh = meshRef.current;
     if (!mesh) return;
@@ -171,7 +187,12 @@ function PetSpeechBubble({
     mesh.visible = visible;
     if (!visible) return;
 
-    mesh.quaternion.copy(camera.quaternion);
+    if (mesh.parent) {
+      mesh.parent.getWorldQuaternion(parentQuatRef.current);
+      mesh.quaternion.copy(parentQuatRef.current).invert().multiply(camera.quaternion);
+    } else {
+      mesh.quaternion.copy(camera.quaternion);
+    }
     const t = clock.elapsedTime;
     const bob = Math.sin(t * 7.5) * 0.018;
     const pop = Math.min(1, (2200 - Math.min(2200, remaining)) / 140);
@@ -282,6 +303,7 @@ function usePetAutonomy({
   roomBounds,
   placedItems,
   isFocusLocked,
+  billboard2D = false,
 }: {
   petId: string;
   mood: PetMood;
@@ -290,6 +312,7 @@ function usePetAutonomy({
   roomBounds: RoomGridBounds;
   placedItems: readonly PlacedItem[];
   isFocusLocked: boolean;
+  billboard2D?: boolean;
 }) {
   const moveGroupRef = useRef<THREE.Group>(null);
   const gaitGroupRef = useRef<THREE.Group>(null);
@@ -360,7 +383,7 @@ function usePetAutonomy({
       gaitGroup.rotation.z = THREE.MathUtils.lerp(gaitGroup.rotation.z, 0, Math.min(1, dt * 8));
       gaitGroup.rotation.x = THREE.MathUtils.lerp(gaitGroup.rotation.x, 0, Math.min(1, dt * 8));
       moveGroup.position.set(ai.x, position[1], ai.z);
-      moveGroup.rotation.y = ai.rotY;
+      moveGroup.rotation.y = billboard2D ? 0 : ai.rotY;
       return;
     }
 
@@ -402,10 +425,16 @@ function usePetAutonomy({
         ai.z += (dz / dist) * step;
         ai.walkCycle += dt * 11.5;
 
-        // Cute bouncy pet trot gait
-        gaitGroup.position.y = Math.abs(Math.sin(ai.walkCycle)) * 0.032;
-        gaitGroup.rotation.z = Math.sin(ai.walkCycle) * 0.075;
-        gaitGroup.rotation.x = Math.sin(ai.walkCycle * 2) * 0.04;
+        // Cute bouncy pet trot gait (3D models tilt; 2D pixel sprite stays upright & crisp)
+        if (billboard2D) {
+          gaitGroup.position.y = Math.abs(Math.sin(ai.walkCycle)) * 0.014;
+          gaitGroup.rotation.z = 0;
+          gaitGroup.rotation.x = 0;
+        } else {
+          gaitGroup.position.y = Math.abs(Math.sin(ai.walkCycle)) * 0.032;
+          gaitGroup.rotation.z = Math.sin(ai.walkCycle) * 0.075;
+          gaitGroup.rotation.x = Math.sin(ai.walkCycle * 2) * 0.04;
+        }
       }
     } else {
       // 'vocalize' phase: curious head-tilt bounce while meowing/barking
@@ -413,7 +442,7 @@ function usePetAutonomy({
       ai.vocalElapsed += dt;
       const chirpBounce =
         ai.vocalElapsed < 0.7 ? Math.abs(Math.sin(ai.vocalElapsed * Math.PI * 3)) * 0.038 : 0;
-      const lookUp = ai.vocalElapsed < 0.9 ? -0.11 : 0;
+      const lookUp = billboard2D ? 0 : ai.vocalElapsed < 0.9 ? -0.11 : 0;
       gaitGroup.position.y = THREE.MathUtils.lerp(gaitGroup.position.y, chirpBounce, Math.min(1, dt * 14));
       gaitGroup.rotation.z = THREE.MathUtils.lerp(gaitGroup.rotation.z, 0, Math.min(1, dt * 10));
       gaitGroup.rotation.x = THREE.MathUtils.lerp(gaitGroup.rotation.x, lookUp, Math.min(1, dt * 10));
@@ -424,7 +453,7 @@ function usePetAutonomy({
     }
 
     moveGroup.position.set(ai.x, position[1], ai.z);
-    moveGroup.rotation.y = ai.rotY;
+    moveGroup.rotation.y = billboard2D ? 0 : ai.rotY;
   });
 
   return {
@@ -867,6 +896,219 @@ function ProceduralPetFallback({
   );
 }
 
+function PixelPetMesh({
+  petId,
+  coatId = 'cream_calico',
+  mood,
+  position,
+  rotationY,
+  roomBounds,
+  placedItems,
+  isFocusLocked,
+  onPet,
+}: {
+  petId: string;
+  coatId?: PetCoatId;
+  mood: PetMood;
+  position: readonly [number, number, number];
+  rotationY: number;
+  roomBounds: RoomGridBounds;
+  placedItems: readonly PlacedItem[];
+  isFocusLocked: boolean;
+  onPet: () => void;
+}) {
+  const spriteRef = useRef<THREE.Mesh>(null);
+  const drawBufRef = useRef(new THREE.Vector2());
+  const lastKeyRef = useRef('');
+  const [burstUntil, setBurstUntil] = useState(0);
+  const pixelScale = useUserStore((s) => s.pixelScale ?? 3);
+  const palette = useMemo(() => resolvePixelPetPalette(petId, coatId), [coatId, petId]);
+
+  const { moveGroupRef, gaitGroupRef, aiRef, speech, triggerVocalize } = usePetAutonomy({
+    petId,
+    mood,
+    position,
+    rotationY,
+    roomBounds,
+    placedItems,
+    isFocusLocked,
+    billboard2D: true,
+  });
+
+  const { canvas, ctx, texture, material } = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = PIXEL_PET_WIDTH;
+    c.height = PIXEL_PET_HEIGHT;
+    const context = c.getContext('2d');
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.needsUpdate = true;
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: tex } },
+      transparent: false,
+      blending: THREE.NoBlending,
+      depthTest: true,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uMap;
+        varying vec2 vUv;
+        void main() {
+          vec4 tex = texture2D(uMap, vUv);
+          if (tex.a < 0.5) discard;
+          gl_FragColor = vec4(tex.rgb, 2.0);
+        }
+      `,
+    });
+    return { canvas: c, ctx: context, texture: tex, material: mat };
+  }, []);
+
+  useEffect(() => {
+    if (!ctx) return;
+    drawPixelPetFrame(ctx, {
+      petId,
+      palette,
+      pose: mood === 'sleep' || isFocusLocked ? 'sleep' : 'sit_idle',
+      facingRight: resolvePixelPetFacingRight(rotationY),
+      frame: 0,
+      blink: false,
+    });
+    texture.needsUpdate = true;
+    lastKeyRef.current = '';
+  }, [ctx, isFocusLocked, mood, palette, petId, rotationY, texture]);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+      material.dispose();
+      canvas.width = 0;
+      canvas.height = 0;
+    };
+  }, [canvas, material, texture]);
+
+  useFrame(({ camera, clock, gl }) => {
+    const mesh = spriteRef.current;
+    if (!mesh) return;
+
+    mesh.quaternion.copy(camera.quaternion);
+
+    let worldW = 0.52;
+    let worldH = 0.48;
+    if (camera instanceof THREE.OrthographicCamera) {
+      gl.getDrawingBufferSize(drawBufRef.current);
+      const { width: rtWidth } = computePixelRenderResolution(
+        drawBufRef.current.x,
+        drawBufRef.current.y,
+        pixelScale,
+        gl.getPixelRatio(),
+      );
+      const orthoWorldW = (camera.right - camera.left) / Math.max(camera.zoom, 0.01);
+      const dims = computePixelSpriteWorldSize(
+        PIXEL_PET_WIDTH,
+        PIXEL_PET_HEIGHT,
+        orthoWorldW,
+        rtWidth,
+        0.48,
+      );
+      worldW = dims.worldW;
+      worldH = dims.worldH;
+    }
+
+    // Pin PIXEL_PET_FOOT_ROW cleanly onto the floor plane at 30deg orthographic pitch
+    const footOffsetY =
+      ((PIXEL_PET_FOOT_ROW - PIXEL_PET_HEIGHT / 2) / PIXEL_PET_HEIGHT) * worldH * 0.8660254;
+    mesh.position.set(0, footOffsetY, 0);
+    mesh.scale.set(worldW, worldH, 1);
+
+    if (!ctx) return;
+    const t = clock.elapsedTime;
+    const ai = aiRef.current;
+    const isPetted = Date.now() < burstUntil;
+    const pose: PixelPetPose =
+      mood === 'sleep' || isFocusLocked
+        ? 'sleep'
+        : ai.phase === 'walk'
+          ? 'walk'
+          : ai.phase === 'vocalize' || isPetted || mood === 'celebrate'
+            ? 'vocalize'
+            : 'sit_idle';
+
+    const frame =
+      pose === 'walk'
+        ? Math.floor(t * 7.5) % 4
+        : pose === 'sleep'
+          ? Math.floor(t * 1.4) % 4
+          : Math.floor(t * 2.6) % 4;
+    const blinkCycle = t % 4.4;
+    const blink = pose !== 'sleep' && blinkCycle > 4.22;
+    const facingRight = resolvePixelPetFacingRight(ai.rotY);
+
+    const drawKey = `${petId}:${coatId}:${pose}:${facingRight ? 1 : 0}:${frame}:${blink ? 1 : 0}`;
+    if (drawKey !== lastKeyRef.current) {
+      lastKeyRef.current = drawKey;
+      drawPixelPetFrame(ctx, {
+        petId,
+        palette,
+        pose,
+        facingRight,
+        frame,
+        blink,
+      });
+      texture.needsUpdate = true;
+    }
+  });
+
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    setBurstUntil(Date.now() + 1600);
+    triggerVocalize(true);
+    onPet();
+  };
+
+  return (
+    <group
+      ref={moveGroupRef}
+      name={`room-pet-pixel-${petId}`}
+      position={[position[0], position[1], position[2]]}
+      onClick={handleClick}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = 'auto';
+      }}
+    >
+      <group ref={gaitGroupRef}>
+        <mesh
+          ref={spriteRef}
+          name="pixel-pet-sprite"
+          userData={{ isPixelSprite: true }}
+          position={[0, 0.18, 0]}
+          castShadow={false}
+          receiveShadow={false}
+        >
+          <planeGeometry args={[1, 1]} />
+          <primitive object={material} attach="material" />
+        </mesh>
+      </group>
+      <PetSparkles burstUntil={burstUntil} />
+      <PetSpeechBubble text={speech.text} until={speech.until} isPixelMode={true} />
+    </group>
+  );
+}
+
 interface PetProps {
   petId: string | null;
   petName?: string;
@@ -898,6 +1140,22 @@ export function Pet({
 
   const resolvedName = petName?.trim() || (petId === 'pet_shiba' ? 'Kuro' : 'Mochi');
   const notify = () => onPetted?.(resolvedName);
+
+  if (isPixelMode) {
+    return (
+      <PixelPetMesh
+        petId={petId}
+        coatId={coatId}
+        mood={mood}
+        position={position}
+        rotationY={rotationY}
+        roomBounds={roomBounds}
+        placedItems={placedItems}
+        isFocusLocked={isFocusLocked}
+        onPet={notify}
+      />
+    );
+  }
 
   if (petId === 'pet_cat' || petId === 'pet_shiba') {
     const modelUrl = petId === 'pet_shiba' ? PET_SHIBA_GLB_URL : PET_CAT_GLB_URL;
