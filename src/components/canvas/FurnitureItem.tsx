@@ -9,6 +9,7 @@ import {
 } from '../../data/catalog.ts';
 import { getChairTuckOffset } from '../../lib/gridUtils.ts';
 import { getPixelWindowSkyColor } from '../../lib/pixelRender.ts';
+import { getPixelWindowTexture } from '../../lib/pixelSurfaceTextures.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
 import type { TimeOfDay } from '../../types/loftin.ts';
 import { GlbModel } from './GlbModel.tsx';
@@ -96,15 +97,20 @@ function GlbWindowModel({
   const applyTint = useCallback((tod: TimeOfDay, pixelMode: boolean) => {
     const tint = WINDOW_GLASS_TINT[tod];
     const pixelSky = getPixelWindowSkyColor(tod);
+    const pixelTex = pixelMode ? getPixelWindowTexture(tod) : null;
     for (const mat of clearMatsRef.current) {
       if (pixelMode) {
-        mat.color.set(pixelSky);
-        mat.emissive.set(pixelSky);
-        mat.emissiveIntensity = 0.65;
+        mat.map = pixelTex;
+        mat.emissiveMap = pixelTex;
+        mat.color.set(pixelTex ? '#FFFFFF' : pixelSky);
+        mat.emissive.set(pixelTex ? '#FFFFFF' : pixelSky);
+        mat.emissiveIntensity = 0.55;
         mat.transparent = false;
         mat.opacity = 1;
         mat.depthWrite = true;
       } else {
+        mat.map = null;
+        mat.emissiveMap = null;
         mat.color.set(tint.color);
         mat.emissive.set('#000000');
         mat.emissiveIntensity = 0;
@@ -116,13 +122,17 @@ function GlbWindowModel({
     }
     for (const mat of frostedMatsRef.current) {
       if (pixelMode) {
-        mat.color.set(pixelSky);
-        mat.emissive.set(pixelSky);
-        mat.emissiveIntensity = 0.65;
+        mat.map = pixelTex;
+        mat.emissiveMap = pixelTex;
+        mat.color.set(pixelTex ? '#FFFFFF' : pixelSky);
+        mat.emissive.set(pixelTex ? '#FFFFFF' : pixelSky);
+        mat.emissiveIntensity = 0.55;
         mat.transparent = false;
         mat.opacity = 1;
         mat.depthWrite = true;
       } else {
+        mat.map = null;
+        mat.emissiveMap = null;
         mat.color.set(tint.color);
         mat.emissive.set('#000000');
         mat.emissiveIntensity = 0;
@@ -149,10 +159,13 @@ function GlbWindowModel({
         const isFrosted = child.name.startsWith('WinGlass_Frosted');
         const tint = WINDOW_GLASS_TINT[timeOfDay];
         const pixelSky = getPixelWindowSkyColor(timeOfDay);
+        const pixelTex = isPixelMode ? getPixelWindowTexture(timeOfDay) : null;
         const mat = new THREE.MeshStandardMaterial({
-          color: isPixelMode ? pixelSky : tint.color,
-          emissive: isPixelMode ? pixelSky : '#000000',
-          emissiveIntensity: isPixelMode ? 0.65 : 0,
+          map: pixelTex,
+          emissiveMap: pixelTex,
+          color: isPixelMode ? (pixelTex ? '#FFFFFF' : pixelSky) : tint.color,
+          emissive: isPixelMode ? (pixelTex ? '#FFFFFF' : pixelSky) : '#000000',
+          emissiveIntensity: isPixelMode ? 0.55 : 0,
           transparent: !isPixelMode,
           opacity: isPixelMode
             ? 1
@@ -703,7 +716,8 @@ function ProceduralMesh({
             <planeGeometry args={[1.38, 1.34]} />
             {isPixelMode ? (
               <meshBasicMaterial
-                color={getPixelWindowSkyColor(timeOfDay)}
+                color={getPixelWindowTexture(timeOfDay) ? '#FFFFFF' : getPixelWindowSkyColor(timeOfDay)}
+                map={getPixelWindowTexture(timeOfDay) ?? undefined}
                 side={THREE.DoubleSide}
               />
             ) : (
@@ -1908,7 +1922,8 @@ function ProceduralMesh({
             <planeGeometry args={[w - 0.1, h - 0.1]} />
             {isPixelMode ? (
               <meshBasicMaterial
-                color={getPixelWindowSkyColor(timeOfDay)}
+                color={getPixelWindowTexture(timeOfDay) ? '#FFFFFF' : getPixelWindowSkyColor(timeOfDay)}
+                map={getPixelWindowTexture(timeOfDay) ?? undefined}
                 side={THREE.DoubleSide}
               />
             ) : (
