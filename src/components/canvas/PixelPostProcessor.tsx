@@ -103,12 +103,13 @@ const FRAGMENT_SHADER = /* glsl */ `
       return;
     }
 
-    // Subtle vertically striped studio backdrop in 2D orthographic mode (Tuber Simulator framing)
+    // Cozy checkerboard studio backdrop in 2D orthographic mode (Tuber Simulator framing)
     if (uIsOrtho > 0.5 && rawDepth >= 0.9999) {
       vec3 bgCol = acesFilmic(max(linearColor * uToneMappingExposure, vec3(0.0)));
       bgCol = pow(clamp(bgCol, 0.0, 1.0), vec3(1.0 / 2.2));
-      float stripe = mod(floor(pixelCoord.x / 20.0), 2.0);
-      bgCol *= mix(0.94, 1.04, stripe);
+      vec2 tile = floor(pixelCoord / 32.0);
+      float checker = mod(tile.x + tile.y, 2.0);
+      bgCol *= mix(0.92, 1.05, checker);
       gl_FragColor = vec4(clamp(bgCol, 0.0, 1.0), 1.0);
       return;
     }

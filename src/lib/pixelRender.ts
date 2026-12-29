@@ -37,13 +37,13 @@ export function getPixelShaderConfig(
       normalEdgeStrength: 0.3,
       creaseStrength: 0.44,
       colorSteps: 8,
-      ditherStrength: 0.12,
-      saturationBoost: 1.2,
+      ditherStrength: 0.06,
+      saturationBoost: 1.22,
       outlineColor: timeOfDay === 'night' ? '#0B0D14' : '#111116',
     };
   }
 
-  // Default: 'diorama' (Cozy Diorama with warm espresso outlines & Tuber-grade clarity)
+  // Default: 'diorama' (Cozy Diorama with clean Tuber-grade cel bands and warm ink outlines)
   const outlineColor =
     timeOfDay === 'night'
       ? '#0E121C'
@@ -52,12 +52,12 @@ export function getPixelShaderConfig(
         : '#1F1815';
 
   return {
-    depthEdgeStrength: 0.86,
+    depthEdgeStrength: 0.88,
     normalEdgeStrength: 0.24,
     creaseStrength: 0.34,
-    colorSteps: 12,
-    ditherStrength: 0.16,
-    saturationBoost: 1.12,
+    colorSteps: 10,
+    ditherStrength: 0.07,
+    saturationBoost: 1.15,
     outlineColor,
   };
 }
@@ -69,25 +69,25 @@ export function getPixelBackdropColor(
   if (preset === 'kairosoft') {
     switch (timeOfDay) {
       case 'morning':
-        return '#E6ECF0';
+        return '#DCE7EE';
       case 'noon':
-        return '#EDF1F4';
+        return '#E4EDF2';
       case 'afternoon':
-        return '#E3D7CB';
+        return '#DFCDBF';
       case 'night':
-        return '#1D2230';
+        return '#1E2438';
     }
   }
 
   switch (timeOfDay) {
     case 'morning':
-      return '#383C48';
+      return '#7498BD';
     case 'noon':
-      return '#3B3E4A';
+      return '#82A8CE';
     case 'afternoon':
-      return '#3E3239';
+      return '#C89B7B';
     case 'night':
-      return '#1B1E2A';
+      return '#222844';
   }
 }
 
