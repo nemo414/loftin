@@ -409,7 +409,7 @@ function AtmosphereLights({
       hemiRef.current.groundColor.lerp(hemiGroundRef.current, t);
       hemiRef.current.intensity = THREE.MathUtils.lerp(
         hemiRef.current.intensity,
-        preset.hemiIntensity + (isPixelMode ? 0.26 : 0),
+        preset.hemiIntensity + (isPixelMode ? 0.38 : 0),
         t,
       );
     }
@@ -419,7 +419,7 @@ function AtmosphereLights({
       ambientRef.current.color.lerp(ambientColorRef.current, t);
       ambientRef.current.intensity = THREE.MathUtils.lerp(
         ambientRef.current.intensity,
-        preset.ambientIntensity + (isPixelMode ? 0.38 : 0),
+        preset.ambientIntensity + (isPixelMode ? 0.55 : 0),
         t,
       );
     }
@@ -429,7 +429,7 @@ function AtmosphereLights({
       sunRef.current.color.lerp(sunColorRef.current, t);
       sunRef.current.intensity = THREE.MathUtils.lerp(
         sunRef.current.intensity,
-        preset.sunIntensity,
+        isPixelMode ? Math.min(preset.sunIntensity, 1.15) : preset.sunIntensity,
         t,
       );
 
@@ -440,10 +440,15 @@ function AtmosphereLights({
       sunTargetObjRef.current.position.set(anchorX, 0, anchorZ);
       sunTargetObjRef.current.updateMatrixWorld();
 
-      const offsetX = timeOfDay === 'morning' ? -0.8 : timeOfDay === 'afternoon' ? 0.85 : 0.35;
-      const offsetY = timeOfDay === 'noon' ? 5.2 : 3.6;
-      const offsetZ = -4.6;
-      sunPosRef.current.set(anchorX + offsetX, offsetY, anchorZ + offsetZ);
+      if (isPixelMode) {
+        // Front-top isometric key light illuminates both interior walls, desk, cat, and character face
+        sunPosRef.current.set(anchorX + 7.5, 11.5, anchorZ + 5.5);
+      } else {
+        const offsetX = timeOfDay === 'morning' ? -0.8 : timeOfDay === 'afternoon' ? 0.85 : 0.35;
+        const offsetY = timeOfDay === 'noon' ? 5.2 : 3.6;
+        const offsetZ = -4.6;
+        sunPosRef.current.set(anchorX + offsetX, offsetY, anchorZ + offsetZ);
+      }
       sunRef.current.position.lerp(sunPosRef.current, t);
 
       const shadowHalf = gridSize >= 20 ? 7.2 : Math.max(3.8, floorSpan * 0.65);
@@ -730,38 +735,36 @@ export function Scene({
         }}
       >
         <FrameLoopController targetFps={targetFps} />
-        {/* Offline procedural studio Environment for soft realistic material reflections */}
-        {!isPixelMode && (
-          <Environment resolution={128} frames={1}>
-            <Lightformer
-              form="rect"
-              intensity={timeOfDay === 'night' ? 0.6 : 1.6}
-              color={timeOfDay === 'night' ? '#8CA8DE' : '#FFF1D6'}
-              position={[0.4, 2.2, -5]}
-              scale={[5, 3, 1]}
-            />
-            <Lightformer
-              form="rect"
-              intensity={timeOfDay === 'night' ? 1.4 : 0.9}
-              color="#FFC87A"
-              position={[-4, 1.8, 0]}
-              rotation={[0, Math.PI / 2, 0]}
-              scale={[4, 2.5, 1]}
-            />
-            <Lightformer
-              form="ring"
-              intensity={timeOfDay === 'night' ? 0.4 : 0.8}
-              color="#F5EDE0"
-              position={[0, 6, 0]}
-              rotation={[Math.PI / 2, 0, 0]}
-              scale={6}
-            />
-          </Environment>
-        )}
+        {/* Offline procedural studio Environment (low-res in Pixel Mode so metallic/dark surfaces never crush black) */}
+        <Environment resolution={isPixelMode ? 64 : 128} frames={1}>
+          <Lightformer
+            form="rect"
+            intensity={timeOfDay === 'night' ? 0.6 : 1.6}
+            color={timeOfDay === 'night' ? '#8CA8DE' : '#FFF1D6'}
+            position={[0.4, 2.2, -5]}
+            scale={[5, 3, 1]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={timeOfDay === 'night' ? 1.4 : 0.9}
+            color="#FFC87A"
+            position={[-4, 1.8, 0]}
+            rotation={[0, Math.PI / 2, 0]}
+            scale={[4, 2.5, 1]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={timeOfDay === 'night' ? 0.4 : 0.8}
+            color="#F5EDE0"
+            position={[0, 6, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={6}
+          />
+        </Environment>
         {!isPixelMode && (
           <SkyBackdrop timeOfDay={timeOfDay} domeRadius={Math.max(48, floorSpan * 3.5)} />
         )}
-        <WeatherEffects weather={activeWeather} />
+        {!isPixelMode && <WeatherEffects weather={activeWeather} />}
         <AtmosphereLights
           timeOfDay={timeOfDay}
           batterySaver={batterySaver}

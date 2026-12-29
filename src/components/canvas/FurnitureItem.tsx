@@ -83,24 +83,53 @@ function GlbWindowModel({
   url,
   fallback,
   timeOfDay,
+  isPixelMode = false,
 }: {
   url: string;
   fallback: ReactNode;
   timeOfDay: TimeOfDay;
+  isPixelMode?: boolean;
 }) {
   const clearMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const frostedMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
 
-  const applyTint = useCallback((tod: TimeOfDay) => {
+  const applyTint = useCallback((tod: TimeOfDay, pixelMode: boolean) => {
     const tint = WINDOW_GLASS_TINT[tod];
+    const pixelSky = getPixelWindowSkyColor(tod);
     for (const mat of clearMatsRef.current) {
-      mat.color.set(tint.color);
-      mat.opacity = tint.opacity;
+      if (pixelMode) {
+        mat.color.set(pixelSky);
+        mat.emissive.set(pixelSky);
+        mat.emissiveIntensity = 0.65;
+        mat.transparent = false;
+        mat.opacity = 1;
+        mat.depthWrite = true;
+      } else {
+        mat.color.set(tint.color);
+        mat.emissive.set('#000000');
+        mat.emissiveIntensity = 0;
+        mat.transparent = true;
+        mat.opacity = tint.opacity;
+        mat.depthWrite = false;
+      }
       mat.needsUpdate = true;
     }
     for (const mat of frostedMatsRef.current) {
-      mat.color.set(tint.color);
-      mat.opacity = Math.min(0.56, tint.opacity + 0.3);
+      if (pixelMode) {
+        mat.color.set(pixelSky);
+        mat.emissive.set(pixelSky);
+        mat.emissiveIntensity = 0.65;
+        mat.transparent = false;
+        mat.opacity = 1;
+        mat.depthWrite = true;
+      } else {
+        mat.color.set(tint.color);
+        mat.emissive.set('#000000');
+        mat.emissiveIntensity = 0;
+        mat.transparent = true;
+        mat.opacity = Math.min(0.56, tint.opacity + 0.3);
+        mat.depthWrite = false;
+      }
       mat.needsUpdate = true;
     }
   }, []);
@@ -119,13 +148,20 @@ function GlbWindowModel({
         child.receiveShadow = false;
         const isFrosted = child.name.startsWith('WinGlass_Frosted');
         const tint = WINDOW_GLASS_TINT[timeOfDay];
+        const pixelSky = getPixelWindowSkyColor(timeOfDay);
         const mat = new THREE.MeshStandardMaterial({
-          color: tint.color,
-          transparent: true,
-          opacity: isFrosted ? Math.min(0.56, tint.opacity + 0.3) : tint.opacity,
+          color: isPixelMode ? pixelSky : tint.color,
+          emissive: isPixelMode ? pixelSky : '#000000',
+          emissiveIntensity: isPixelMode ? 0.65 : 0,
+          transparent: !isPixelMode,
+          opacity: isPixelMode
+            ? 1
+            : isFrosted
+              ? Math.min(0.56, tint.opacity + 0.3)
+              : tint.opacity,
           roughness: isFrosted ? 0.42 : 0.08,
           metalness: isFrosted ? 0.04 : 0.06,
-          depthWrite: false,
+          depthWrite: isPixelMode,
           side: THREE.DoubleSide,
         });
         child.material = mat;
@@ -144,8 +180,8 @@ function GlbWindowModel({
   );
 
   useEffect(() => {
-    applyTint(timeOfDay);
-  }, [applyTint, timeOfDay]);
+    applyTint(timeOfDay, isPixelMode);
+  }, [applyTint, isPixelMode, timeOfDay]);
 
   useEffect(() => {
     return () => {
@@ -2162,6 +2198,7 @@ export function FurnitureItem({
           url={catalogItem.modelUrl}
           fallback={procedural}
           timeOfDay={timeOfDay}
+          isPixelMode={isPixelMode}
         />
       );
     }

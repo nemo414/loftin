@@ -76,18 +76,8 @@ export function StarterRoom({
   );
 
   useEffect(() => {
-    const maps = [floorPbr.map, wallPbr.map];
-    for (const tex of maps) {
-      if (!tex) continue;
-      tex.minFilter = isPixelMode
-        ? THREE.NearestFilter
-        : THREE.LinearMipmapLinearFilter;
-      tex.magFilter = isPixelMode ? THREE.NearestFilter : THREE.LinearFilter;
-      tex.generateMipmaps = !isPixelMode;
-      tex.needsUpdate = true;
-    }
     invalidate();
-  }, [floorPbr.map, invalidate, isPixelMode, wallPbr.map]);
+  }, [invalidate, isPixelMode]);
 
   const leftSegments = useMemo(() => {
     const leftOpenings = openings.filter((o) => o.wallId === 'wall_left');
@@ -178,8 +168,8 @@ export function StarterRoom({
           bumpMap={isPixelMode ? undefined : floorPbr.bumpMap ?? undefined}
           bumpScale={isPixelMode ? 0 : floorPbr.bumpScale}
           roughnessMap={isPixelMode ? undefined : floorPbr.roughnessMap ?? undefined}
-          roughness={isPixelMode ? 0.94 : floorPbr.roughness}
-          metalness={floorPbr.metalness}
+          roughness={isPixelMode ? 0.96 : floorPbr.roughness}
+          metalness={isPixelMode ? 0 : floorPbr.metalness}
         />
       </mesh>
 
@@ -198,8 +188,8 @@ export function StarterRoom({
             bumpMap={isPixelMode ? undefined : wallPbr.bumpMap ?? undefined}
             bumpScale={isPixelMode ? 0 : wallPbr.bumpScale}
             roughnessMap={isPixelMode ? undefined : wallPbr.roughnessMap ?? undefined}
-            roughness={isPixelMode ? 0.94 : wallPbr.roughness}
-            metalness={wallPbr.metalness}
+            roughness={isPixelMode ? 0.96 : wallPbr.roughness}
+            metalness={isPixelMode ? 0 : wallPbr.metalness}
           />
         </mesh>
       ))}
@@ -219,8 +209,8 @@ export function StarterRoom({
             bumpMap={isPixelMode ? undefined : wallPbr.bumpMap ?? undefined}
             bumpScale={isPixelMode ? 0 : wallPbr.bumpScale}
             roughnessMap={isPixelMode ? undefined : wallPbr.roughnessMap ?? undefined}
-            roughness={isPixelMode ? 0.94 : wallPbr.roughness}
-            metalness={wallPbr.metalness}
+            roughness={isPixelMode ? 0.96 : wallPbr.roughness}
+            metalness={isPixelMode ? 0 : wallPbr.metalness}
           />
         </mesh>
       ))}
