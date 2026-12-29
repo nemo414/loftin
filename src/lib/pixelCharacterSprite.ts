@@ -136,8 +136,8 @@ export function resolvePixelSpritePalette(
   const glassesLuma = 0.2126 * gr + 0.7152 * gg + 0.0722 * gb;
   const glasses =
     !rawGlasses || glassesLuma < 80
-      ? '#1B1D24'
-      : ensureReadableColor(rawGlasses, 40);
+      ? '#2A2C38'
+      : ensureReadableColor(rawGlasses, 44);
 
   return {
     outline: '#161214',
@@ -227,18 +227,20 @@ export function drawPixelCharacterFrame(
   const hy = 7 + bob;
   const by = 20 + bob;
 
-  // --- Organic Rounded 3/4 Head (rows 7..19, x = 10..22, canonical facing down-left) ---
+  // --- Organic Rounded 3/4 Head (rows 7..19, x = 10..23 with fuller back-hair curve) ---
   rect(13, hy, 7, 1, p.outline);
   rect(11, hy + 1, 11, 1, p.outline);
   rect(10, hy + 2, 13, 8, p.outline);
+  rect(22, hy + 3, 2, 6, p.outline);
   rect(10, hy + 10, 12, 1, p.outline);
   rect(11, hy + 11, 10, 1, p.outline);
   rect(12, hy + 12, 8, 1, p.outline);
 
   if (isFront) {
-    // Rounded hair volume + right-side shading
+    // Rounded hair volume + fuller back-hair sweep + right-side shading
     rect(12, hy + 1, 9, 1, p.hair);
     rect(11, hy + 2, 11, 8, p.hair);
+    rect(21, hy + 4, 2, 4, p.hairShade);
     rect(11, hy + 10, 10, 1, p.hair);
     rect(12, hy + 11, 8, 1, p.hair);
     rect(19, hy + 2, 3, 7, p.hairShade);
@@ -313,19 +315,23 @@ export function drawPixelCharacterFrame(
       px(19, hy + 6, p.glasses);
     }
 
-    // Soft 1px blush cheeks
+    // Soft 1px blush strictly inside the face outline (never breaks x=10 outline!)
     if (style.blushStyle !== 'none') {
-      px(10, hy + 8, p.blush);
+      px(11, hy + 9, p.blush);
       px(17, hy + 8, p.blush);
     }
 
-    // Warm Tuber Simulator 3/4 smile (upturned right corner at hy+9)
-    px(15, hy + 9, p.mouth);
-    rect(12, hy + 10, 3, 1, p.mouth);
+    // Joyful bright white Tuber Simulator grin with warm smile corners
+    px(16, hy + 9, p.mouth);
+    px(12, hy + 10, p.mouth);
+    px(13, hy + 10, p.eyeWhite);
+    px(14, hy + 10, p.eyeWhite);
+    px(15, hy + 10, p.mouth);
   } else {
-    // Back 3/4 view with rounded hair mass, top sheen arc, shaded nape, and 1px left ear peek
+    // Back 3/4 view with rounded hair mass, fuller back curve, sheen arc, and 1px left ear peek
     rect(12, hy + 1, 9, 1, p.hair);
     rect(11, hy + 2, 11, 8, p.hair);
+    rect(21, hy + 4, 2, 4, p.hairShade);
     rect(11, hy + 10, 10, 1, p.hairShade);
     rect(12, hy + 11, 8, 1, p.hairShade);
     rect(18, hy + 4, 4, 6, p.hairShade);

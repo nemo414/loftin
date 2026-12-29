@@ -208,14 +208,14 @@ export function PixelCharacterSprite({
       if (poseMode === 'seated') {
         const fwdX = -Math.cos(activeRotY);
         const fwdZ = Math.sin(activeRotY);
-        activeX += fwdX * 0.09;
-        activeZ += fwdZ * 0.09;
+        activeX += fwdX * 0.07;
+        activeZ += fwdZ * 0.07;
       }
     }
 
     const baseY =
       poseMode === 'seated'
-        ? position[1] + 0.45 + worldH * 0.48
+        ? position[1] + 0.40 + worldH * 0.48
         : position[1] + worldH * 0.5;
     mesh.position.set(activeX, baseY, activeZ);
 
@@ -257,7 +257,7 @@ export function PixelCharacterSprite({
       ref={meshRef}
       name="pixel-character-sprite"
       userData={{ isPixelSprite: true }}
-      position={[position[0], position[1] + (poseMode === 'seated' ? 0.79 : 0.36), position[2]]}
+      position={[position[0], position[1] + (poseMode === 'seated' ? 0.74 : 0.36), position[2]]}
       scale={[0.50, 0.71, 1]}
       castShadow={false}
       receiveShadow={false}
