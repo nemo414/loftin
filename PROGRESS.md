@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Pixel Mode Organic 3/4 Sprite (Sloped Sweater Torso, Integrated Curved Arms, Isometric Seated Legs, Open-Lens Glasses)
-- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (25/25 files, 109/109 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
+- **Active Phase:** Pixel Mode Full Tuber Simulator Aesthetic (Clean 32x32 Pixel Surfaces, Thick Cutaway Slab, Checkerboard Backdrop, Window Glass Sheen, Joyful Character Grin)
+- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (26/26 files, 112/112 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
 
@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-29:* Completed **Full Tuber Simulator Pixel Diorama Overhaul**:
+  - Added `src/lib/pixelSurfaceTextures.ts` (`src/lib/pixelSurfaceTextures.test.ts`) to replace noisy high-frequency 3D PBR marble/wood textures in Pixel Mode with clean cached `32x32` pixel-art floor/wall surfaces (wood planks, soft matte tiles, bricks, acoustic slats, botanical, plaster) and `16x16` window glass reflection sheen textures.
+  - Upgraded `src/components/canvas/StarterRoom.tsx` with clean pixel textures, lifted dark finish readability, 2-tone left/back wall contrast, thicker `0.24m` cutaway floor slab with front rim trim, and harmonious cutaway wall top/end caps.
+  - Upgraded `src/components/canvas/FurnitureItem.tsx` (GLB + procedural windows) to render diagonal pixel reflection streaks on glass panes, and upgraded `src/lib/pixelRender.ts` + `src/components/canvas/PixelPostProcessor.tsx` with a cozy `32x32` checkerboard studio backdrop and cleaner cel-shading (`ditherStrength: 0.07`, `colorSteps: 10`).
+  - Polished `src/lib/pixelCharacterSprite.ts` and `src/components/canvas/PixelCharacterSprite.tsx` with a joyful white-tooth Tuber grin, fuller back-hair sweep, strictly inset blush (no broken left outline), softer `#2A2C38` glasses frames, and lower/deeper Boss Chair seating (`+0.07m` forward, `baseY = 0.40 + worldH * 0.48`).
 - *2026-12-29:* Polished **Pixel Mode `32x46` sprite into organic 3/4 isometric style**:
   - Replaced the boxy front-facing sweater block and detached straight arms in `src/lib/pixelCharacterSprite.ts` with sloped shoulders, slim `13px` curved torso, integrated 3/4 curved arms, diagonal side bangs, bright open `2x2` glasses lenses (eliminating the black visor effect), upturned 3/4 smile, subtle curved neckline, and 2:1 isometric seated thighs/shins/muted shoes (`y <= 43`, standing grounded at `y = 45`).
   - Fine-tuned seated `baseY` in `src/components/canvas/PixelCharacterSprite.tsx` (`position[1] + 0.45 + worldH * 0.48`, initial JSX `0.79`) and updated bounds assertions in `src/lib/pixelCharacterSprite.test.ts`.
