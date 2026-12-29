@@ -28,6 +28,7 @@ import type {
 import { CameraRig } from './CameraRig.tsx';
 import { Character } from './Character.tsx';
 import { Pet, type PetMood } from './Pet.tsx';
+import { PixelPostProcessor } from './PixelPostProcessor.tsx';
 import { Room } from './Room.tsx';
 import { WeatherEffects } from './WeatherEffects.tsx';
 
@@ -570,6 +571,8 @@ export function Scene({
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const batterySaver = useUserStore((s) => s.batterySaver);
   const renderStyle = useUserStore((s) => s.renderStyle);
+  const pixelPreset = useUserStore((s) => s.pixelPreset ?? 'diorama');
+  const pixelScale = useUserStore((s) => s.pixelScale ?? 3);
   const activeWeather = useUserStore((s) => s.activeWeather);
   const activePetId = useUserStore((s) => s.activePetId);
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
@@ -650,14 +653,10 @@ export function Scene({
         ? 28
         : 60;
   const isPixelMode = renderStyle === 'pixel';
-  const dpr: number | [number, number] = isPixelMode
-    ? 0.28
-    : batterySaver
-      ? [1, 1]
-      : [1, 1.5];
+  const dpr: number | [number, number] = batterySaver ? [1, 1] : [1, 1.5];
 
   return (
-    <div className={`relative h-full w-full ${isPixelMode ? 'pixel-canvas' : ''}`}>
+    <div className="relative h-full w-full">
       {webglLost && (
         <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-[#1E222B]/90 p-6 text-center text-[#F3EFE6]">
           <div className="max-w-xs space-y-3 rounded-2xl border border-white/10 bg-[#252A36] p-5 shadow-xl">
@@ -681,7 +680,7 @@ export function Scene({
         dpr={dpr}
         camera={{ fov: 30, near: 0.1, far: 120, position: [5.35, 4.55, 5.35] }}
         gl={{
-          antialias: !isPixelMode,
+          antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.08,
         }}
@@ -747,15 +746,17 @@ export function Scene({
           onPlaceOnWall={onPlaceOnWall}
           onSelectInstance={onSelectInstance}
         />
-        <ContactShadows
-          position={[roomCenterX, 0.003, roomCenterZ]}
-          opacity={0.28}
-          scale={Math.min(18, Math.max(5.2, floorSpan * 1.25))}
-          blur={2.2}
-          far={2.2}
-          frames={1}
-          resolution={256}
-        />
+        {!isPixelMode && (
+          <ContactShadows
+            position={[roomCenterX, 0.003, roomCenterZ]}
+            opacity={0.28}
+            scale={Math.min(18, Math.max(5.2, floorSpan * 1.25))}
+            blur={2.2}
+            far={2.2}
+            frames={1}
+            resolution={256}
+          />
+        )}
         {/* Per-Room Point Lights */}
         {roomTheme.lights.map((light) => (
           <pointLight
@@ -789,6 +790,13 @@ export function Scene({
           rotationY={roomTheme.petRotationY}
           onPetted={onPetted}
         />
+        {isPixelMode && (
+          <PixelPostProcessor
+            timeOfDay={timeOfDay}
+            preset={pixelPreset}
+            pixelScale={pixelScale}
+          />
+        )}
       </Canvas>
     </div>
   );

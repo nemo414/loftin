@@ -38,8 +38,9 @@ export function StarterRoom({
   onPrepare,
 }: StarterRoomProps) {
   const rootRef = useRef<THREE.Group>(null);
-  const { size } = useThree();
+  const { size, invalidate } = useThree();
   const batterySaver = useUserStore((s) => s.batterySaver);
+  const isPixelMode = useUserStore((s) => s.renderStyle === 'pixel');
 
   useEffect(() => {
     if (rootRef.current && onPrepare) {
@@ -73,6 +74,20 @@ export function StarterRoom({
       }),
     [batterySaver, size.width, wallSpec.id],
   );
+
+  useEffect(() => {
+    const maps = [floorPbr.map, wallPbr.map];
+    for (const tex of maps) {
+      if (!tex) continue;
+      tex.minFilter = isPixelMode
+        ? THREE.NearestFilter
+        : THREE.LinearMipmapLinearFilter;
+      tex.magFilter = isPixelMode ? THREE.NearestFilter : THREE.LinearFilter;
+      tex.generateMipmaps = !isPixelMode;
+      tex.needsUpdate = true;
+    }
+    invalidate();
+  }, [floorPbr.map, invalidate, isPixelMode, wallPbr.map]);
 
   const leftSegments = useMemo(() => {
     const leftOpenings = openings.filter((o) => o.wallId === 'wall_left');
@@ -157,13 +172,13 @@ export function StarterRoom({
         receiveShadow
       >
         <meshStandardMaterial
-          key={`floor-mat-${floorPbr.key}`}
+          key={`floor-mat-${floorPbr.key}-${isPixelMode ? 'px' : 'std'}`}
           color={floorPbr.map ? '#FFFFFF' : floorSpec.fallbackColor}
           map={floorPbr.map ?? undefined}
-          bumpMap={floorPbr.bumpMap ?? undefined}
-          bumpScale={floorPbr.bumpScale}
-          roughnessMap={floorPbr.roughnessMap ?? undefined}
-          roughness={floorPbr.roughness}
+          bumpMap={isPixelMode ? undefined : floorPbr.bumpMap ?? undefined}
+          bumpScale={isPixelMode ? 0 : floorPbr.bumpScale}
+          roughnessMap={isPixelMode ? undefined : floorPbr.roughnessMap ?? undefined}
+          roughness={isPixelMode ? 0.94 : floorPbr.roughness}
           metalness={floorPbr.metalness}
         />
       </mesh>
@@ -177,13 +192,13 @@ export function StarterRoom({
           receiveShadow
         >
           <meshStandardMaterial
-            key={`wall-left-mat-${wallPbr.key}`}
+            key={`wall-left-mat-${wallPbr.key}-${isPixelMode ? 'px' : 'std'}`}
             color={wallPbr.map ? '#FFFFFF' : wallSpec.fallbackColor}
             map={wallPbr.map ?? undefined}
-            bumpMap={wallPbr.bumpMap ?? undefined}
-            bumpScale={wallPbr.bumpScale}
-            roughnessMap={wallPbr.roughnessMap ?? undefined}
-            roughness={wallPbr.roughness}
+            bumpMap={isPixelMode ? undefined : wallPbr.bumpMap ?? undefined}
+            bumpScale={isPixelMode ? 0 : wallPbr.bumpScale}
+            roughnessMap={isPixelMode ? undefined : wallPbr.roughnessMap ?? undefined}
+            roughness={isPixelMode ? 0.94 : wallPbr.roughness}
             metalness={wallPbr.metalness}
           />
         </mesh>
@@ -198,13 +213,13 @@ export function StarterRoom({
           receiveShadow
         >
           <meshStandardMaterial
-            key={`wall-back-mat-${wallPbr.key}`}
+            key={`wall-back-mat-${wallPbr.key}-${isPixelMode ? 'px' : 'std'}`}
             color={wallPbr.map ? '#FAF6F0' : wallSpec.fallbackColor}
             map={wallPbr.map ?? undefined}
-            bumpMap={wallPbr.bumpMap ?? undefined}
-            bumpScale={wallPbr.bumpScale}
-            roughnessMap={wallPbr.roughnessMap ?? undefined}
-            roughness={wallPbr.roughness}
+            bumpMap={isPixelMode ? undefined : wallPbr.bumpMap ?? undefined}
+            bumpScale={isPixelMode ? 0 : wallPbr.bumpScale}
+            roughnessMap={isPixelMode ? undefined : wallPbr.roughnessMap ?? undefined}
+            roughness={isPixelMode ? 0.94 : wallPbr.roughness}
             metalness={wallPbr.metalness}
           />
         </mesh>
