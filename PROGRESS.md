@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Expanded Wall/Room Bug Fixes & Autonomous Pet Walking/Meowing Interaction
-- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (27/27 files, 115/115 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
+- **Active Phase:** PewDiePie's Tuber Simulator (PTS) Pixel Mode Diorama Polish
+- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (28/28 files, 118/118 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
 
 ---
 
@@ -40,6 +40,11 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-29:* Completed **PTS-grade Pixel Mode polish** across pets, GLB furniture, cutaway architecture, and live monitors:
+  - **2D Pixel Art Pet Sprite:** Added `src/lib/pixelPetSprite.ts` (`src/lib/pixelPetSprite.test.ts`) with a `28x26` hand-crafted pixel cat & Shiba Inu sprite (`sit_idle`, `walk`, `vocalize`, `sleep` with floating `z Z`, coat variants) wired into `PixelPetMesh` in `src/components/canvas/Pet.tsx` using the `alpha = 2.0` post-process bypass, exact `cos(30 deg)` paw floor-pinning, and autonomous walk+meow behavior. Also fixed `PetSpeechBubble` parent-rotation compensation so speech bubbles stay camera-aligned while pets walk.
+  - **Universal Matte PTS Cel-Shading for GLB Furniture:** Updated `src/components/canvas/GlbModel.tsx` to clone `MeshStandardMaterial`s once per instance (excluding `WinGlass*`) and dynamically switch between matte cel-shaded surfaces (higher roughness, low metalness, lifted dark shadows, subtle saturation boost, stripped bump/normal/roughness noise) in Pixel Mode and exact original PBR materials in 3D mode.
+  - **PTS Cutaway Architecture Polish:** Extended `src/lib/pixelSurfaceTextures.ts` (`floorSlabLip`, `wallCornerSeam`) and `src/components/canvas/StarterRoom.tsx` with a 2-tone cutaway floor slab upper bevel lip, vertical inner wall corner seam, and subtle floating diorama drop-shadow below the floor slab.
+  - **Crisp Pixel-Art Monitor Screens:** Added `drawPixelMonitorCanvas` in `src/lib/liveScreenTextures.ts` (`80x31` chunky pixel desktop UI with sky backdrop, live timer, glowing progress bar, task rows, and pixel dock) and wired `NearestFilter` switching in `src/components/canvas/Room.tsx` when toggling Pixel Mode.
 - *2026-12-29:* Fixed **expanded wall/room size bugs** and added **autonomous pet walking & meowing**:
   - **Expanded Wall/Room Fixes:**
     - Scaled orthographic `uOrthoPixelWorldSize` depth/normal tolerances in `src/components/canvas/PixelPostProcessor.tsx` so flat expanded walls & floors (`16x16..50x50`) never get false dark outline scars.
