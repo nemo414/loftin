@@ -20,9 +20,9 @@ function createMockCtx() {
 }
 
 describe('pixelCharacterSprite helpers', () => {
-  it('uses 26x36 balanced pixel sprite dimensions and maps facings', () => {
-    expect(PIXEL_SPRITE_WIDTH).toBe(26);
-    expect(PIXEL_SPRITE_HEIGHT).toBe(36);
+  it('uses 32x46 Tuber Simulator pixel sprite dimensions and maps facings', () => {
+    expect(PIXEL_SPRITE_WIDTH).toBe(32);
+    expect(PIXEL_SPRITE_HEIGHT).toBe(46);
     expect(resolvePixelSpriteFacing(-Math.PI / 2)).toBe('backRight'); // chair 0 deg
     expect(resolvePixelSpriteFacing(0)).toBe('backLeft'); // chair 90 deg
     expect(resolvePixelSpriteFacing(Math.PI / 2)).toBe('frontLeft'); // chair 180 deg
@@ -92,5 +92,39 @@ describe('pixelCharacterSprite helpers', () => {
 
     expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, PIXEL_SPRITE_WIDTH, PIXEL_SPRITE_HEIGHT);
     expect(ctx.fillRect).toHaveBeenCalled();
+  });
+
+  it('draws zero shoe rows when seated and grounds shoes at y=45 when standing', () => {
+    const palette = resolvePixelSpritePalette(DEFAULT_CHARACTER_STYLE);
+
+    const recordRows = (opts: { pose: PixelSpritePose; seated?: boolean }) => {
+      const ys: number[] = [];
+      const ctx = {
+        fillStyle: '',
+        imageSmoothingEnabled: true,
+        clearRect: vi.fn(),
+        fillRect: vi.fn((_x: number, y: number, _w: number, h: number) => {
+          for (let dy = 0; dy < h; dy++) ys.push(y + dy);
+        }),
+      } as unknown as CanvasRenderingContext2D;
+      drawPixelCharacterFrame(ctx, {
+        palette,
+        style: DEFAULT_CHARACTER_STYLE,
+        facing: 'frontLeft',
+        pose: opts.pose,
+        seated: opts.seated,
+        frame: 0,
+        blink: false,
+      });
+      return ys;
+    };
+
+    for (const pose of ['sit_idle', 'sit_typing', 'celebrate'] as const) {
+      const seatedYs = recordRows({ pose, seated: true });
+      expect(seatedYs.some((y) => y >= 42)).toBe(false);
+    }
+
+    const standYs = recordRows({ pose: 'stand_idle', seated: false });
+    expect(Math.max(...standYs)).toBe(45);
   });
 });
