@@ -850,3 +850,182 @@ export function drawMonitorCanvas(
     }
   }
 }
+
+const PIXEL_MONITOR_PALETTES: Record<
+  TimeOfDay,
+  {
+    skyTop: string;
+    skyMid: string;
+    skyLow: string;
+    mountain: string;
+    windowBg: string;
+    windowBorder: string;
+    accent: string;
+    secondary: string;
+  }
+> = {
+  morning: {
+    skyTop: '#5B8FD9',
+    skyMid: '#9CC7F0',
+    skyLow: '#FFE0B5',
+    mountain: '#566494',
+    windowBg: '#232842',
+    windowBorder: '#F7D59C',
+    accent: '#FF9B62',
+    secondary: '#69D8B7',
+  },
+  noon: {
+    skyTop: '#3E84D6',
+    skyMid: '#7AC2F5',
+    skyLow: '#DDF2FF',
+    mountain: '#456D9E',
+    windowBg: '#1F2C45',
+    windowBorder: '#AEE4FF',
+    accent: '#FFD15C',
+    secondary: '#5CE0C4',
+  },
+  afternoon: {
+    skyTop: '#4A3F7A',
+    skyMid: '#C76D7E',
+    skyLow: '#FFBE7D',
+    mountain: '#3A2B54',
+    windowBg: '#231D38',
+    windowBorder: '#FFD29E',
+    accent: '#FF9466',
+    secondary: '#76E2B0',
+  },
+  night: {
+    skyTop: '#161E3D',
+    skyMid: '#263466',
+    skyLow: '#3F4B85',
+    mountain: '#1A2040',
+    windowBg: '#13172B',
+    windowBorder: '#82C8FF',
+    accent: '#59E1FF',
+    secondary: '#A68BFF',
+  },
+};
+
+/**
+ * High-contrast, chunky pixel-art desktop screen for 2D Pixel Mode (PTS reference).
+ * Drawn on an integer 80x31 pixel grid mapped cleanly to MONITOR_CANVAS_W x MONITOR_CANVAS_H
+ * so monitors stay vibrant, glowing, and legible from isometric distance.
+ */
+export function drawPixelMonitorCanvas(
+  ctx: CanvasRenderingContext2D,
+  state: MonitorRenderState,
+): void {
+  const { now, timeOfDay, activeSession, tasks } = state;
+  const W = MONITOR_CANVAS_W;
+  const H = MONITOR_CANVAS_H;
+  const CELL = 16;
+  const COLS = Math.floor(W / CELL); // 80
+  const ROWS = Math.floor(H / CELL); // 31
+  const pal = PIXEL_MONITOR_PALETTES[timeOfDay];
+
+  ctx.imageSmoothingEnabled = false;
+  const rect = (gx: number, gy: number, gw: number, gh: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(gx * CELL, gy * CELL, gw * CELL, gh * CELL);
+  };
+
+  // 1. Crisp 3-band pixel sky backdrop
+  rect(0, 0, COLS, 10, pal.skyTop);
+  rect(0, 10, COLS, 10, pal.skyMid);
+  rect(0, 20, COLS, ROWS - 20, pal.skyLow);
+
+  // Pixel sun / moon disc
+  rect(60, 5, 6, 6, '#FFF7CC');
+  rect(61, 4, 4, 8, '#FFF7CC');
+
+  // Stepped pixel mountain silhouette along bottom
+  for (let x = 0; x < COLS; x++) {
+    const ridge = Math.floor(Math.abs(Math.sin(x * 0.16) * 5 + Math.cos(x * 0.09) * 3));
+    const topY = ROWS - 5 - ridge;
+    rect(x, topY, 1, ROWS - topY, pal.mountain);
+  }
+
+  // 2. Bold top OS bar with 3 colorful pixel dots
+  rect(0, 0, COLS, 3, '#171A2B');
+  rect(2, 1, 2, 1, '#FF6B6B');
+  rect(5, 1, 2, 1, '#FFD166');
+  rect(8, 1, 2, 1, '#66E39C');
+  rect(13, 1, 14, 1, '#D8E3FF');
+  rect(COLS - 14, 1, 12, 1, pal.accent);
+
+  // 3. Left pixel widget card (code / notes lines)
+  rect(3, 5, 20, 19, '#121524');
+  rect(4, 6, 18, 17, pal.windowBg);
+  rect(4, 6, 18, 2, pal.windowBorder);
+  rect(6, 10, 11, 2, pal.accent);
+  rect(6, 14, 14, 1, '#DCE8FF');
+  rect(6, 16, 10, 1, '#9CB2E0');
+  rect(6, 19, 13, 1, pal.secondary);
+  rect(6, 21, 8, 1, '#DCE8FF');
+
+  // 4. Center hero Focus Timer window (big bold bars + progress bar)
+  rect(26, 5, 28, 19, '#121524');
+  rect(27, 6, 26, 17, pal.windowBg);
+  rect(27, 6, 26, 2, pal.accent);
+
+  let progress = 0.72;
+  let barColor = pal.accent;
+  let statusText = formatClock(now);
+  if (activeSession) {
+    const elapsedMs = Math.max(0, now.getTime() - activeSession.startedAt);
+    if (activeSession.phase === 'break' && activeSession.breakMs > 0) {
+      const remSec = Math.max(0, Math.ceil((activeSession.breakMs - elapsedMs) / 1000));
+      statusText = formatMmSs(remSec);
+      progress = Math.min(1, elapsedMs / Math.max(1, activeSession.breakMs));
+      barColor = '#66E39C';
+    } else if (activeSession.method === 'flowtime') {
+      statusText = formatMmSs(Math.floor(elapsedMs / 1000));
+      progress = (elapsedMs / (25 * 60_000)) % 1;
+      barColor = '#FFD166';
+    } else {
+      const remSec = Math.max(0, Math.ceil((activeSession.focusMs - elapsedMs) / 1000));
+      statusText = formatMmSs(remSec);
+      progress = Math.min(1, elapsedMs / Math.max(1, activeSession.focusMs));
+      barColor = '#59E1FF';
+    }
+  }
+
+  // Bold high-contrast monospace time inside center window
+  ctx.save();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 96px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(statusText, 40 * CELL, 13.5 * CELL);
+  ctx.restore();
+
+  // Chunky glowing pixel progress bar
+  rect(30, 18, 20, 3, '#111524');
+  const filledCols = Math.max(2, Math.round(18 * progress));
+  rect(31, 19, filledCols, 1, barColor);
+
+  // 5. Right pixel card (Checklist + audio equalizer bars)
+  rect(57, 5, 20, 19, '#121524');
+  rect(58, 6, 18, 17, pal.windowBg);
+  rect(58, 6, 18, 2, pal.secondary);
+  const visibleGoals = tasks.length > 0 ? tasks.slice(0, 3) : DEFAULT_GOALS.slice(0, 3);
+  visibleGoals.forEach((goal, idx) => {
+    const gy = 10 + idx * 3;
+    rect(60, gy, 2, 2, goal.isCompleted ? '#66E39C' : pal.accent);
+    rect(63, gy, 11, 1, goal.isCompleted ? '#8EA3C9' : '#FFFFFF');
+  });
+
+  // Mini lo-fi equalizer bars at bottom of right card
+  const eqPhase = now.getSeconds();
+  for (let i = 0; i < 6; i++) {
+    const h = 1 + ((eqPhase + i * 2) % 3);
+    rect(60 + i * 2, 22 - h, 1, h, i % 2 === 0 ? pal.accent : pal.secondary);
+  }
+
+  // 6. Crisp pixel dock at bottom center
+  rect(28, 26, 24, 4, '#141829');
+  const dockColors = ['#FF7A6B', '#59C7FF', '#66E39C', '#C78BFF', '#FFD166'];
+  dockColors.forEach((col, i) => {
+    rect(30 + i * 4, 27, 3, 2, col);
+  });
+}

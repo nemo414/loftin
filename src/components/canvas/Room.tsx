@@ -31,6 +31,7 @@ import {
   MONITOR_CANVAS_W,
   drawDeskClockCanvas,
   drawMonitorCanvas,
+  drawPixelMonitorCanvas,
 } from '../../lib/liveScreenTextures.ts';
 import { selectActiveRoomSlot, useRoomStore } from '../../store/useRoomStore.ts';
 import { useSessionStore } from '../../store/useSessionStore.ts';
@@ -128,6 +129,7 @@ export function Room({
   const activeRoomId = useUserStore((s) => s.activeRoomId) ?? 'starter_room';
   const activeFloorId = useUserStore((s) => s.activeFloorId);
   const activeWallId = useUserStore((s) => s.activeWallId);
+  const isPixelMode = useUserStore((s) => s.renderStyle === 'pixel');
   const effectiveRoomId = previewRoomId ?? activeRoomId;
   const equippedChairId = useUserStore((s) => s.equippedChairId);
   const effectiveGridSize = Math.max(8, Math.min(50, activeSlot.gridSize || 8));
@@ -459,18 +461,24 @@ export function Room({
             tasks,
             sessionsToday,
           };
+          const drawFn = isPixelMode ? drawPixelMonitorCanvas : drawMonitorCanvas;
+          const nextFilter = isPixelMode ? THREE.NearestFilter : THREE.LinearFilter;
           if (liveMonitorRef.current) {
-            drawMonitorCanvas(liveMonitorRef.current.ctx, payload);
+            drawFn(liveMonitorRef.current.ctx, payload);
+            liveMonitorRef.current.tex.minFilter = nextFilter;
+            liveMonitorRef.current.tex.magFilter = nextFilter;
             liveMonitorRef.current.tex.needsUpdate = true;
           }
           if (proceduralMonitorRef.current) {
-            drawMonitorCanvas(proceduralMonitorRef.current.ctx, payload);
+            drawFn(proceduralMonitorRef.current.ctx, payload);
+            proceduralMonitorRef.current.tex.minFilter = nextFilter;
+            proceduralMonitorRef.current.tex.magFilter = nextFilter;
             proceduralMonitorRef.current.tex.needsUpdate = true;
           }
         }
       }
     },
-    [activeSession, sessionsToday, tasks, timeOfDay],
+    [activeSession, isPixelMode, sessionsToday, tasks, timeOfDay],
   );
 
   // Immediately refresh monitor & desk clock when state/atmosphere changes, and tick 1 Hz using Date.now()
