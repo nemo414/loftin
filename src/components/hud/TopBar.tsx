@@ -5,6 +5,7 @@ import {
   Clock,
   Coins,
   Grid2x2,
+  Grid3x3,
   LampDesk,
   ListTodo,
   Lock,
@@ -44,7 +45,7 @@ import {
   useSessionStore,
 } from '../../store/useSessionStore.ts';
 import { useUserStore } from '../../store/useUserStore.ts';
-import type { CameraMode, TimeOfDay } from '../../types/loftin.ts';
+import type { CameraMode, PixelPreset, PixelScale, TimeOfDay } from '../../types/loftin.ts';
 import { CAMERA_RESET_EVENT } from '../canvas/CameraRig.tsx';
 
 const CAMERA_OPTIONS: readonly {
@@ -114,8 +115,14 @@ export function TopBar({
   const showCharacter = useUserStore((s) => s.showCharacter ?? true);
   const isCameraLocked = useUserStore((s) => s.isCameraLocked ?? false);
   const isPixelMode = useUserStore((s) => s.renderStyle === 'pixel');
+  const setRenderStyle = useUserStore((s) => s.setRenderStyle);
+  const pixelPreset = useUserStore((s) => s.pixelPreset ?? 'diorama');
+  const pixelScale = useUserStore((s) => s.pixelScale ?? 3);
+  const setPixelPreset = useUserStore((s) => s.setPixelPreset);
+  const setPixelScale = useUserStore((s) => s.setPixelScale);
   const toggleShowCharacter = useUserStore((s) => s.toggleShowCharacter);
   const toggleCameraLocked = useUserStore((s) => s.toggleCameraLocked);
+  const togglePixelMode = () => setRenderStyle(isPixelMode ? 'flat3d' : 'pixel');
 
   const isLockingIn = useSessionStore(selectIsLockingIn);
   const totalFocusMinutes = useSessionStore((s) =>
@@ -299,6 +306,23 @@ export function TopBar({
             )}
           </div>
 
+          {/* Mobile 1-Tap 2D Pixel / 3D Toggle (< 600px) */}
+          <button
+            type="button"
+            onClick={togglePixelMode}
+            aria-pressed={isPixelMode}
+            aria-label={isPixelMode ? 'Switch to 3D Mode' : 'Switch to 2D Pixel Mode'}
+            title={isPixelMode ? 'Switch to 3D Mode' : 'Switch to 2D Pixel Mode'}
+            className={`flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition-colors min-[600px]:hidden ${
+              isPixelMode
+                ? 'bg-accent-primary text-white shadow-xs'
+                : cozySurface
+            }`}
+          >
+            <Grid3x3 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isPixelMode ? '2D' : '3D'}</span>
+          </button>
+
           {/* Compact Menu Toggle (< 600px) */}
           <div ref={compactMenuRef} className="relative min-[600px]:hidden">
             <button
@@ -318,13 +342,72 @@ export function TopBar({
             {isCompactMenuOpen && (
               <div className={`animate-loftin-in absolute left-0 top-11 w-56 rounded-2xl p-2 ${popoverSurface}`}>
                 <p className={`px-2 pb-1.5 pt-0.5 text-[10px] font-semibold uppercase tracking-wider ${mutedText}`}>
-                  Camera
+                  View Mode & Camera
                 </p>
+                <button
+                  type="button"
+                  onClick={togglePixelMode}
+                  aria-pressed={isPixelMode}
+                  className={`mb-1.5 flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-[11px] font-semibold transition-colors ${
+                    isPixelMode
+                      ? 'bg-accent-primary text-white shadow-xs'
+                      : hoverItem
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Grid3x3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>2D Pixel Mode</span>
+                  </span>
+                  <span className="rounded-full bg-black/15 px-1.5 py-0.5 text-[9px] font-bold uppercase">
+                    {isPixelMode ? 'ON' : 'OFF'}
+                  </span>
+                </button>
                 {isPixelMode ? (
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-center gap-1.5 rounded-xl bg-accent-primary/15 px-2.5 py-2 text-[10px] font-semibold text-accent-primary">
-                      <Lock className="h-3 w-3" aria-hidden="true" />
-                      <span>2D Isometric (Fixed)</span>
+                    <div className="grid grid-cols-2 gap-1">
+                      {(
+                        [
+                          { id: 'diorama', label: 'Cozy' },
+                          { id: 'kairosoft', label: 'Retro' },
+                        ] as const satisfies readonly { id: PixelPreset; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPixelPreset(opt.id)}
+                          aria-pressed={pixelPreset === opt.id}
+                          className={`cursor-pointer rounded-xl py-1.5 text-[10px] font-semibold transition-colors ${
+                            pixelPreset === opt.id
+                              ? 'bg-accent-primary/20 text-accent-primary'
+                              : hoverItem
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          { scale: 2, label: 'Fine' },
+                          { scale: 3, label: 'Classic' },
+                          { scale: 4, label: 'Chunky' },
+                        ] as const satisfies readonly { scale: PixelScale; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.scale}
+                          type="button"
+                          onClick={() => setPixelScale(opt.scale)}
+                          aria-pressed={pixelScale === opt.scale}
+                          className={`cursor-pointer rounded-xl py-1 text-[10px] font-semibold transition-colors ${
+                            pixelScale === opt.scale
+                              ? 'bg-accent-secondary text-white'
+                              : hoverItem
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
                     <button
                       type="button"
@@ -584,15 +667,30 @@ export function TopBar({
             className={`flex h-9 items-center gap-0.5 rounded-full p-1 ${cozySurface}`}
           >
             {isPixelMode ? (
-              <span
-                className="flex h-7 items-center gap-1 rounded-full bg-accent-primary/15 px-2.5 text-[11px] font-bold text-accent-primary"
-                title="Locked 2D Isometric view in Pixel Mode"
+              <button
+                type="button"
+                onClick={togglePixelMode}
+                aria-pressed={true}
+                className="flex h-7 cursor-pointer items-center gap-1 rounded-full bg-accent-primary px-2.5 text-[11px] font-bold text-white shadow-xs transition-opacity hover:opacity-90"
+                title="2D Pixel Mode active (Click to switch to 3D)"
               >
-                <Lock className="h-3 w-3" aria-hidden="true" />
+                <Grid3x3 className="h-3 w-3" aria-hidden="true" />
                 <span>2D</span>
-              </span>
+              </button>
             ) : (
               <>
+                <button
+                  type="button"
+                  onClick={togglePixelMode}
+                  aria-pressed={false}
+                  title="Switch to 2D Pixel Mode"
+                  aria-label="Switch to 2D Pixel Mode"
+                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-[11px] font-bold transition-colors ${mutedText} ${hoverItem}`}
+                >
+                  <Grid3x3 className="h-3 w-3" aria-hidden="true" />
+                  <span>2D</span>
+                </button>
+                <span className={`mx-0.5 h-4 w-px ${dividerColor}`} aria-hidden="true" />
                 {CAMERA_OPTIONS.map(({ mode, label, shortcut, Icon }) => {
                   const isActive = cameraMode === mode;
                   return (
