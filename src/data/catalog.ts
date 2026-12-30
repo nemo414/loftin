@@ -477,10 +477,10 @@ export const CATALOG: readonly CatalogItem[] = [
     color: '#B8443A',
     modelUrl: '/models/loftin_laptop_red.glb',
   },
-  // Separated Kamar Kos Hujan items
+  // Cozy Teak & Woven Studio items
   {
     id: 'furn_desk_kos',
-    name: 'Meja Belajar Jati',
+    name: 'Teak Study Desk',
     layer: 'main',
     price: 220,
     footprint: [3, 2],
@@ -488,7 +488,7 @@ export const CATALOG: readonly CatalogItem[] = [
   },
   {
     id: 'furn_chair_kos',
-    name: 'Kursi Kayu Kos',
+    name: 'Classic Teak Chair',
     layer: 'main',
     price: 130,
     footprint: [1, 1],
@@ -496,7 +496,7 @@ export const CATALOG: readonly CatalogItem[] = [
   },
   {
     id: 'furn_bed_kos',
-    name: 'Kasur Kos & Guling',
+    name: 'Cozy Single Bed & Bolster',
     layer: 'main',
     price: 390,
     footprint: [2, 3],
@@ -504,7 +504,7 @@ export const CATALOG: readonly CatalogItem[] = [
   },
   {
     id: 'floor_rug_pandan',
-    name: 'Karpet Anyaman Pandan',
+    name: 'Woven Pandan Rug',
     layer: 'flooring',
     price: 110,
     footprint: [3, 2],
@@ -512,7 +512,7 @@ export const CATALOG: readonly CatalogItem[] = [
   },
   {
     id: 'prop_fan_kos',
-    name: 'Kipas Angin Meja',
+    name: 'Retro Desk Fan',
     layer: 'surface',
     price: 95,
     footprint: [1, 1],

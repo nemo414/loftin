@@ -588,7 +588,7 @@ export function drawMonitorCanvas(
     } else if (activeSession.method === 'interleaving' && activeSession.interleaving) {
       const inter = activeSession.interleaving;
       const blockElapsed = Math.max(0, now.getTime() - inter.blockStartedAt);
-      const activeTopic = inter.topics[inter.currentIndex] ?? 'Topik';
+      const activeTopic = inter.topics[inter.currentIndex] ?? 'Topic';
       if (inter.awaitingSwitch) {
         timerDisplay = 'SWITCH';
         timerLabel = 'READY';

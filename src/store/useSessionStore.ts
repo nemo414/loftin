@@ -61,7 +61,7 @@ export const useSessionStore = create<SessionStore>()(
             .map((topic) => topic.trim())
             .filter((topic) => topic.length > 0)
             .slice(0, 3);
-          const topics = cleaned.length >= 2 ? cleaned : ['Topik 1', 'Topik 2'];
+          const topics = cleaned.length >= 2 ? cleaned : ['Topic 1', 'Topic 2'];
           const blockMs = Math.max(60_000, options?.interleaving?.blockMs ?? 25 * 60_000);
           set({
             active: {

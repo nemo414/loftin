@@ -142,7 +142,7 @@ export function getSlotFloors(slot: RoomSlot): RoomFloor[] {
   return [
     {
       level: 1,
-      name: 'Lantai 1',
+      name: 'Floor 1',
       floorFinishId: slot.floorFinishId,
       wallFinishId: slot.wallFinishId,
       placedItems: slot.placedItems,
@@ -597,7 +597,7 @@ export const useRoomStore = create<RoomStore>()(
 
         const newFloor: RoomFloor = {
           level: nextLevel,
-          name: `Lantai ${nextLevel}`,
+          name: `Floor ${nextLevel}`,
           floorFinishId: activeSlot.floorFinishId,
           wallFinishId: activeSlot.wallFinishId,
           placedItems: [],

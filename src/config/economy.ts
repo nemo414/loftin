@@ -11,13 +11,13 @@ export interface RoomExpansionTier {
 
 export const ROOM_EXPANSION_TIERS: readonly RoomExpansionTier[] = [
   { tier: 1, size: 8, meters: 4, label: '8×8 Starter', priceCoins: 0, grindEstimate: 'Default' },
-  { tier: 2, size: 10, meters: 5, label: '10×10 Cozy', priceCoins: 300, grindEstimate: '2-3 hari' },
-  { tier: 3, size: 12, meters: 6, label: '12×12 Studio', priceCoins: 600, grindEstimate: '4-5 hari' },
-  { tier: 4, size: 16, meters: 8, label: '16×16 Loft', priceCoins: 1200, grindEstimate: '~1 minggu' },
-  { tier: 5, size: 20, meters: 10, label: '20×20 Suite', priceCoins: 2200, grindEstimate: '~2 minggu' },
-  { tier: 6, size: 24, meters: 12, label: '24×24 Atelier', priceCoins: 3500, grindEstimate: '~3-4 minggu' },
-  { tier: 7, size: 30, meters: 15, label: '30×30 Gallery', priceCoins: 5500, grindEstimate: '~1 bulan' },
-  { tier: 8, size: 40, meters: 20, label: '40×40 Penthouse', priceCoins: 8500, grindEstimate: '~2 bulan' },
+  { tier: 2, size: 10, meters: 5, label: '10×10 Cozy', priceCoins: 300, grindEstimate: '2-3 days' },
+  { tier: 3, size: 12, meters: 6, label: '12×12 Studio', priceCoins: 600, grindEstimate: '4-5 days' },
+  { tier: 4, size: 16, meters: 8, label: '16×16 Loft', priceCoins: 1200, grindEstimate: '~1 week' },
+  { tier: 5, size: 20, meters: 10, label: '20×20 Suite', priceCoins: 2200, grindEstimate: '~2 weeks' },
+  { tier: 6, size: 24, meters: 12, label: '24×24 Atelier', priceCoins: 3500, grindEstimate: '~3-4 weeks' },
+  { tier: 7, size: 30, meters: 15, label: '30×30 Gallery', priceCoins: 5500, grindEstimate: '~1 month' },
+  { tier: 8, size: 40, meters: 20, label: '40×40 Penthouse', priceCoins: 8500, grindEstimate: '~2 months' },
   { tier: 9, size: 50, meters: 25, label: '50×50 Sanctuary', priceCoins: 12500, grindEstimate: 'Endgame' },
 ] as const;
 
@@ -129,18 +129,18 @@ export const COIN_PACKS: readonly CoinPack[] = [
 export const LOFTIN_PRO_PLAN = {
   id: 'loftin_pro',
   name: 'Loftin Pro',
-  monthlyIdr: 'Rp 39.000 / bln',
+  monthlyIdr: 'Rp 39.000 / mo',
   monthlyUsd: '$3.99 / mo',
-  yearlyIdr: 'Rp 329.000 / thn',
+  yearlyIdr: 'Rp 329.000 / yr',
   yearlyUsd: '$33.99 / yr',
-  yearlySavingsLabel: 'Hemat 30%',
+  yearlySavingsLabel: 'Save 30%',
   maxRoomSlots: MAX_PRO_ROOM_SLOTS,
   monthlyCoins: 500,
   perks: [
-    '10 Saved Room Slots untuk bangun banyak konsep kamar',
-    'Bonus 500 Koin otomatis setiap bulan',
-    'Akses penuh varian bulu Pet Pro & kosmetik arsitektural',
-    'Prioritas cloud sync multi-room via Supabase',
+    '10 Saved Room Slots to build multiple room concepts',
+    '500 bonus Coins automatically credited every month',
+    'Full access to Pro Pet coats & architectural cosmetics',
+    'Priority multi-room cloud sync via Supabase',
   ],
 } as const;
 

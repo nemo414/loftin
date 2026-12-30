@@ -9,23 +9,23 @@ export interface StudyArcMeta {
 export const STUDY_ARCS: readonly StudyArcMeta[] = [
   {
     id: 'exam',
-    label: 'Pejuang Ujian & Skripsi',
-    tagline: 'Fokus terstruktur untuk target akademik & kelulusan',
+    label: 'Exam & Thesis Scholar',
+    tagline: 'Structured focus for academic milestones & graduation',
   },
   {
     id: 'builder',
     label: 'Midnight Builder',
-    tagline: 'Deep work untuk coding, desain, dan proyek kreatif',
+    tagline: 'Deep work for coding, design, and creative projects',
   },
   {
     id: 'reader',
     label: 'Cozy Reader',
-    tagline: 'Membaca buku, menulis catatan, dan refleksi tenang',
+    tagline: 'Reading books, taking notes, and calm reflection',
   },
   {
     id: 'custom',
     label: 'Free Sanctuary',
-    tagline: 'Belajar & berkarya sesuai ritme harianmu sendiri',
+    tagline: 'Study & create at your own daily rhythm',
   },
 ] as const;
 
@@ -41,25 +41,25 @@ export const JOURNEY_CHAPTERS: readonly JourneyChapter[] = [
     id: 'chapter_1_first_spark',
     requiredMinutes: 300, // 5 hours
     title: 'Chapter 1 · First Warm Light',
-    caption: '5 jam fokus pertama, rutinitas tenang mulai terbentuk.',
+    caption: 'Your first 5 focus hours: a calm daily routine takes shape.',
   },
   {
     id: 'chapter_2_steady_rhythm',
     requiredMinutes: 1200, // 20 hours
     title: 'Chapter 2 · Steady Rhythm',
-    caption: '20 jam fokus, kamarmu mulai terasa seperti rumah sendiri.',
+    caption: '20 hours of focus: your study room starts feeling like home.',
   },
   {
     id: 'chapter_3_deep_craft',
     requiredMinutes: 3000, // 50 hours
     title: 'Chapter 3 · Deep Craft',
-    caption: '50 jam fokus, konsistensi yang pelan-pelan mengubah hasil.',
+    caption: '50 hours of focus: steady consistency quietly transforms results.',
   },
   {
     id: 'chapter_4_sanctuary_master',
     requiredMinutes: 6000, // 100 hours
     title: 'Chapter 4 · Dream Loft',
-    caption: '100 jam fokus, perjalanan panjang yang layak dirayakan.',
+    caption: '100 hours of focus: a milestone journey worth celebrating.',
   },
 ] as const;
 

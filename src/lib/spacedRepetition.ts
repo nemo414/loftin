@@ -92,9 +92,9 @@ export function getMasteredReviewTopics(
 
 export function getStageIntervalLabel(stageIndex: number): string {
   if (stageIndex >= 0 && stageIndex < SPACED_INTERVAL_DAYS.length) {
-    return `Hari ke-${SPACED_INTERVAL_DAYS[stageIndex]}`;
+    return `Day ${SPACED_INTERVAL_DAYS[stageIndex]}`;
   }
-  return 'Tuntas';
+  return 'Mastered';
 }
 
 export function formatReviewDueLabel(
@@ -102,15 +102,15 @@ export function formatReviewDueLabel(
   nowMs: number = Date.now(),
 ): string {
   if (topic.nextReviewAt === null) {
-    return 'Tuntas';
+    return 'Mastered';
   }
 
   const todayStart = startOfLocalDay(nowMs);
   const dueStart = startOfLocalDay(topic.nextReviewAt);
   const diffDays = Math.round((dueStart - todayStart) / DAY_MS);
 
-  if (diffDays === 0) return 'Jatuh tempo hari ini';
-  if (diffDays < 0) return `Terlambat ${Math.abs(diffDays)} hari`;
-  if (diffDays === 1) return 'Besok';
-  return `${diffDays} hari lagi`;
+  if (diffDays === 0) return 'Due today';
+  if (diffDays < 0) return `Overdue by ${Math.abs(diffDays)}d`;
+  if (diffDays === 1) return 'Tomorrow';
+  return `In ${diffDays} days`;
 }

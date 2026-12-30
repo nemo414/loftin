@@ -91,7 +91,7 @@ export const useAuthStore = create<AuthStore>()(
       async login(identifier: string, password: string) {
         const cleanId = identifier.trim().toLowerCase();
         if (!cleanId || !password) {
-          return { ok: false, error: 'Masukkan email/username dan password.' };
+          return { ok: false, error: 'Please enter your email/username and password.' };
         }
 
         // Dedicated Admin login (works in both dev and production, offline or online)
@@ -100,7 +100,7 @@ export const useAuthStore = create<AuthStore>()(
           cleanId === SEEDED_ADMIN_ACCOUNT.email.toLowerCase();
         if (isAdminIdentifier) {
           if (hashLocalPassword(password) !== SEEDED_ADMIN_ACCOUNT.password) {
-            return { ok: false, error: 'Password admin salah.' };
+            return { ok: false, error: 'Incorrect admin password.' };
           }
           set({ currentUser: toPublicUser(SEEDED_ADMIN_ACCOUNT) });
           return { ok: true };
@@ -116,7 +116,7 @@ export const useAuthStore = create<AuthStore>()(
           if (error || !data.user) {
             return {
               ok: false,
-              error: error?.message ?? 'Email atau password salah.',
+              error: error?.message ?? 'Invalid email or password.',
             };
           }
           const mapped = mapSupabaseUser(data.user);
@@ -139,7 +139,7 @@ export const useAuthStore = create<AuthStore>()(
           (found.password === hashedInput || found.password === password);
 
         if (!found || !passwordMatches) {
-          return { ok: false, error: 'Email/username atau password salah.' };
+          return { ok: false, error: 'Invalid email/username or password.' };
         }
 
         set({ currentUser: toPublicUser(found) });
@@ -157,19 +157,19 @@ export const useAuthStore = create<AuthStore>()(
         const cleanEmail = email.trim().toLowerCase();
 
         if (cleanName.length < 2) {
-          return { ok: false, error: 'Nama minimal 2 karakter.' };
+          return { ok: false, error: 'Display name must be at least 2 characters.' };
         }
         if (!/^[a-z0-9._-]{3,20}$/.test(cleanUser)) {
           return {
             ok: false,
-            error: 'Username 3–20 karakter (huruf kecil, angka, titik, _ atau -).',
+            error: 'Username must be 3-20 characters (lowercase letters, numbers, ., _ or -).',
           };
         }
         if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-          return { ok: false, error: 'Format email tidak valid.' };
+          return { ok: false, error: 'Please enter a valid email address.' };
         }
         if (password.length < 6) {
-          return { ok: false, error: 'Password minimal 6 karakter.' };
+          return { ok: false, error: 'Password must be at least 6 characters.' };
         }
 
         const supabase = getSupabaseClient();
@@ -195,17 +195,17 @@ export const useAuthStore = create<AuthStore>()(
           }
           return {
             ok: false,
-            error: 'Pendaftaran berhasil! Cek inbox emailmu untuk konfirmasi akun lalu login.',
+            error: 'Account created! Check your email inbox to confirm, then sign in.',
           };
         }
 
         // Offline local fallback
         const accounts = get().accounts;
         if (accounts.some((acc) => acc.username.toLowerCase() === cleanUser)) {
-          return { ok: false, error: 'Username sudah terdaftar.' };
+          return { ok: false, error: 'Username is already taken.' };
         }
         if (accounts.some((acc) => acc.email.toLowerCase() === cleanEmail)) {
-          return { ok: false, error: 'Email sudah terdaftar.' };
+          return { ok: false, error: 'Email is already registered.' };
         }
 
         const newAccount: AuthAccount = {
@@ -231,7 +231,7 @@ export const useAuthStore = create<AuthStore>()(
           return {
             ok: false,
             error:
-              'Login Google belum aktif. Isi VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY di Vercel/env terlebih dahulu.',
+              'Google Sign-In is not configured yet. Set VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY in your environment first.',
           };
         }
 
