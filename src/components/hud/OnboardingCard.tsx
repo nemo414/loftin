@@ -31,7 +31,7 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
 
   const handleComplete = () => {
     completeOnboarding();
-    onFinish('Selamat datang di Loftin, mulai sesi fokus pertamamu!');
+    onFinish('Welcome to Loftin! Start your first focus session.');
   };
 
   return (
@@ -43,7 +43,7 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent-primary">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Langkah {step + 1} / 3</span>
+            <span>Step {step + 1} / 3</span>
           </div>
           <button
             type="button"
@@ -51,7 +51,7 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
             aria-label="Skip onboarding"
             className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-[11px] font-medium transition-colors ${mutedText} hover:bg-current/10`}
           >
-            <span>Lewati</span>
+            <span>Skip</span>
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -61,10 +61,10 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
             <div>
               <h2 className="flex items-center gap-1.5 text-sm font-semibold">
                 <Compass className="h-4 w-4 text-accent-primary" aria-hidden="true" />
-                <span>Pilih Perjalanan Belajarmu (Study Arc)</span>
+                <span>Choose Your Study Arc</span>
               </h2>
               <p className={`mt-1 text-xs ${mutedText}`}>
-                Setiap 5, 20, 50, dan 100 jam fokus akan membuka Chapter kenangan di jurnalmu.
+                Every 5, 20, 50, and 100 focus hours unlocks a new milestone chapter in your journal.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -96,12 +96,12 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
           <div className="space-y-2">
             <h2 className="flex items-center gap-1.5 text-sm font-semibold">
               <LampDesk className="h-4 w-4 text-accent-primary" aria-hidden="true" />
-              <span>Klik "Start Lock In" untuk Mulai Fokus</span>
+              <span>Click "Start Lock In" to Focus</span>
             </h2>
             <p className={`text-xs leading-relaxed ${mutedText}`}>
-              Pilih dari <strong>7 metode belajar</strong> yang dikelompokkan berdasarkan fokus,
-              pemahaman & hafalan, serta membaca & latihan. Sesi minimal 10 menit memberimu{' '}
-              <strong>1 koin / 2 menit</strong> plus bonus tugas & refleksi.
+              Pick from <strong>7 study methods</strong> organized by focus & time, comprehension &
+              memory, and reading & practice. Sessions of 10+ minutes earn{' '}
+              <strong>1 coin / 2 min</strong> plus task & reflection bonuses.
             </p>
           </div>
         )}
@@ -110,11 +110,11 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
           <div className="space-y-2">
             <h2 className="flex items-center gap-1.5 text-sm font-semibold">
               <Sparkles className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
-              <span>Bangun & Naikkan Level Kamarmu</span>
+              <span>Build & Level Up Your Room</span>
             </h2>
             <p className={`text-xs leading-relaxed ${mutedText}`}>
-              Kamu mulai dengan <strong>50 koin</strong> di <strong>Starter Loft (Lv. 1)</strong>.
-              Belanja di <strong>Room Shop</strong>, unbox paketmu, dan hias tiap kamar secara terpisah!
+              You start with <strong>50 coins</strong> in your <strong>Starter Loft (Lv. 1)</strong>.
+              Visit the <strong>Room Shop</strong> to unlock furniture, finishes, pets, and expand your space!
             </p>
           </div>
         )}
@@ -137,7 +137,7 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
               onClick={() => setStep((s) => (s + 1) as 0 | 1 | 2)}
               className="flex h-8 cursor-pointer items-center gap-1 rounded-full bg-accent-primary px-3.5 text-xs font-semibold text-white transition-opacity hover:opacity-92"
             >
-              <span>Lanjut</span>
+              <span>Next</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : (
@@ -147,7 +147,7 @@ export function OnboardingCard({ timeOfDay, onFinish }: OnboardingCardProps) {
               className="flex h-8 cursor-pointer items-center gap-1 rounded-full bg-accent-secondary px-3.5 text-xs font-semibold text-white transition-opacity hover:opacity-92"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Mulai Belajar!</span>
+              <span>Start Studying!</span>
             </button>
           )}
         </div>

@@ -563,10 +563,10 @@ export function ShopModal({
                     <Layers className="h-4 w-4 text-[#4E6E5D]" aria-hidden="true" />
                     <div>
                       <p className="text-xs font-bold text-[#2B2723]">
-                        Multi-Lantai ({activeSlot.name})
+                        Multi-Floor ({activeSlot.name})
                       </p>
                       <p className="text-[10.5px] text-[#756E65] tabular-nums">
-                        Aktif: Lantai {activeFloorLevel} dari {activeFloors.length} (maks {MAX_FLOORS_PER_ROOM})
+                        Active: Floor {activeFloorLevel} of {activeFloors.length} (max {MAX_FLOORS_PER_ROOM})
                       </p>
                     </div>
                   </div>
@@ -580,13 +580,13 @@ export function ShopModal({
                         disabled={!canAffordFloor}
                         onClick={() => {
                           if (addFloorToActiveRoom()) {
-                            onNotify?.(`Lantai ${nextLv} ditambahkan!`);
+                            onNotify?.(`Floor ${nextLv} added!`);
                           }
                         }}
                         className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl bg-[#B86B4B] px-2.5 font-mono text-[10.5px] font-semibold text-[#F7F4EE] tabular-nums transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Lantai {nextLv} ({isAdmin ? 'Free' : `${price} c`})</span>
+                        <span>Floor {nextLv} ({isAdmin ? 'Free' : `${price} c`})</span>
                       </button>
                     );
                   })()}
@@ -601,7 +601,7 @@ export function ShopModal({
                         type="button"
                         onClick={() => {
                           if (switchActiveFloor(fl.level)) {
-                            onNotify?.(`Pindah ke ${fl.name}`);
+                            onNotify?.(`Switched to ${fl.name}`);
                           }
                         }}
                         aria-pressed={isCurrentFloor}

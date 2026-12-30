@@ -72,13 +72,13 @@ export function SpacedReviewPanel({
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Tambah topik yang dipelajari..."
+          placeholder="Add a studied topic..."
           maxLength={80}
           className={`h-8 flex-1 rounded-full border px-3 text-xs outline-none ${inputClass}`}
         />
         <button
           type="submit"
-          aria-label="Tambah topik review"
+          aria-label="Add review topic"
           className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-primary text-white transition-opacity hover:opacity-90"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -106,8 +106,8 @@ export function SpacedReviewPanel({
         {dueTopics.length === 0 ? (
           <p className={`rounded-xl px-3 py-2.5 text-[11px] ${cardBgClass} ${mutedTextClass}`}>
             {reviewTopics.length === 0
-              ? 'Belum ada topik. Simpan topik setelah sesi atau tambahkan di atas (jadwal otomatis H+1, H+3, H+7, H+14).'
-              : 'Tidak ada review jatuh tempo hari ini. Kerja bagus!'}
+              ? 'No topics yet. Save a topic after a session or add one above (auto-scheduled for Day 1, 3, 7, 14).'
+              : 'No reviews due today. Great job!'}
           </p>
         ) : (
           <div className="space-y-1.5">
@@ -149,8 +149,8 @@ export function SpacedReviewPanel({
                       <button
                         type="button"
                         onClick={() => onStartTopicReview(topic)}
-                        title="Mulai sesi review"
-                        aria-label={`Mulai review ${topic.title}`}
+                        title="Start review session"
+                        aria-label={`Start review ${topic.title}`}
                         className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-accent-primary text-white transition-opacity hover:opacity-90"
                       >
                         <Play className="h-3 w-3 fill-current" aria-hidden="true" />
@@ -159,8 +159,8 @@ export function SpacedReviewPanel({
                     <button
                       type="button"
                       onClick={() => completeReviewTopic(topic.id)}
-                      title="Tandai selesai review"
-                      aria-label={`Tandai selesai ${topic.title}`}
+                      title="Mark review complete"
+                      aria-label={`Mark complete ${topic.title}`}
                       className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-accent-secondary/20 text-accent-secondary transition-colors hover:bg-accent-secondary hover:text-white"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -168,8 +168,8 @@ export function SpacedReviewPanel({
                     <button
                       type="button"
                       onClick={() => removeReviewTopic(topic.id)}
-                      title="Hapus topik"
-                      aria-label={`Hapus ${topic.title}`}
+                      title="Delete topic"
+                      aria-label={`Delete ${topic.title}`}
                       className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full opacity-65 transition-opacity hover:opacity-100 ${mutedTextClass} ${hoverItemClass}`}
                     >
                       <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -186,7 +186,7 @@ export function SpacedReviewPanel({
       {upcomingTopics.length > 0 && (
         <div className="space-y-1.5">
           <div className={`flex items-center justify-between text-[11px] font-medium ${mutedTextClass}`}>
-            <span>Terjadwal</span>
+            <span>Scheduled</span>
             <span className="font-mono text-[10px]">{upcomingTopics.length}</span>
           </div>
           <div className="space-y-1">
@@ -224,7 +224,7 @@ export function SpacedReviewPanel({
                       <button
                         type="button"
                         onClick={() => onStartTopicReview(topic)}
-                        title="Review lebih awal"
+                        title="Review early"
                         aria-label={`Review ${topic.title}`}
                         className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full ${mutedTextClass} ${hoverItemClass}`}
                       >
@@ -234,7 +234,7 @@ export function SpacedReviewPanel({
                     <button
                       type="button"
                       onClick={() => removeReviewTopic(topic.id)}
-                      aria-label={`Hapus ${topic.title}`}
+                      aria-label={`Delete ${topic.title}`}
                       className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100 ${mutedTextClass}`}
                     >
                       <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -245,7 +245,7 @@ export function SpacedReviewPanel({
             })}
             {compact && upcomingTopics.length > 3 && (
               <p className={`px-1 text-[10px] ${mutedTextClass}`}>
-                +{upcomingTopics.length - 3} topik terjadwal lainnya (lihat tab Review)
+                +{upcomingTopics.length - 3} more scheduled topics (see Review tab)
               </p>
             )}
           </div>
@@ -257,7 +257,7 @@ export function SpacedReviewPanel({
         <div className="space-y-1">
           <div className={`flex items-center gap-1.5 text-[11px] font-medium ${mutedTextClass}`}>
             <CheckCircle2 className="h-3.5 w-3.5 text-accent-secondary" aria-hidden="true" />
-            <span>Tuntas ({masteredTopics.length})</span>
+            <span>Mastered ({masteredTopics.length})</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {masteredTopics.map((topic) => (
@@ -269,7 +269,7 @@ export function SpacedReviewPanel({
                 <button
                   type="button"
                   onClick={() => removeReviewTopic(topic.id)}
-                  aria-label={`Hapus ${topic.title}`}
+                  aria-label={`Delete ${topic.title}`}
                   className="cursor-pointer opacity-70 hover:opacity-100"
                 >
                   <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />

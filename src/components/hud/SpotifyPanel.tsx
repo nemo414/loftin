@@ -40,7 +40,7 @@ export function SpotifyPanel({
     event.preventDefault();
     const parsed = parseSpotifyInput(linkInput);
     if (!parsed) {
-      setError('Link tidak valid. Gunakan link https://open.spotify.com/... atau spotify:...');
+      setError('Invalid link. Use https://open.spotify.com/... or spotify:...');
       return;
     }
     setError(null);
@@ -93,7 +93,7 @@ export function SpotifyPanel({
                 setLinkInput(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="Paste link playlist / lagu Spotify..."
+              placeholder="Paste Spotify playlist or track link..."
               aria-label="Spotify playlist or track link"
               className={`w-full rounded-xl border py-1.5 pl-8 pr-2.5 text-[11px] outline-none transition-colors ${inputClass}`}
             />
@@ -154,7 +154,7 @@ export function SpotifyPanel({
       {activeTrack ? (
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <p className={`text-[10px] leading-tight ${mutedTextClass}`}>
-            Tips: pindah ke tab Ambience untuk mix dengan suara hujan
+            Tip: switch to Ambience tab to layer with rain sounds
           </p>
           <button
             type="button"
@@ -162,12 +162,12 @@ export function SpotifyPanel({
             className={`flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium transition-colors ${cardBgClass} ${hoverItemClass}`}
           >
             <Power className="h-3 w-3" aria-hidden="true" />
-            <span>Matikan Spotify</span>
+            <span>Turn Off Spotify</span>
           </button>
         </div>
       ) : (
         <p className={`text-[10px] leading-snug ${mutedTextClass}`}>
-          Pilih playlist atau tempel link Spotify untuk mulai. Audio tetap jalan saat panel ditutup.
+          Pick a playlist or paste a Spotify link to start. Audio keeps playing when the panel closes.
         </p>
       )}
     </div>

@@ -74,14 +74,14 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
       if (tab === 'login') {
         const res = await login(identifier, password);
         if (!res.ok) {
-          setError(res.error ?? 'Gagal masuk.');
+          setError(res.error ?? 'Sign in failed.');
           return;
         }
         const user = useAuthStore.getState().currentUser;
         onAuthenticated(
           user?.role === 'admin'
-            ? 'Masuk sebagai Admin (Unlimited ∞ & Semua Room Terbuka)'
-            : `Selamat datang, ${user?.displayName ?? 'Learner'}!`,
+            ? 'Signed in as Admin (Unlimited ∞ & All Rooms Unlocked)'
+            : `Welcome back, ${user?.displayName ?? 'Learner'}!`,
         );
         onClose();
         return;
@@ -89,10 +89,10 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
 
       const res = await register(displayName, username, email, password);
       if (!res.ok) {
-        setError(res.error ?? 'Gagal mendaftar.');
+        setError(res.error ?? 'Registration failed.');
         return;
       }
-      onAuthenticated(`Akun ${displayName.trim()} berhasil dibuat!`);
+      onAuthenticated(`Account ${displayName.trim()} created!`);
       onClose();
     } finally {
       setIsSubmitting(false);
@@ -105,7 +105,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
     try {
       const res = await loginWithGoogle();
       if (!res.ok) {
-        setError(res.error ?? 'Gagal login dengan Google.');
+        setError(res.error ?? 'Google sign in failed.');
       }
     } finally {
       setIsSubmitting(false);
@@ -119,7 +119,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
     try {
       const res = await login(ADMIN_DEMO_CREDENTIALS.username, ADMIN_DEMO_CREDENTIALS.password);
       if (res.ok) {
-        onAuthenticated('Masuk sebagai Admin (Unlimited ∞ & Semua Room Terbuka)');
+        onAuthenticated('Signed in as Admin (Unlimited ∞ & All Rooms Unlocked)');
         onClose();
       }
     } finally {
@@ -152,12 +152,12 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
             Loftin Studio
           </p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight">
-            {tab === 'login' ? 'Masuk ke Akunmu' : 'Buat Akun Baru'}
+            {tab === 'login' ? 'Sign In to Your Account' : 'Create a New Account'}
           </h1>
           <p className={`mt-1 text-xs ${mutedText}`}>
             {tab === 'login'
-              ? 'Simpan profil belajarmu, atau lanjut kapan saja sebagai Guest.'
-              : 'Gratis, offline-first, mulai dengan 50 koin fokus.'}
+              ? 'Save your study profile, or continue anytime as a Guest.'
+              : 'Free, offline-first, starting with 50 focus coins.'}
           </p>
         </div>
 
@@ -173,13 +173,13 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
           }`}
         >
           <GoogleLogo />
-          <span>Lanjutkan dengan Google</span>
+          <span>Continue with Google</span>
         </button>
 
         <div className="mb-3 flex items-center gap-2">
           <span className="h-px flex-1 bg-current/12" />
           <span className={`text-[10px] uppercase tracking-wider ${mutedText}`}>
-            atau dengan email
+            or with email
           </span>
           <span className="h-px flex-1 bg-current/12" />
         </div>
@@ -222,7 +222,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
           {tab === 'login' ? (
             <div>
               <label className={`mb-1 block font-medium ${mutedText}`} htmlFor="auth-id">
-                Username atau Email
+                Username or Email
               </label>
               <input
                 id="auth-id"
@@ -230,7 +230,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
                 autoComplete="username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="admin atau email@contoh.com"
+                placeholder="username or you@example.com"
                 className={`h-10 w-full rounded-xl px-3 outline-none transition-colors ${inputClass}`}
               />
             </div>
@@ -238,7 +238,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
             <>
               <div>
                 <label className={`mb-1 block font-medium ${mutedText}`} htmlFor="auth-name">
-                  Nama Panggilan
+                  Display Name
                 </label>
                 <input
                   id="auth-name"
@@ -246,7 +246,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
                   autoComplete="name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Nama kamu"
+                  placeholder="Your name"
                   className={`h-10 w-full rounded-xl px-3 outline-none transition-colors ${inputClass}`}
                 />
               </div>
@@ -261,7 +261,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
                     autoComplete="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="dzaki"
+                    placeholder="alex"
                     className={`h-10 w-full rounded-xl px-3 outline-none transition-colors ${inputClass}`}
                   />
                 </div>
@@ -275,7 +275,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="kamu@mail.com"
+                    placeholder="you@example.com"
                     className={`h-10 w-full rounded-xl px-3 outline-none transition-colors ${inputClass}`}
                   />
                 </div>
@@ -294,7 +294,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
                 autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={tab === 'login' ? '••••••••' : 'Minimal 6 karakter'}
+                placeholder={tab === 'login' ? '••••••••' : 'At least 6 characters'}
                 className={`h-10 w-full rounded-xl pl-3 pr-9 outline-none transition-colors ${inputClass}`}
               />
               <button
@@ -326,11 +326,11 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
             disabled={isSubmitting}
             className="h-10 w-full cursor-pointer rounded-xl bg-accent-primary text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-92 disabled:opacity-50"
           >
-            {isSubmitting ? 'Memproses...' : tab === 'login' ? 'Masuk' : 'Daftar & Masuk'}
+            {isSubmitting ? 'Processing...' : tab === 'login' ? 'Sign In' : 'Sign Up & Enter'}
           </button>
           {!isSupabaseConfigured && (
             <p className={`text-center text-[10px] ${mutedText}`}>
-              Mode offline lokal aktif. Sambungkan Supabase env untuk Cloud Sync & Google Login.
+              Local offline mode active. Connect Supabase env vars for Cloud Sync & Google Sign-In.
             </p>
           )}
         </form>
@@ -340,7 +340,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
           onClick={onClose}
           className={`mt-3 h-9 w-full cursor-pointer rounded-xl text-xs font-medium transition-colors ${mutedText} hover:bg-current/8`}
         >
-          Lanjut sebagai Guest
+          Continue as Guest
         </button>
 
         {/* Local Dev-Only Admin Quick Access (never included in production build) */}
@@ -356,7 +356,7 @@ export function AuthModal({ isOpen, onClose, timeOfDay, onAuthenticated }: AuthM
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Masuk Cepat Admin (Dev)</span>
+              <span>Quick Admin Sign-In (Dev)</span>
               <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-secondary/20 px-1.5 py-0.5 font-mono text-[10px]">
                 <InfinityIcon className="h-3 w-3" aria-hidden="true" />
                 Coins

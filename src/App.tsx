@@ -191,7 +191,7 @@ export function App() {
       playCompletionChime();
       sendStudyNotification(
         'Loftin · Focus Complete',
-        'Sesi fokus selesai. Catat refleksi singkat dan klaim koinmu!',
+        'Focus session complete. Write a quick reflection and claim your coins!',
         useUserStore.getState().notificationsEnabled,
       );
     } else if (
@@ -204,7 +204,7 @@ export function App() {
       showToast('Break complete, ready when you are!');
       sendStudyNotification(
         'Loftin · Break Complete',
-        'Istirahat selesai, siap lanjut belajar lagi?',
+        'Break complete, ready to study again?',
         useUserStore.getState().notificationsEnabled,
       );
     }
@@ -727,7 +727,7 @@ export function App() {
           isCoffeeSteaming={isCoffeeSteaming}
           onBrewCoffee={() => {
             setIsCoffeeSteaming(true);
-            showToast('Kopi hangat diseduh! Nikmati istirahatmu');
+            showToast('Warm coffee brewed! Enjoy your break');
           }}
         />
       ) : (
@@ -1082,7 +1082,7 @@ export function App() {
                       : `${mutedTextClass} ${hoverItemClass}`
                   }`}
                 >
-                  L{floor.level}
+                  F{floor.level}
                 </button>
               );
             })}

@@ -197,10 +197,10 @@ export function TimerWidget({
         ) {
           interleavingNotifiedBlockRef.current = inter.blockStartedAt;
           const nextIdx = getNextInterleavingIndex(inter.currentIndex, inter.topics.length);
-          const nextTopic = inter.topics[nextIdx] ?? 'topik berikutnya';
+          const nextTopic = inter.topics[nextIdx] ?? 'next topic';
           markInterleavingBlockReady();
           playSoftSwitchChime();
-          const msg = `Blok selesai! Waktunya beralih ke ${nextTopic}`;
+          const msg = `Block complete! Time to switch to ${nextTopic}`;
           onNotify?.(msg);
           sendStudyNotification('Loftin · Interleaving', msg, notificationsEnabled);
         }
@@ -217,7 +217,7 @@ export function TimerWidget({
         ) {
           sq3rNotifiedStepRef.current = sq3r.stepStartedAt;
           playSoftSwitchChime();
-          const msg = 'Survey selesai, lanjut ke tahap Question';
+          const msg = 'Survey complete, continue to Question';
           onNotify?.(msg);
           sendStudyNotification('Loftin · SQ3R', msg, notificationsEnabled);
         } else if (
@@ -228,7 +228,7 @@ export function TimerWidget({
           sq3rNotifiedStepRef.current = sq3r.stepStartedAt;
           playSoftSwitchChime();
           setSq3rStep('recite');
-          const msg = 'Waktu membaca selesai, saatnya Recite!';
+          const msg = 'Reading time complete, time to Recite!';
           onNotify?.(msg);
           sendStudyNotification('Loftin · SQ3R', msg, notificationsEnabled);
         }
@@ -306,7 +306,7 @@ export function TimerWidget({
       const validTopics = interleavingTopics.map((t) => t.trim()).filter((t) => t.length > 0);
       if (validTopics.length < 2) {
         setIsSelectorOpen(true);
-        setInterleavingError('Masukkan minimal 2 topik berbeda untuk mode Interleaving.');
+        setInterleavingError('Enter at least 2 different topics for Interleaving mode.');
         return;
       }
       const clampedMin = Math.max(10, Math.min(60, Math.round(interleavingBlockMin || 25)));
@@ -505,9 +505,9 @@ export function TimerWidget({
             <div className="flex items-center justify-between gap-2">
               <span className={`truncate text-[11px] ${mutedTextClass}`}>
                 {selectedMethod === 'spaced_repetition' && selectedReviewTopic
-                  ? `Topik: ${selectedReviewTopic.title}`
+                  ? `Topic: ${selectedReviewTopic.title}`
                   : selectedMethod === 'interleaving'
-                    ? `${interleavingTopics.filter((t) => t.trim()).length} topik siap`
+                    ? `${interleavingTopics.filter((t) => t.trim()).length} topics ready`
                     : activeMeta.bestFor}
               </span>
 

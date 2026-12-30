@@ -85,7 +85,7 @@ export function ReflectionModal({
     active.method === 'feynman'
       ? 'Explain what you learned in plain language'
       : active.method === 'sq3r'
-        ? 'SQ3R · Rangkuman Recite'
+        ? 'SQ3R · Recite Summary'
         : 'Active Recall · Blurting Notes';
 
   const handleSubmit = () => {
@@ -151,7 +151,7 @@ export function ReflectionModal({
                 active.method === 'feynman'
                   ? 'Teach the concept simply as if explaining to a beginner (min 50 characters)...'
                   : active.method === 'sq3r'
-                    ? 'Ringkas poin penting yang kamu baca dengan bahasamu sendiri...'
+                    ? 'Summarize the key points you read in your own words...'
                     : 'List the key concepts you recalled without checking your notes...'
               }
               className={`w-full resize-none rounded-xl border p-3 text-xs outline-none ${
@@ -206,7 +206,7 @@ export function ReflectionModal({
           <div className="mb-4 flex items-center gap-2 rounded-xl border border-accent-secondary/35 bg-accent-secondary/12 px-3 py-2.5 text-xs">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-secondary" aria-hidden="true" />
             <span>
-              <strong>{activeReviewTopic.title}</strong> akan maju ke jadwal{' '}
+              <strong>{activeReviewTopic.title}</strong> will advance to{' '}
               <span className="font-semibold text-accent-secondary">
                 {getStageIntervalLabel(activeReviewTopic.stageIndex + 1)}
               </span>
@@ -220,14 +220,14 @@ export function ReflectionModal({
               className="flex items-center gap-1.5 text-[11px] font-medium"
             >
               <CalendarClock className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-              <span>Simpan topik ke Spaced Repetition (opsional)</span>
+              <span>Save topic to Spaced Repetition (optional)</span>
             </label>
             <input
               id="review-topic-input"
               type="text"
               value={reviewTopicDraft}
               onChange={(e) => setReviewTopicDraft(e.target.value)}
-              placeholder="Contoh: Teorema Bayes, React Hooks..."
+              placeholder="e.g. Bayes Theorem, React Hooks..."
               maxLength={80}
               className={`h-8 w-full rounded-full border px-3 text-xs outline-none ${
                 isDark
@@ -254,7 +254,7 @@ export function ReflectionModal({
               </div>
             )}
             <p className={`text-[10px] ${mutedTextClass}`}>
-              Otomatis masuk daftar Due for Review (H+1, H+3, H+7, H+14)
+              Automatically added to Due for Review (Day 1, 3, 7, 14)
             </p>
           </div>
         )}

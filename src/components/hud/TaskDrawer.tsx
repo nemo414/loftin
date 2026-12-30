@@ -192,7 +192,7 @@ export function TaskDrawer({ isOpen, onClose, timeOfDay }: TaskDrawerProps) {
       ) : (
         <div className="studio-scroll flex-1 overflow-y-auto pr-0.5">
           <p className={`mb-2.5 text-[11px] ${mutedTextClass}`}>
-            Jadwal review otomatis: Hari ke-1, 3, 7, 14
+            Auto review schedule: Day 1, 3, 7, 14
           </p>
           <SpacedReviewPanel
             timeOfDay={timeOfDay}

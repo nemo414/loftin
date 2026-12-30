@@ -168,7 +168,7 @@ export function CoinStoreModal({
                 >
                   {pack.popular && (
                     <span className="absolute -top-2.5 right-3 rounded-full bg-[#B86B4B] px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-[#F7F4EE]">
-                      Populer
+                      Popular
                     </span>
                   )}
                   <div>
@@ -199,10 +199,10 @@ export function CoinStoreModal({
                     }`}
                   >
                     {billingEnabled
-                      ? `${pack.priceIdr} · ${pack.priceUsd}`
+                      ? `${pack.priceUsd} · ${pack.priceIdr}`
                       : isAdmin
                         ? `QA Grant +${pack.totalCoins.toLocaleString()} c`
-                        : `${pack.priceIdr} · Coming Soon`}
+                        : `${pack.priceUsd} · Coming Soon`}
                   </button>
                 </div>
               ))}
@@ -218,10 +218,10 @@ export function CoinStoreModal({
                       <span>{LOFTIN_PRO_PLAN.name}</span>
                     </div>
                     <p className="mt-2 font-mono text-lg font-extrabold text-[#2B2723] tabular-nums">
-                      {LOFTIN_PRO_PLAN.monthlyIdr}
+                      {LOFTIN_PRO_PLAN.monthlyUsd}
                     </p>
                     <p className="text-[11px] text-[#756E65]">
-                      atau {LOFTIN_PRO_PLAN.yearlyIdr} ({LOFTIN_PRO_PLAN.yearlySavingsLabel})
+                      or {LOFTIN_PRO_PLAN.yearlyUsd} ({LOFTIN_PRO_PLAN.yearlySavingsLabel})
                     </p>
                   </div>
                   {isPro && (
@@ -264,9 +264,9 @@ export function CoinStoreModal({
                   <div className="flex items-center gap-2">
                     <LayoutGrid className="h-4 w-4 text-[#B86B4B]" aria-hidden="true" />
                     <div>
-                      <p className="text-xs font-bold">+1 Extra Room Slot (Permanen)</p>
+                      <p className="text-xs font-bold">+1 Extra Room Slot (Permanent)</p>
                       <p className="text-[11px] text-[#756E65]">
-                        Slot saat ini: <strong className="tabular-nums">{maxSlots}</strong> /{' '}
+                        Current slots: <strong className="tabular-nums">{maxSlots}</strong> /{' '}
                         {isPro || isAdmin ? LOFTIN_PRO_PLAN.maxRoomSlots : MAX_NON_PRO_ROOM_SLOTS}
                       </p>
                     </div>

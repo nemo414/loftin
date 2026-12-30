@@ -48,7 +48,7 @@ export function BreakRitualBar({
         }`}
       >
         <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{isCoffeeSteaming ? 'Kopi Hangat' : 'Seduh Kopi'}</span>
+        <span>{isCoffeeSteaming ? 'Warm Coffee' : 'Brew Coffee'}</span>
       </button>
 
       <button
@@ -57,7 +57,7 @@ export function BreakRitualBar({
           const next = !hydrated;
           setHydrated(next);
           if (next) {
-            onNotify?.('Hidrasi & bahu rileks');
+            onNotify?.('Hydrated & shoulders relaxed');
           }
         }}
         className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 font-medium transition-colors ${
@@ -67,7 +67,7 @@ export function BreakRitualBar({
         }`}
       >
         <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{hydrated ? 'Rileks ✓' : 'Minum & Regang'}</span>
+        <span>{hydrated ? 'Refreshed ✓' : 'Drink & Stretch'}</span>
       </button>
 
       {activePetId ? (
@@ -75,12 +75,12 @@ export function BreakRitualBar({
           type="button"
           onClick={() => {
             playPetPurrChime();
-            onNotify?.(`${petName} senang dielus!`);
+            onNotify?.(`${petName} loves the pets!`);
           }}
           className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 font-medium transition-colors ${mutedTextClass} ${hoverItemClass}`}
         >
           <Heart className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-          <span>Elus {petName}</span>
+          <span>Pet {petName}</span>
         </button>
       ) : (
         <button
@@ -93,7 +93,7 @@ export function BreakRitualBar({
           }`}
         >
           <Wind className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{breathing ? 'Tarik 4s · Tahan 4s · Hembus 4s' : 'Napas 4-4-4'}</span>
+          <span>{breathing ? 'Inhale 4s · Hold 4s · Exhale 4s' : 'Breathe 4-4-4'}</span>
         </button>
       )}
     </div>

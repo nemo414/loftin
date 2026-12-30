@@ -51,8 +51,8 @@ export function FeedbackModal({
         setMessage('');
         onSubmitted(
           res.savedToCloud
-            ? 'Terima kasih! Feedback kamu sudah terkirim.'
-            : 'Terima kasih! Feedback tercatat (offline mode).',
+            ? 'Thanks! Your feedback has been sent.'
+            : 'Thanks! Feedback recorded locally (offline mode).',
         );
         onClose();
       }
@@ -88,7 +88,7 @@ export function FeedbackModal({
         </div>
 
         <p className={`mb-3 text-xs ${mutedText}`}>
-          Ada bug, ide furnitur 3D, atau saran kamar baru? Tulis langsung di sini!
+          Found a bug, 3D furniture idea, or room suggestion? Share it right here!
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
@@ -117,7 +117,7 @@ export function FeedbackModal({
             rows={4}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Ceritakan pengalaman atau idemu..."
+            placeholder="Share your experience or idea..."
             className={`w-full resize-none rounded-xl p-3 text-xs outline-none transition-colors ${inputClass}`}
           />
 
@@ -127,7 +127,7 @@ export function FeedbackModal({
             className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-accent-primary text-xs font-semibold text-white transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isSending ? 'Mengirim...' : 'Kirim Feedback'}</span>
+            <span>{isSending ? 'Sending...' : 'Send Feedback'}</span>
           </button>
         </form>
       </div>

@@ -125,15 +125,15 @@ export function StudyMethodSelector({
       {/* Header */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold">Pilih Metode Belajar</h2>
+          <h2 className="text-sm font-semibold">Choose Study Method</h2>
           <p className={`text-[11px] ${mutedTextClass}`}>
-            7 metode dikelompokkan berdasarkan tujuan belajar
+            7 methods grouped by study goal
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Tutup pemilih metode"
+          aria-label="Close method selector"
           className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full ${mutedTextClass} ${hoverItemClass}`}
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -242,10 +242,10 @@ export function StudyMethodSelector({
             {pomodoroPreset === 'custom' && (
               <div className="flex flex-wrap items-center gap-3 pt-0.5">
                 <label className="flex items-center gap-1.5 text-[11px]">
-                  <span className={mutedTextClass}>Fokus (mnt)</span>
+                  <span className={mutedTextClass}>Focus (min)</span>
                   <input
                     type="number"
-                    aria-label="Durasi fokus kustom"
+                    aria-label="Custom focus duration"
                     min={15}
                     max={90}
                     value={customPomodoroFocusMin}
@@ -259,10 +259,10 @@ export function StudyMethodSelector({
                   />
                 </label>
                 <label className="flex items-center gap-1.5 text-[11px]">
-                  <span className={mutedTextClass}>Istirahat (mnt)</span>
+                  <span className={mutedTextClass}>Break (min)</span>
                   <input
                     type="number"
-                    aria-label="Durasi istirahat kustom"
+                    aria-label="Custom break duration"
                     min={3}
                     max={30}
                     value={customPomodoroBreakMin}
@@ -291,9 +291,9 @@ export function StudyMethodSelector({
         {selectedMethod === 'interleaving' && (
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold">Input 2-3 Topik Bergantian</span>
+              <span className="text-xs font-semibold">Enter 2-3 Rotating Topics</span>
               <span className={`text-[10px] ${mutedTextClass}`}>
-                Otomatis bergilir tiap blok selesai
+                Rotates automatically after each block
               </span>
             </div>
 
@@ -311,8 +311,8 @@ export function StudyMethodSelector({
                     type="text"
                     value={topic}
                     onChange={(e) => handleTopicChange(idx, e.target.value)}
-                    placeholder={`Topik ${idx + 1} (misal: ${
-                      idx === 0 ? 'Kalkulus' : idx === 1 ? 'Algoritma' : 'Bahasa Inggris'
+                    placeholder={`Topic ${idx + 1} (e.g. ${
+                      idx === 0 ? 'Calculus' : idx === 1 ? 'Algorithms' : 'English'
                     })`}
                     maxLength={50}
                     className={`h-8 flex-1 rounded-full border px-3 text-xs outline-none ${inputClass}`}
@@ -321,7 +321,7 @@ export function StudyMethodSelector({
                     <button
                       type="button"
                       onClick={() => handleRemoveTopicSlot(idx)}
-                      aria-label={`Hapus topik ${idx + 1}`}
+                      aria-label={`Remove topic ${idx + 1}`}
                       className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full ${mutedTextClass} ${hoverItemClass}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -336,7 +336,7 @@ export function StudyMethodSelector({
                   className={`flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${mutedTextClass} ${hoverItemClass}`}
                 >
                   <Plus className="h-3 w-3" aria-hidden="true" />
-                  <span>Tambah Topik 3</span>
+                  <span>Add Topic 3</span>
                 </button>
               )}
             </div>
@@ -346,7 +346,7 @@ export function StudyMethodSelector({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className={`text-[11px] ${mutedTextClass}`}>Durasi per blok (menit)</span>
+              <span className={`text-[11px] ${mutedTextClass}`}>Block duration (minutes)</span>
               <div className="flex flex-wrap items-center gap-1">
                 {BLOCK_PRESETS.map((min) => (
                   <button
@@ -365,7 +365,7 @@ export function StudyMethodSelector({
                 ))}
                 <input
                   type="number"
-                  aria-label="Durasi blok kustom"
+                  aria-label="Custom block duration"
                   min={10}
                   max={60}
                   value={interleavingBlockMin}
@@ -402,7 +402,7 @@ export function StudyMethodSelector({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={`text-[11px] ${mutedTextClass}`}>Timer Survey</span>
+              <span className={`text-[11px] ${mutedTextClass}`}>Survey Timer</span>
               <div className="flex items-center gap-1">
                 {([2, 3] as const).map((min) => (
                   <button
@@ -423,7 +423,7 @@ export function StudyMethodSelector({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={`text-[11px] ${mutedTextClass}`}>Timer Read</span>
+              <span className={`text-[11px] ${mutedTextClass}`}>Read Timer</span>
               <div className="flex flex-wrap items-center gap-1">
                 {BLOCK_PRESETS.map((min) => (
                   <button
@@ -448,7 +448,7 @@ export function StudyMethodSelector({
         {selectedMethod === 'spaced_repetition' && (
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={`text-[11px] ${mutedTextClass}`}>Durasi sesi review</span>
+              <span className={`text-[11px] ${mutedTextClass}`}>Review session duration</span>
               <div className="flex items-center gap-1">
                 {SPACED_PRESETS.map((min) => (
                   <button
@@ -484,7 +484,7 @@ export function StudyMethodSelector({
           onClick={onClose}
           className={`h-9 cursor-pointer rounded-full px-4 text-xs font-medium transition-colors ${mutedTextClass} ${hoverItemClass}`}
         >
-          Tutup
+          Close
         </button>
         <button
           type="button"
@@ -492,7 +492,7 @@ export function StudyMethodSelector({
           className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-accent-primary px-4 text-xs font-semibold text-white transition-opacity hover:opacity-90"
         >
           <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-          <span>Mulai Lock In</span>
+          <span>Start Lock In</span>
         </button>
       </div>
     </div>

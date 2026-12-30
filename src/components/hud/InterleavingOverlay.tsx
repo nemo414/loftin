@@ -21,7 +21,7 @@ export function InterleavingOverlay({
   const mutedTextClass = isDark ? 'text-white/62' : 'text-[#6A655E]';
   const hoverItemClass = isDark ? 'hover:bg-white/14' : 'hover:bg-black/8';
 
-  const currentTopic = state.topics[state.currentIndex] ?? 'Topik';
+  const currentTopic = state.topics[state.currentIndex] ?? 'Topic';
   const nextIndex = getNextInterleavingIndex(state.currentIndex, state.topics.length);
   const nextTopic = state.topics[nextIndex] ?? currentTopic;
 
@@ -34,7 +34,7 @@ export function InterleavingOverlay({
       >
         <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-accent-primary">
           <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Blok selesai · Pindah ke topik berikutnya</span>
+          <span>Block complete · Switch to next topic</span>
         </div>
 
         <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
@@ -49,7 +49,7 @@ export function InterleavingOverlay({
             onClick={onAdvanceTopic}
             className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent-primary px-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
           >
-            <span className="truncate">Lanjut ke {nextTopic}</span>
+            <span className="truncate">Continue to {nextTopic}</span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </button>
           <button
@@ -58,7 +58,7 @@ export function InterleavingOverlay({
             className={`flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium ${mutedTextClass} ${hoverItemClass}`}
           >
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Akhiri Sesi</span>
+            <span>End Session</span>
           </button>
         </div>
       </div>
@@ -75,14 +75,14 @@ export function InterleavingOverlay({
         |
       </span>
       <span className={`max-w-[150px] truncate ${mutedTextClass}`}>
-        Berikutnya: <span className={isDark ? 'text-white/90' : 'text-[#2C2A29]'}>{nextTopic}</span>
+        Next: <span className={isDark ? 'text-white/90' : 'text-[#2C2A29]'}>{nextTopic}</span>
       </span>
       <span
         className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${
           isDark ? 'bg-white/10 text-white/75' : 'bg-black/[0.06] text-[#56524C]'
         }`}
       >
-        Blok #{state.completedBlocks + 1}
+        Block #{state.completedBlocks + 1}
       </span>
     </div>
   );

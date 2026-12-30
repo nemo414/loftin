@@ -83,7 +83,7 @@ export function Sq3rStepperOverlay({
   const reviewItems =
     nonEmptyQuestions.length > 0
       ? nonEmptyQuestions
-      : [{ text: 'Tinjau ulang poin utama & hubungkan dengan pemahaman awalmu', idx: 0 }];
+      : [{ text: 'Review the key points & connect them to your prior knowledge', idx: 0 }];
 
   return (
     <div className="pointer-events-none flex w-full max-w-md flex-col items-center gap-1.5">
@@ -123,13 +123,13 @@ export function Sq3rStepperOverlay({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 font-semibold">
               <BookOpen className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
-              <span>{surveyDone ? 'Survey selesai' : 'Survey'}</span>
+              <span>{surveyDone ? 'Survey complete' : 'Survey'}</span>
               <span className="font-mono text-[11px] tabular-nums text-accent-primary">
                 {formatCountdown(surveyRemainingMs)}
               </span>
             </div>
             <p className={`mt-0.5 text-[11px] ${mutedTextClass}`}>
-              Pindai judul, sub-judul, gambar, dan ringkasan bab
+              Skim headings, subheadings, figures, and chapter summaries
             </p>
           </div>
           <button
@@ -147,7 +147,7 @@ export function Sq3rStepperOverlay({
       {state.step === 'question' && (
         <div className={`animate-loftin-in pointer-events-auto w-full rounded-2xl p-3.5 ${glassClass}`}>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold">Question · Tulis 1-3 pertanyaan utama</span>
+            <span className="text-xs font-semibold">Question · Write 1-3 key questions</span>
             <span className={`font-mono text-[10px] ${mutedTextClass}`}>
               {state.questions.length}/3
             </span>
@@ -159,7 +159,7 @@ export function Sq3rStepperOverlay({
                   type="text"
                   value={q}
                   onChange={(e) => handleQuestionChange(idx, e.target.value)}
-                  placeholder={`Pertanyaan ${idx + 1}...`}
+                  placeholder={`Question ${idx + 1}...`}
                   maxLength={120}
                   className={`h-8 flex-1 rounded-xl border px-2.5 text-xs outline-none ${inputClass}`}
                 />
@@ -167,7 +167,7 @@ export function Sq3rStepperOverlay({
                   <button
                     type="button"
                     onClick={() => handleRemoveQuestion(idx)}
-                    aria-label={`Hapus pertanyaan ${idx + 1}`}
+                    aria-label={`Remove question ${idx + 1}`}
                     className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full ${mutedTextClass} ${hoverItemClass}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function Sq3rStepperOverlay({
                 className={`flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium ${mutedTextClass} ${hoverItemClass}`}
               >
                 <Plus className="h-3 w-3" aria-hidden="true" />
-                <span>Tambah</span>
+                <span>Add</span>
               </button>
             ) : (
               <span />
@@ -194,7 +194,7 @@ export function Sq3rStepperOverlay({
               onClick={() => onSetStep('read')}
               className="flex h-8 cursor-pointer items-center gap-1 rounded-full bg-accent-primary px-3.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
             >
-              <span>Mulai Read</span>
+              <span>Start Reading</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
@@ -207,7 +207,7 @@ export function Sq3rStepperOverlay({
           {peekQuestions && nonEmptyQuestions.length > 0 && (
             <div className={`w-full rounded-2xl p-3 text-xs ${glassClass}`}>
               <p className={`mb-1.5 text-[10px] font-semibold uppercase tracking-wider ${mutedTextClass}`}>
-                Pertanyaan untuk dijawab saat membaca
+                Questions to answer while reading
               </p>
               <ul className="space-y-1">
                 {nonEmptyQuestions.map((item) => (
@@ -223,14 +223,14 @@ export function Sq3rStepperOverlay({
           <div
             className={`flex items-center gap-2 rounded-full px-3 py-1 text-[11px] ${glassClass}`}
           >
-            <span className="font-semibold">Tahap 3/5 · Read</span>
+            <span className="font-semibold">Step 3/5 · Read</span>
             {nonEmptyQuestions.length > 0 && (
               <button
                 type="button"
                 onClick={() => setPeekQuestions((open) => !open)}
                 className={`flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${subtleBgClass} ${hoverItemClass}`}
               >
-                <span>Pertanyaan ({nonEmptyQuestions.length})</span>
+                <span>Questions ({nonEmptyQuestions.length})</span>
                 {peekQuestions ? (
                   <ChevronDown className="h-3 w-3" aria-hidden="true" />
                 ) : (
@@ -254,7 +254,7 @@ export function Sq3rStepperOverlay({
       {state.step === 'recite' && (
         <div className={`animate-loftin-in pointer-events-auto w-full rounded-2xl p-3.5 ${glassClass}`}>
           <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="font-semibold">Recite · Rangkuman bahasa sendiri</span>
+            <span className="font-semibold">Recite · Summarize in your own words</span>
             <span
               className={`font-mono text-[10px] tabular-nums ${
                 state.reciteSummary.trim().length >= MIN_REFLECTION_LENGTH
@@ -269,12 +269,12 @@ export function Sq3rStepperOverlay({
             value={state.reciteSummary}
             onChange={(e) => onUpdateReciteSummary(e.target.value)}
             rows={4}
-            placeholder="Tulis rangkuman dengan bahasamu sendiri tanpa melihat teks..."
+            placeholder="Write a summary in your own words without looking at the text..."
             className={`w-full resize-none rounded-xl border p-2.5 text-xs outline-none ${inputClass}`}
           />
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className={`text-[10px] ${mutedTextClass}`}>
-              50+ karakter = bonus +15 koin di refleksi
+              50+ characters = +15 bonus coins on reflection
             </span>
             <button
               type="button"
@@ -292,7 +292,7 @@ export function Sq3rStepperOverlay({
       {state.step === 'review' && (
         <div className={`animate-loftin-in pointer-events-auto w-full rounded-2xl p-3.5 ${glassClass}`}>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold">Review · Tinjau ulang jawabanmu</span>
+            <span className="text-xs font-semibold">Review · Check your answers</span>
             <span className={`font-mono text-[10px] ${mutedTextClass}`}>
               {state.reviewedQuestionIndices.length}/{reviewItems.length}
             </span>
@@ -337,10 +337,10 @@ export function Sq3rStepperOverlay({
           <div className="mt-2.5 flex items-center justify-between gap-2">
             {sessionElapsedMinutes < MIN_VALID_SESSION_MINUTES ? (
               <span className={`text-[10px] ${mutedTextClass}`}>
-                Min {MIN_VALID_SESSION_MINUTES}m untuk klaim koin ({sessionElapsedMinutes}m)
+                Min {MIN_VALID_SESSION_MINUTES}m to claim coins ({sessionElapsedMinutes}m)
               </span>
             ) : (
-              <span className="text-[10px] text-accent-secondary">Siap klaim koin!</span>
+              <span className="text-[10px] text-accent-secondary">Ready to claim coins!</span>
             )}
             <button
               type="button"
@@ -348,7 +348,7 @@ export function Sq3rStepperOverlay({
               className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-accent-secondary px-3.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
             >
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Selesai & Klaim Koin</span>
+              <span>Finish & Claim Coins</span>
             </button>
           </div>
         </div>
