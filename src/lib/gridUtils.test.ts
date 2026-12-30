@@ -125,15 +125,15 @@ describe('gridUtils', () => {
     expect(canPlaceItem(rug, [stool])).toBe(true);
     expect(canPlaceItem(stool, [rug])).toBe(true);
 
-    const plant: PlacedItem = {
-      instanceId: 'plant-1',
-      itemId: 'furn_plant_lg',
+    const cabinet: PlacedItem = {
+      instanceId: 'cabinet-1',
+      itemId: 'furn_drawer_nightstand',
       layer: 'main',
       gridX: 2,
       gridZ: 2,
       rotation: 0,
     };
-    expect(canPlaceItem(plant, [stool])).toBe(false);
+    expect(canPlaceItem(cabinet, [stool])).toBe(false);
   });
 
   it('supports free placement on the 7x3 nested desk sub-grid with underlay layering and collision checks', () => {
@@ -358,52 +358,52 @@ describe('gridUtils', () => {
     };
 
     // Starter room blocks cells dynamically via placed window, not static blockedCells
-    const clockOk: PlacedItem = {
-      instanceId: 'clk-1',
-      itemId: 'wall_clock',
+    const acOk: PlacedItem = {
+      instanceId: 'ac-1',
+      itemId: 'wall_ac_unit', // 2x1
       layer: 'wall',
       wallId: 'wall_back',
-      wallX: 1,
+      wallX: 0,
       wallY: 2,
       rotation: 0,
     };
-    expect(canPlaceItem(clockOk, [starterWindow], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(acOk, [starterWindow], undefined, 'starter_room')).toBe(true);
     expect(
-      canPlaceItem({ ...clockOk, wallX: 3, wallY: 2 }, [starterWindow], undefined, 'starter_room'),
+      canPlaceItem({ ...acOk, wallX: 2, wallY: 2 }, [starterWindow], undefined, 'starter_room'),
     ).toBe(false);
 
     // Moving the window to wall_left frees wall_back and blocks wall_left
     const movedWindow: PlacedItem = { ...starterWindow, wallId: 'wall_left', wallX: 2, wallY: 1 };
     expect(
-      canPlaceItem({ ...clockOk, wallX: 3, wallY: 2 }, [movedWindow], undefined, 'starter_room'),
+      canPlaceItem({ ...acOk, wallX: 2, wallY: 2 }, [movedWindow], undefined, 'starter_room'),
     ).toBe(true);
     expect(
       canPlaceItem(
-        { ...clockOk, wallId: 'wall_left', wallX: 3, wallY: 2 },
+        { ...acOk, wallId: 'wall_left', wallX: 2, wallY: 2 },
         [movedWindow],
         undefined,
         'starter_room',
       ),
     ).toBe(false);
 
-    // Tall guitar (1x2) fits on left wall at (2, 2), rejects overflow at (2, 3), and rejects collision
-    const guitarOk: PlacedItem = {
-      instanceId: 'gtr-1',
-      itemId: 'wall_guitar',
+    // Tall acoustic panel (2x2) fits on left wall at (2, 2), rejects overflow at (2, 3), and rejects collision
+    const slatOk: PlacedItem = {
+      instanceId: 'slat-1',
+      itemId: 'wall_slat_panel',
       layer: 'wall',
       wallId: 'wall_left',
       wallX: 2,
       wallY: 2,
       rotation: 0,
     };
-    expect(canPlaceItem(guitarOk, [], undefined, 'starter_room')).toBe(true);
+    expect(canPlaceItem(slatOk, [], undefined, 'starter_room')).toBe(true);
     expect(
-      canPlaceItem({ ...guitarOk, wallY: 3 }, [], undefined, 'starter_room'),
+      canPlaceItem({ ...slatOk, wallY: 3 }, [], undefined, 'starter_room'),
     ).toBe(false);
     expect(
       canPlaceItem(
-        { instanceId: 'pst-1', itemId: 'wall_poster_1', layer: 'wall', wallId: 'wall_left', wallX: 2, wallY: 3, rotation: 0 },
-        [guitarOk],
+        { instanceId: 'ac-2', itemId: 'wall_ac_unit', layer: 'wall', wallId: 'wall_left', wallX: 2, wallY: 3, rotation: 0 },
+        [slatOk],
         undefined,
         'starter_room',
       ),
@@ -481,17 +481,17 @@ describe('gridUtils', () => {
     expect(getWallCellWorldCenter(wall12, 0, 0)).toEqual(getWallCellWorldCenter(wall8, 0, 0));
     expect(gridToWorld(0, 0, 12, 12)).toEqual(gridToWorld(0, 0, 8, 8));
 
-    const clockAt9: PlacedItem = {
-      instanceId: 'clk-9',
-      itemId: 'wall_clock',
+    const acAt8: PlacedItem = {
+      instanceId: 'ac-8',
+      itemId: 'wall_ac_unit',
       layer: 'wall',
       wallId: 'wall_back',
-      wallX: 9,
+      wallX: 8,
       wallY: 2,
       rotation: 0,
     };
-    expect(canPlaceItem(clockAt9, [], undefined, 'starter_room', { cols: 8, rows: 8 })).toBe(false);
-    expect(canPlaceItem(clockAt9, [], undefined, 'starter_room', { cols: 10, rows: 10 })).toBe(true);
+    expect(canPlaceItem(acAt8, [], undefined, 'starter_room', { cols: 8, rows: 8 })).toBe(false);
+    expect(canPlaceItem(acAt8, [], undefined, 'starter_room', { cols: 10, rows: 10 })).toBe(true);
   });
 
   it('handles non-rectangular occupiedOffsets across rotations and inner bay chair seating', () => {

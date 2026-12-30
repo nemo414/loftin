@@ -8,6 +8,7 @@ import {
   normalizeRoomGridSize,
 } from '../config/economy.ts';
 import {
+  CATALOG_BY_ID,
   DEFAULT_FLOOR_ID,
   DEFAULT_WALL_ID,
   STARTER_CHAIR_ID,
@@ -81,7 +82,9 @@ function createRoomSlotObject(overrides: Partial<RoomSlot> = {}): RoomSlot {
 }
 
 function normalizeRoomItems(items: PlacedItem[]): PlacedItem[] {
-  return items.map((item) => {
+  return items
+    .filter((item) => Boolean(CATALOG_BY_ID[item.itemId]))
+    .map((item) => {
     if (
       item.layer === 'surface' &&
       (item.surfaceX === undefined || item.surfaceZ === undefined)
