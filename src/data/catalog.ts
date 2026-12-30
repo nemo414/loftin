@@ -17,6 +17,7 @@ export const DEFAULT_OWNED_ITEM_IDS: readonly string[] = [
   STARTER_WINDOW_ID,
   DEFAULT_FLOOR_ID,
   DEFAULT_WALL_ID,
+  PIXEL_MODE_ITEM_ID,
 ];
 
 export const DESK_ITEM_IDS: readonly string[] = [
@@ -927,7 +928,7 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
     name: 'Pixel Mode',
     category: 'render_style',
     description: 'True isometric pixel art shader with ink outlines & sharp HUD',
-    price: 160,
+    price: 0,
     color: '#7A9A7E',
   },
   // Floor Finishes (Wood, Parquet & Marble)

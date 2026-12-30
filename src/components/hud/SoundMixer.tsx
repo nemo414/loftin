@@ -14,7 +14,6 @@ import {
   Wind,
   X,
 } from 'lucide-react';
-import { PIXEL_MODE_ITEM_ID } from '../../data/catalog.ts';
 import {
   buildSpotifyEmbedUrl,
   loadSavedSpotifyLinks,
@@ -324,7 +323,6 @@ export function SoundMixer({
   const engineRef = useRef<AudioEngine | null>(null);
 
   const hasActiveSound = Object.values(volumes).some((v) => v > 0);
-  const ownsPixelMode = ownedItemIds.includes(PIXEL_MODE_ITEM_ID);
   const visibleChannels = CHANNEL_CONFIG.filter(
     (ch) => !ch.requiredOwnedId || ownedItemIds.includes(ch.requiredOwnedId),
   );
@@ -660,9 +658,8 @@ export function SoundMixer({
         </button>
       </div>
 
-      {/* Pixel Mode Quick Toggle (once owned in Shop) */}
-      {ownsPixelMode && (
-        <div className={`mt-2 space-y-2.5 rounded-xl p-2.5 ${cardBgClass}`}>
+      {/* 2D Pixel Mode Quick Toggle */}
+      <div className={`mt-2 space-y-2.5 rounded-xl p-2.5 ${cardBgClass}`}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Grid3x3
@@ -670,7 +667,7 @@ export function SoundMixer({
                 aria-hidden="true"
               />
               <div>
-                <p className="text-xs font-semibold leading-tight">Pixel Mode</p>
+                <p className="text-xs font-semibold leading-tight">2D Pixel Mode</p>
                 <p className={`text-[10px] ${mutedTextClass}`}>Fixed 2D isometric pixel art</p>
               </div>
             </div>
@@ -756,8 +753,7 @@ export function SoundMixer({
               </div>
             </div>
           )}
-        </div>
-      )}
+      </div>
             </>
           ) : (
             <SpotifyPanel

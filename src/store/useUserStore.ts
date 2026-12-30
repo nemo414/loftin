@@ -214,9 +214,6 @@ export const useUserStore = create<UserStore>()(
       },
 
       setRenderStyle(style: RenderStyle) {
-        if (style === 'pixel' && !get().ownedItemIds.includes(PIXEL_MODE_ITEM_ID)) {
-          return;
-        }
         set({ renderStyle: style });
       },
 
