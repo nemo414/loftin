@@ -51,11 +51,11 @@ describe('notifications service', () => {
 
   it('fires notification when tab is hidden, enabled, and granted', () => {
     const spy = setupMockEnv('granted', 'hidden');
-    const sent = sendStudyNotification('Loftin', 'Waktunya ganti topik!', true, true);
+    const sent = sendStudyNotification('Loftin', 'Time to switch topics!', true, true);
     expect(sent).toBe(true);
     expect(spy).toHaveBeenCalledWith(
       'Loftin',
-      expect.objectContaining({ body: 'Waktunya ganti topik!', icon: '/favicon.svg' }),
+      expect.objectContaining({ body: 'Time to switch topics!', icon: '/favicon.svg' }),
     );
   });
 });

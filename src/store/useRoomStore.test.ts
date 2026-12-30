@@ -209,12 +209,12 @@ describe('useRoomStore edit actions', () => {
       placedItemsByRoom: { starter_room: DEFAULT_STARTER_ITEMS.map((i) => ({ ...i })) },
     });
 
-    // Add Lantai 2 -> switches active floor to 2 with empty items
+    // Add Floor 2 -> switches active floor to 2 with empty items
     expect(useRoomStore.getState().addFloorToActiveRoom()).toBe(true);
     expect(selectActiveRoomSlot(useRoomStore.getState()).activeFloorLevel).toBe(2);
     expect(useRoomStore.getState().placedItemsByRoom.starter_room).toHaveLength(0);
 
-    // Place a partition wall on Lantai 2 (rot 0 and rot 90)
+    // Place a partition wall on Floor 2 (rot 0 and rot 90)
     expect(
       useRoomStore.getState().placeItem({
         instanceId: 'part_1',
@@ -237,13 +237,13 @@ describe('useRoomStore edit actions', () => {
     ).toBe(true);
     expect(useRoomStore.getState().placedItemsByRoom.starter_room).toHaveLength(2);
 
-    // Switch back to Lantai 1 -> starter items intact
+    // Switch back to Floor 1 -> starter items intact
     expect(useRoomStore.getState().switchActiveFloor(1)).toBe(true);
     expect(useRoomStore.getState().placedItemsByRoom.starter_room).toHaveLength(
       DEFAULT_STARTER_ITEMS.length,
     );
 
-    // Switch back to Lantai 2 -> 2 partition walls intact
+    // Switch back to Floor 2 -> 2 partition walls intact
     expect(useRoomStore.getState().switchActiveFloor(2)).toBe(true);
     expect(useRoomStore.getState().placedItemsByRoom.starter_room).toHaveLength(2);
 

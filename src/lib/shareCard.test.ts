@@ -38,7 +38,7 @@ describe('shareCard builders', () => {
     const chapter = buildChapterShareCardData({
       chapterTitle: 'First Spark',
       caption: 'Five hours of calm focus.',
-      arcLabel: 'Pejuang Skripsi',
+      arcLabel: 'Exam & Thesis Scholar',
       requiredHours: 5,
       totalMinutes: 330,
       roomLevel: 9,

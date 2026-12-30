@@ -20,13 +20,13 @@ describe('spacedRepetition', () => {
   it('uses standard 1, 3, 7, 14 day review intervals and schedules Day +1 on creation', () => {
     expect(SPACED_INTERVAL_DAYS).toEqual([1, 3, 7, 14]);
 
-    const topic = createReviewTopic('  Teorema Bayes  ', base, 'rev-1');
+    const topic = createReviewTopic('  Bayes Theorem  ', base, 'rev-1');
     expect(topic.id).toBe('rev-1');
-    expect(topic.title).toBe('Teorema Bayes');
+    expect(topic.title).toBe('Bayes Theorem');
     expect(topic.stageIndex).toBe(0);
     expect(topic.completedReviews).toBe(0);
     expect(topic.nextReviewAt).toBe(addLocalDays(base, 1));
-    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Hari ke-1');
+    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Day 1');
   });
 
   it('advances cleanly from Day 1 -> Day 3 -> Day 7 -> Day 14 -> Mastered', () => {
@@ -37,29 +37,29 @@ describe('spacedRepetition', () => {
     expect(topic.stageIndex).toBe(1);
     expect(topic.completedReviews).toBe(1);
     expect(topic.nextReviewAt).toBe(addLocalDays(day1, 3));
-    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Hari ke-3');
+    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Day 3');
 
     const day4 = addLocalDays(day1, 3);
     topic = advanceReviewTopic(topic, day4);
     expect(topic.stageIndex).toBe(2);
     expect(topic.completedReviews).toBe(2);
     expect(topic.nextReviewAt).toBe(addLocalDays(day4, 7));
-    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Hari ke-7');
+    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Day 7');
 
     const day11 = addLocalDays(day4, 7);
     topic = advanceReviewTopic(topic, day11);
     expect(topic.stageIndex).toBe(3);
     expect(topic.completedReviews).toBe(3);
     expect(topic.nextReviewAt).toBe(addLocalDays(day11, 14));
-    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Hari ke-14');
+    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Day 14');
 
     const day25 = addLocalDays(day11, 14);
     topic = advanceReviewTopic(topic, day25);
     expect(topic.stageIndex).toBe(4);
     expect(topic.completedReviews).toBe(4);
     expect(topic.nextReviewAt).toBeNull();
-    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Tuntas');
-    expect(formatReviewDueLabel(topic, day25)).toBe('Tuntas');
+    expect(getStageIntervalLabel(topic.stageIndex)).toBe('Mastered');
+    expect(formatReviewDueLabel(topic, day25)).toBe('Mastered');
   });
 
   it('splits due, upcoming, and mastered topics accurately and formats due labels', () => {
@@ -87,9 +87,9 @@ describe('spacedRepetition', () => {
     expect(getUpcomingReviewTopics(all, nowNoon).map((t) => t.id)).toEqual(['tomorrow', 'later']);
     expect(getMasteredReviewTopics(all).map((t) => t.id)).toEqual(['mastered']);
 
-    expect(formatReviewDueLabel(dueToday, nowNoon)).toBe('Jatuh tempo hari ini');
-    expect(formatReviewDueLabel(overdue, nowNoon)).toBe('Terlambat 2 hari');
-    expect(formatReviewDueLabel(tomorrow, nowNoon)).toBe('Besok');
-    expect(formatReviewDueLabel(later, nowNoon)).toBe('3 hari lagi');
+    expect(formatReviewDueLabel(dueToday, nowNoon)).toBe('Due today');
+    expect(formatReviewDueLabel(overdue, nowNoon)).toBe('Overdue by 2d');
+    expect(formatReviewDueLabel(tomorrow, nowNoon)).toBe('Tomorrow');
+    expect(formatReviewDueLabel(later, nowNoon)).toBe('In 3 days');
   });
 });

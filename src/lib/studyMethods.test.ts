@@ -13,9 +13,9 @@ describe('studyMethods', () => {
   it('groups all 7 methods cleanly into 3 goal-based categories without duplicates', () => {
     expect(STUDY_METHOD_GROUPS).toHaveLength(3);
     expect(STUDY_METHOD_GROUPS.map((g) => g.label)).toEqual([
-      'Fokus & Waktu',
-      'Pemahaman & Hafalan',
-      'Membaca & Latihan',
+      'Focus & Time',
+      'Comprehension & Memory',
+      'Reading & Practice',
     ]);
 
     const groupedMethods = STUDY_METHOD_GROUPS.flatMap((g) => [...g.methods]);
@@ -42,9 +42,9 @@ describe('studyMethods', () => {
     expect(getMethodsByGroup('reading_practice')).toEqual(['sq3r', 'interleaving']);
   });
 
-  it('provides concise "Cocok untuk..." tags for every study method card', () => {
+  it('provides concise "Best for..." tags for every study method card', () => {
     for (const meta of Object.values(STUDY_METHOD_CATALOG)) {
-      expect(meta.bestFor.startsWith('Cocok untuk ')).toBe(true);
+      expect(meta.bestFor.startsWith('Best for ')).toBe(true);
       expect(meta.label.length).toBeGreaterThan(0);
       expect(meta.shortLabel.length).toBeGreaterThan(0);
     }

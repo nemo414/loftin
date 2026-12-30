@@ -143,7 +143,7 @@ describe('coinCalculator', () => {
       durationMinutes: 25,
       sessionStartedAt: 2_000,
       tasks: [],
-      reflectionNote: 'Ringkasan bab ini menjelaskan hubungan sebab akibat secara sangat jelas dan runtut.',
+      reflectionNote: 'This chapter summary explains the cause-and-effect relationships clearly and logically.',
       wasAborted: false,
     });
     expect(sq3r.baseCoins).toBe(12);
