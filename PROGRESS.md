@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** Shop Asset Pruning (137 -> 114 items) ahead of Rarity x Context Catalog Restructure
-- **Last Verified Build:** 2026-12-30 | `check-thumbnails` (114/114 valid, 309.9 KB), `npm run typecheck` (0 errors), `npx vitest run` (28/28 files, 118/118 tests passed), `npm run build` (clean).
+- **Active Phase:** Full English Web Localization + Open-Source Documentation (README + MIT License)
+- **Last Verified Build:** 2026-12-30 | `npm run typecheck` (0 errors), `npx vitest run` (all tests passed), `npm run build` (clean).
 
 ---
 
@@ -40,6 +40,8 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-30:* Localized **entire Loftin web UI to 100% English** for international open-source distribution + upgraded `README.md` with Information Systems Mermaid diagrams & added `LICENSE` (MIT):
+  - Translated all domain copy (`src/lib/studyMethods.ts`, `src/lib/spacedRepetition.ts`, `src/lib/progression.ts`, `src/lib/liveScreenTextures.ts`, `src/config/economy.ts`, `src/data/catalog.ts`), store defaults/errors (`src/store/useAuthStore.ts`, `src/store/useRoomStore.ts`, `src/store/useSessionStore.ts`), HUD modals & study overlays (`AuthModal.tsx`, `BreakRitualBar.tsx`, `CoinStoreModal.tsx`, `FeedbackModal.tsx`, `InterleavingOverlay.tsx`, `OnboardingCard.tsx`, `ReflectionModal.tsx`, `ShopModal.tsx`, `SpacedReviewPanel.tsx`, `SpotifyPanel.tsx`, `Sq3rStepperOverlay.tsx`, `StudyMethodSelector.tsx`, `TaskDrawer.tsx`, `TimerWidget.tsx`, `App.tsx`), and corresponding unit test fixtures.
 - *2026-12-30:* Enabled **1-tap 2D Pixel Mode toggle on Mobile (`< 600px`) & Desktop** + mobile WebGL2 half-float compatibility:
   - Added a direct `2D / 3D` pill button to the mobile top bar (`< 600px`), a full `2D Pixel Mode` switch + `Cozy/Retro` & `Fine/Classic/Chunky` controls inside the mobile menu, and a clickable `2D` toggle in the desktop camera pill in `src/components/hud/TopBar.tsx`.
   - Unlocked `PIXEL_MODE_ITEM_ID` by default in `src/data/catalog.ts`, `src/store/useUserStore.ts`, and `src/components/hud/SoundMixer.tsx` so mobile/guest users can switch to 2D Pixel Mode immediately without a paywall block.
