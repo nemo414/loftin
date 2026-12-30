@@ -3,8 +3,8 @@
 > **Agent Instruction:** Update this file after completing each phase or resolving a major issue.
 
 ## Current Status
-- **Active Phase:** PewDiePie's Tuber Simulator (PTS) Pixel Mode Diorama Polish
-- **Last Verified Build:** 2026-12-29 | `npm run typecheck` (0 errors), `npx vitest run` (28/28 files, 118/118 tests passed), `npm run build` (clean), GLB total under 8 MiB CI budget.
+- **Active Phase:** Shop Asset Pruning (137 -> 114 items) ahead of Rarity x Context Catalog Restructure
+- **Last Verified Build:** 2026-12-30 | `check-thumbnails` (114/114 valid, 309.9 KB), `npm run typecheck` (0 errors), `npx vitest run` (28/28 files, 118/118 tests passed), `npm run build` (clean).
 
 ---
 
@@ -40,6 +40,9 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-30:* Permanently pruned **23 shop items** (137 -> 114 total items) per user curation ahead of the `Common / Rare / Epic / Limited` rarity catalog restructure:
+  - Removed all 5 **Plants**, all 10 **Wall Art**, all 6 **Lighting**, and 2 **Kos Storage** (`furn_dispenser_galon`, `furn_shelf_kos`) items from `src/data/catalog.ts`, `src/components/canvas/FurnitureItem.tsx`, `src/components/hud/ItemThumbnail.tsx`, `src/components/hud/ShopModal.tsx`, `src/tools/thumbnailHarness.ts`, `public/models/` (17 GLBs deleted), and `public/thumbnails/items/` (23 WebPs deleted).
+  - Updated `normalizeRoomItems` in `src/store/useRoomStore.ts` to filter out removed `itemId`s via `CATALOG_BY_ID` on hydration so legacy saved rooms never retain phantom cells, and updated `src/lib/gridUtils.test.ts` fixtures to active catalog IDs.
 - *2026-12-29:* Completed **PTS-grade Pixel Mode polish** across pets, GLB furniture, cutaway architecture, and live monitors:
   - **2D Pixel Art Pet Sprite:** Added `src/lib/pixelPetSprite.ts` (`src/lib/pixelPetSprite.test.ts`) with a `28x26` hand-crafted pixel cat & Shiba Inu sprite (`sit_idle`, `walk`, `vocalize`, `sleep` with floating `z Z`, coat variants) wired into `PixelPetMesh` in `src/components/canvas/Pet.tsx` using the `alpha = 2.0` post-process bypass, exact `cos(30 deg)` paw floor-pinning, and autonomous walk+meow behavior. Also fixed `PetSpeechBubble` parent-rotation compensation so speech bubbles stay camera-aligned while pets walk.
   - **Universal Matte PTS Cel-Shading for GLB Furniture:** Updated `src/components/canvas/GlbModel.tsx` to clone `MeshStandardMaterial`s once per instance (excluding `WinGlass*`) and dynamically switch between matte cel-shaded surfaces (higher roughness, low metalness, lifted dark shadows, subtle saturation boost, stripped bump/normal/roughness noise) in Pixel Mode and exact original PBR materials in 3D mode.
