@@ -302,70 +302,6 @@ function CoffeeSteamMesh({ offset = [0, 0.12, 0] }: { offset?: readonly [number,
   );
 }
 
-function WallClockMesh() {
-  const hourRef = useRef<THREE.Group>(null);
-  const minuteRef = useRef<THREE.Group>(null);
-
-  useEffect(() => {
-    const syncHands = () => {
-      const now = new Date();
-      const minutes = now.getMinutes();
-      const seconds = now.getSeconds();
-      const hours = now.getHours() % 12;
-      if (minuteRef.current) {
-        minuteRef.current.rotation.z = -((minutes + seconds / 60) * Math.PI * 2) / 60;
-      }
-      if (hourRef.current) {
-        hourRef.current.rotation.z = -((hours + minutes / 60) * Math.PI * 2) / 12;
-      }
-    };
-    syncHands();
-    const id = window.setInterval(syncHands, 10_000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  return (
-    <group name="mesh-wall-clock-live">
-      <mesh position={[0, 0, 0.018]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.19, 0.19, 0.036, 24]} />
-        <meshStandardMaterial color="#A8845E" roughness={0.85} metalness={0.05} flatShading={false} />
-      </mesh>
-      <mesh position={[0, 0, 0.037]}>
-        <circleGeometry args={[0.165, 24]} />
-        <meshStandardMaterial color="#F5F1E8" roughness={0.85} metalness={0.02} />
-      </mesh>
-      {/* Hour tick dots (12, 3, 6, 9) */}
-      {[0, 1, 2, 3].map((i) => {
-        const a = (i * Math.PI) / 2;
-        return (
-          <mesh key={i} position={[Math.sin(a) * 0.135, Math.cos(a) * 0.135, 0.039]}>
-            <circleGeometry args={[0.01, 10]} />
-            <meshStandardMaterial color="#756D65" roughness={0.8} />
-          </mesh>
-        );
-      })}
-      {/* Hour hand */}
-      <group ref={hourRef} position={[0, 0, 0.041]}>
-        <mesh position={[0, 0.042, 0]}>
-          <boxGeometry args={[0.014, 0.088, 0.005]} />
-          <meshStandardMaterial color="#2C2A29" roughness={0.85} metalness={0.05} />
-        </mesh>
-      </group>
-      {/* Minute hand */}
-      <group ref={minuteRef} position={[0, 0, 0.044]}>
-        <mesh position={[0, 0.06, 0]}>
-          <boxGeometry args={[0.01, 0.125, 0.004]} />
-          <meshStandardMaterial color="#2C2A29" roughness={0.85} metalness={0.05} />
-        </mesh>
-      </group>
-      <mesh position={[0, 0, 0.048]}>
-        <sphereGeometry args={[0.014, 10, 10]} />
-        <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.05} />
-      </mesh>
-    </group>
-  );
-}
-
 export function ErgonomicChairMesh() {
   return (
     <group name="mesh-furn-chair-ergo">
@@ -633,55 +569,6 @@ function ProceduralMesh({
         </group>
       );
 
-    case 'prop_cactus':
-      return (
-        <group>
-          <mesh position={[0, 0.042, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.048, 0.036, 0.084, 14]} />
-            <meshStandardMaterial color="#C86A4B" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          <mesh position={[0, 0.082, 0]}>
-            <cylinderGeometry args={[0.043, 0.043, 0.008, 14]} />
-            <meshStandardMaterial color="#5A4636" roughness={0.9} metalness={0.02} flatShading={false} />
-          </mesh>
-          <mesh position={[0, 0.135, 0]} castShadow>
-            <capsuleGeometry args={[0.026, 0.075, 8, 12]} />
-            <meshStandardMaterial color="#6C946B" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          <mesh position={[0.028, 0.14, 0]} rotation={[0, 0, -0.5]} castShadow>
-            <capsuleGeometry args={[0.015, 0.032, 6, 10]} />
-            <meshStandardMaterial color="#6C946B" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          <mesh position={[0, 0.198, 0]}>
-            <sphereGeometry args={[0.01, 10, 10]} />
-            <meshStandardMaterial color="#F2C864" roughness={0.8} metalness={0.05} flatShading={false} />
-          </mesh>
-        </group>
-      );
-
-    case 'wall_poster_1':
-      return (
-        <group>
-          <mesh position={[0, 0, 0.011]} castShadow receiveShadow>
-            <boxGeometry args={[0.42, 0.46, 0.022]} />
-            <meshStandardMaterial color="#A8845E" roughness={0.85} metalness={0.05} flatShading={false} />
-          </mesh>
-          <mesh position={[0, 0, 0.024]}>
-            <planeGeometry args={[0.35, 0.39]} />
-            <meshStandardMaterial color="#F5EFE4" roughness={0.85} metalness={0.02} flatShading={false} />
-          </mesh>
-          {/* Minimalist sun & arch artwork */}
-          <mesh position={[0, 0.06, 0.026]}>
-            <circleGeometry args={[0.075, 24]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.02} />
-          </mesh>
-          <mesh position={[0, -0.08, 0.026]}>
-            <planeGeometry args={[0.21, 0.14]} />
-            <meshStandardMaterial color="#7A9A7E" roughness={0.85} metalness={0.02} />
-          </mesh>
-        </group>
-      );
-
     case STARTER_WINDOW_ID: {
       const tint = WINDOW_GLASS_TINT[timeOfDay];
       return (
@@ -736,57 +623,6 @@ function ProceduralMesh({
       );
     }
 
-    case 'wall_clock':
-      return <WallClockMesh />;
-
-    case 'prop_lamp':
-      return (
-        <group>
-          {/* Weighted brass base */}
-          <mesh position={[0, 0.014, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.052, 0.058, 0.028, 20]} />
-            <meshStandardMaterial color="#C8984C" roughness={0.42} metalness={0.55} flatShading={false} />
-          </mesh>
-          {/* Lower stem & swivel joint */}
-          <mesh position={[0, 0.082, -0.01]} rotation={[0.14, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.012, 0.015, 0.13, 12]} />
-            <meshStandardMaterial color="#D8A95B" roughness={0.38} metalness={0.6} flatShading={false} />
-          </mesh>
-          <mesh position={[0, 0.145, -0.02]} castShadow>
-            <sphereGeometry args={[0.016, 12, 12]} />
-            <meshStandardMaterial color="#B9873E" roughness={0.35} metalness={0.65} />
-          </mesh>
-          {/* Upper arm */}
-          <mesh position={[0, 0.19, 0.01]} rotation={[-0.45, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.01, 0.011, 0.1, 12]} />
-            <meshStandardMaterial color="#D8A95B" roughness={0.38} metalness={0.6} flatShading={false} />
-          </mesh>
-          {/* Dome shade */}
-          <mesh position={[0, 0.21, 0.04]} castShadow>
-            <sphereGeometry args={[0.082, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial
-              color="#FFF0D2"
-              emissive="#FFCA7A"
-              emissiveIntensity={timeOfDay === 'night' ? 1.4 : 0.68}
-              roughness={0.55}
-              metalness={0.05}
-              side={THREE.DoubleSide}
-              flatShading={false}
-            />
-          </mesh>
-          {/* Inner warm bulb */}
-          <mesh position={[0, 0.205, 0.04]}>
-            <sphereGeometry args={[0.022, 10, 10]} />
-            <meshStandardMaterial
-              color="#FFF8E6"
-              emissive="#FFD28A"
-              emissiveIntensity={timeOfDay === 'night' ? 2.2 : 1.0}
-              roughness={0.3}
-            />
-          </mesh>
-        </group>
-      );
-
     case 'floor_rug_1':
       return (
         <group>
@@ -827,110 +663,6 @@ function ProceduralMesh({
             <cylinderGeometry args={[0.18, 0.175, 0.075, 20]} />
             <meshStandardMaterial color="#D96B43" roughness={0.85} metalness={0.05} flatShading={false} />
           </mesh>
-        </group>
-      );
-
-    case 'wall_guitar':
-      return (
-        <group rotation={[0, 0, 0.16]}>
-          {/* Wall mount bracket */}
-          <mesh position={[0, 0.36, 0.012]}>
-            <boxGeometry args={[0.075, 0.045, 0.024]} />
-            <meshStandardMaterial color="#3A3532" roughness={0.6} metalness={0.4} />
-          </mesh>
-          {/* Contoured double-bout body */}
-          <mesh position={[0, -0.2, 0.035]} scale={[1.12, 0.9, 1]} castShadow>
-            <cylinderGeometry args={[0.13, 0.13, 0.042, 20]} />
-            <meshStandardMaterial color="#C85A38" roughness={0.48} metalness={0.08} flatShading={false} />
-          </mesh>
-          <mesh position={[0, -0.05, 0.035]} scale={[0.92, 0.85, 1]} castShadow>
-            <cylinderGeometry args={[0.1, 0.1, 0.042, 18]} />
-            <meshStandardMaterial color="#C85A38" roughness={0.48} metalness={0.08} flatShading={false} />
-          </mesh>
-          {/* Cream pickguard */}
-          <mesh position={[0.026, -0.14, 0.058]}>
-            <boxGeometry args={[0.125, 0.175, 0.005]} />
-            <meshStandardMaterial color="#F3EFE6" roughness={0.65} metalness={0.02} />
-          </mesh>
-          {/* Metallic bridge & pickups */}
-          <mesh position={[0, -0.22, 0.06]}>
-            <boxGeometry args={[0.075, 0.024, 0.009]} />
-            <meshStandardMaterial color="#BFC3CC" roughness={0.3} metalness={0.75} />
-          </mesh>
-          <mesh position={[0, -0.12, 0.06]}>
-            <boxGeometry args={[0.068, 0.014, 0.008]} />
-            <meshStandardMaterial color="#2C3038" roughness={0.5} metalness={0.3} />
-          </mesh>
-          {/* Neck & fretboard inlays */}
-          <mesh position={[0, 0.2, 0.034]} castShadow>
-            <boxGeometry args={[0.044, 0.42, 0.024]} />
-            <meshStandardMaterial color="#8F6340" roughness={0.7} metalness={0.04} flatShading={false} />
-          </mesh>
-          {[0.08, 0.16, 0.24, 0.32].map((y) => (
-            <mesh key={y} position={[0, y, 0.047]}>
-              <circleGeometry args={[0.005, 8]} />
-              <meshStandardMaterial color="#EAE3D5" roughness={0.4} />
-            </mesh>
-          ))}
-          {/* Headstock + tuning pegs */}
-          <mesh position={[0.012, 0.44, 0.034]} castShadow>
-            <boxGeometry args={[0.072, 0.105, 0.024]} />
-            <meshStandardMaterial color="#A8845E" roughness={0.65} metalness={0.05} flatShading={false} />
-          </mesh>
-          {[0.415, 0.442, 0.468].map((y) => (
-            <mesh key={y} position={[-0.032, y, 0.036]}>
-              <sphereGeometry args={[0.008, 8, 8]} />
-              <meshStandardMaterial color="#C8CDD6" roughness={0.3} metalness={0.75} />
-            </mesh>
-          ))}
-        </group>
-      );
-
-    case 'furn_plant_lg':
-      return (
-        <group>
-          {/* Terracotta saucer */}
-          <mesh position={[0, 0.016, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.165, 0.148, 0.032, 20]} />
-            <meshStandardMaterial color="#C87556" roughness={0.82} metalness={0.04} flatShading={false} />
-          </mesh>
-          {/* Ribbed ceramic planter pot */}
-          <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.158, 0.125, 0.32, 20]} />
-            <meshStandardMaterial color="#EDE6D8" roughness={0.82} metalness={0.04} flatShading={false} />
-          </mesh>
-          <mesh position={[0, 0.33, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.156, 0.014, 8, 22]} />
-            <meshStandardMaterial color="#DFD6C5" roughness={0.8} />
-          </mesh>
-          {/* Dark soil mound */}
-          <mesh position={[0, 0.332, 0]}>
-            <cylinderGeometry args={[0.142, 0.142, 0.018, 16]} />
-            <meshStandardMaterial color="#4D3B2C" roughness={0.94} metalness={0.02} />
-          </mesh>
-          {[
-            { pos: [-0.1, 0.56, 0.06] as [number, number, number], rot: [0.38, 0.35, 0.48] as [number, number, number], scale: 1.0 },
-            { pos: [0.1, 0.64, -0.05] as [number, number, number], rot: [-0.32, -0.5, -0.42] as [number, number, number], scale: 1.08 },
-            { pos: [0.03, 0.78, 0.09] as [number, number, number], rot: [0.46, 0.12, -0.18] as [number, number, number], scale: 0.95 },
-            { pos: [-0.07, 0.86, -0.07] as [number, number, number], rot: [-0.38, 0.42, 0.25] as [number, number, number], scale: 1.02 },
-            { pos: [0.0, 0.96, 0.01] as [number, number, number], rot: [0.18, 0.2, 0.06] as [number, number, number], scale: 0.9 },
-          ].map((leaf, idx) => (
-            <group key={idx} position={leaf.pos} rotation={leaf.rot} scale={leaf.scale}>
-              <mesh position={[0, -0.13, 0]} castShadow>
-                <cylinderGeometry args={[0.007, 0.01, 0.3, 8]} />
-                <meshStandardMaterial color="#48694A" roughness={0.85} metalness={0.04} />
-              </mesh>
-              <mesh castShadow receiveShadow scale={[1.05, 1, 1.2]}>
-                <cylinderGeometry args={[0.095, 0.088, 0.012, 10]} />
-                <meshStandardMaterial
-                  color={idx % 2 === 0 ? '#557B58' : '#6A926D'}
-                  roughness={0.78}
-                  metalness={0.04}
-                  flatShading={false}
-                />
-              </mesh>
-            </group>
-          ))}
         </group>
       );
 
@@ -1211,14 +943,6 @@ function ProceduralMesh({
         </mesh>
       );
 
-    case 'wall_pegboard':
-      return (
-        <mesh position={[0, 0, 0.015]} castShadow>
-          <boxGeometry args={[0.78, 0.68, 0.03]} />
-          <meshStandardMaterial color="#C89A6C" roughness={0.76} />
-        </mesh>
-      );
-
     case 'wall_slat_panel':
       return (
         <mesh position={[0, 0, 0.015]} castShadow>
@@ -1235,23 +959,7 @@ function ProceduralMesh({
         </mesh>
       );
 
-    case 'wall_floating_shelf':
-      return (
-        <mesh position={[0, -0.06, 0.095]} castShadow>
-          <boxGeometry args={[0.82, 0.04, 0.19]} />
-          <meshStandardMaterial color="#C69D72" roughness={0.7} />
-        </mesh>
-      );
-
-    case 'wall_gallery_art':
-      return (
-        <mesh position={[0, 0, 0.015]} castShadow>
-          <boxGeometry args={[0.76, 0.72, 0.025]} />
-          <meshStandardMaterial color="#E2B993" roughness={0.82} />
-        </mesh>
-      );
-
-    // Kamar Kos Hujan modular items (9 procedural / animated)
+    // Kamar Kos Hujan modular items
     case 'furn_desk_kos':
       return (
         <group name="mesh-furn-desk-kos">
@@ -1339,69 +1047,6 @@ function ProceduralMesh({
         </group>
       );
 
-    case 'furn_dispenser_galon':
-      return (
-        <group name="mesh-furn-dispenser-galon">
-          <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.42, 0.56, 0.42]} />
-            <meshStandardMaterial color="#9A6D49" roughness={0.82} />
-          </mesh>
-          <mesh position={[0, 0.73, 0]} castShadow>
-            <boxGeometry args={[0.3, 0.34, 0.3]} />
-            <meshStandardMaterial color="#F5F3EE" roughness={0.7} />
-          </mesh>
-          <mesh position={[-0.05, 0.68, 0.16]}>
-            <boxGeometry args={[0.03, 0.04, 0.03]} />
-            <meshStandardMaterial color="#D9534F" roughness={0.6} />
-          </mesh>
-          <mesh position={[0.05, 0.68, 0.16]}>
-            <boxGeometry args={[0.03, 0.04, 0.03]} />
-            <meshStandardMaterial color="#4A90D9" roughness={0.6} />
-          </mesh>
-          <mesh position={[0, 1.12, 0]} castShadow>
-            <cylinderGeometry args={[0.135, 0.135, 0.42, 18]} />
-            <meshStandardMaterial
-              color="#68B5E8"
-              transparent
-              opacity={0.78}
-              roughness={0.18}
-              metalness={0.05}
-            />
-          </mesh>
-          <mesh position={[0, 1.33, 0]}>
-            <sphereGeometry args={[0.132, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial
-              color="#7BC4F2"
-              transparent
-              opacity={0.75}
-              roughness={0.18}
-            />
-          </mesh>
-        </group>
-      );
-
-    case 'furn_shelf_kos':
-      return (
-        <group name="mesh-furn-shelf-kos">
-          <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.84, 1.12, 0.36]} />
-            <meshStandardMaterial color="#8E6240" roughness={0.82} />
-          </mesh>
-          <mesh position={[-0.22, 1.18, 0.02]} castShadow>
-            <boxGeometry args={[0.24, 0.12, 0.2]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.8} />
-          </mesh>
-          <mesh position={[0.14, 1.24, 0.02]} castShadow>
-            <boxGeometry args={[0.06, 0.22, 0.16]} />
-            <meshStandardMaterial color="#7A9A7E" roughness={0.85} />
-          </mesh>
-          <mesh position={[0.21, 1.22, 0.02]} castShadow>
-            <boxGeometry args={[0.05, 0.18, 0.16]} />
-            <meshStandardMaterial color="#5E738A" roughness={0.85} />
-          </mesh>
-        </group>
-      );
-
     case 'floor_rug_pandan':
       return (
         <group name="mesh-floor-rug-pandan">
@@ -1418,47 +1063,6 @@ function ProceduralMesh({
 
     case 'prop_fan_kos':
       return <SpinningDeskFanMesh />;
-
-    case 'prop_lamp_kos':
-      return (
-        <group name="mesh-prop-lamp-kos">
-          <mesh position={[0, 0.015, 0]} castShadow>
-            <cylinderGeometry args={[0.06, 0.068, 0.03, 16]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.75} />
-          </mesh>
-          <mesh position={[0, 0.15, -0.02]} rotation={[0.12, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.012, 0.014, 0.28, 10]} />
-            <meshStandardMaterial color="#C89E68" roughness={0.65} />
-          </mesh>
-          <mesh position={[0, 0.28, 0.03]} rotation={[0.35, 0, 0]}>
-            <coneGeometry args={[0.095, 0.12, 16, 1, true]} />
-            <meshStandardMaterial
-              color="#FFF0CE"
-              emissive="#FFBE6B"
-              emissiveIntensity={timeOfDay === 'night' ? 1.8 : 0.8}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        </group>
-      );
-
-    case 'wall_calendar_kos':
-      return (
-        <group name="mesh-wall-calendar-kos" position={[0, 0, 0.012]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.38, 0.44, 0.018]} />
-            <meshStandardMaterial color="#FAF6EE" roughness={0.85} />
-          </mesh>
-          <mesh position={[0, 0.145, 0.011]}>
-            <planeGeometry args={[0.34, 0.11]} />
-            <meshStandardMaterial color="#D96B43" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, -0.055, 0.011]}>
-            <planeGeometry args={[0.32, 0.25]} />
-            <meshStandardMaterial color="#EFE7DA" roughness={0.9} />
-          </mesh>
-        </group>
-      );
 
     // Fallbacks for extracted Walnut Studio & NYC Apartment GLB items
     case 'furn_desk_walnut':
@@ -1499,41 +1103,11 @@ function ProceduralMesh({
           <meshStandardMaterial color="#EDE5D8" roughness={0.95} />
         </mesh>
       );
-    case 'furn_plant_terracotta':
-      return (
-        <mesh position={[0, 0.25, 0]} castShadow>
-          <cylinderGeometry args={[0.16, 0.13, 0.5, 14]} />
-          <meshStandardMaterial color="#5F845A" roughness={0.85} />
-        </mesh>
-      );
     case 'prop_monitor_studio':
       return (
         <mesh position={[0, 0.22, -0.1]} castShadow>
           <boxGeometry args={[0.64, 0.26, 0.04]} />
           <meshStandardMaterial color="#2B2E36" roughness={0.6} />
-        </mesh>
-      );
-    case 'prop_lamp_walnut':
-    case 'prop_lamp_mushroom':
-      return (
-        <mesh position={[0, 0.14, 0]} castShadow>
-          <cylinderGeometry args={[0.08, 0.06, 0.28, 16]} />
-          <meshStandardMaterial color="#F2C57C" roughness={0.6} />
-        </mesh>
-      );
-    case 'prop_plant_snake':
-    case 'prop_plant_nyc':
-      return (
-        <mesh position={[0, 0.12, 0]} castShadow>
-          <cylinderGeometry args={[0.075, 0.06, 0.24, 12]} />
-          <meshStandardMaterial color="#5E8561" roughness={0.85} />
-        </mesh>
-      );
-    case 'wall_shelf_walnut':
-      return (
-        <mesh position={[0, 0, 0.1]} castShadow>
-          <boxGeometry args={[1.4, 0.88, 0.2]} />
-          <meshStandardMaterial color="#B58355" roughness={0.75} />
         </mesh>
       );
     case 'furn_bed_nyc':
@@ -1576,27 +1150,6 @@ function ProceduralMesh({
         <mesh position={[0, 0.08, 0]} castShadow>
           <boxGeometry args={[0.34, 0.16, 0.24]} />
           <meshStandardMaterial color="#B8443A" roughness={0.55} />
-        </mesh>
-      );
-    case 'wall_sconce_nyc':
-      return (
-        <mesh position={[0, 0, 0.07]} castShadow>
-          <sphereGeometry args={[0.08, 12, 12]} />
-          <meshStandardMaterial color="#E8B364" emissive="#FFBA6A" emissiveIntensity={0.9} />
-        </mesh>
-      );
-    case 'wall_collage_nyc':
-      return (
-        <mesh position={[0, 0, 0.015]} castShadow>
-          <boxGeometry args={[0.86, 0.86, 0.02]} />
-          <meshStandardMaterial color="#E8DEC8" roughness={0.9} />
-        </mesh>
-      );
-    case 'wall_bookshelf_nyc':
-      return (
-        <mesh position={[0, 0, 0.14]} castShadow>
-          <boxGeometry args={[0.46, 1.4, 0.28]} />
-          <meshStandardMaterial color="#6C513D" roughness={0.78} />
         </mesh>
       );
 

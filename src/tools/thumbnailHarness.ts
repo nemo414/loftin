@@ -181,27 +181,6 @@ function buildProceduralItem(spec: ThumbnailSpec): THREE.Group {
       group.add(box, face);
       break;
     }
-    case 'wall_poster_1': {
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.6, 0.035), new THREE.MeshStandardMaterial({ color: '#4A3F35', roughness: 0.65 }));
-      const art = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.54, 0.04), new THREE.MeshStandardMaterial({ color: '#FAF4EA', roughness: 0.85 }));
-      const sun = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.044, 24), new THREE.MeshStandardMaterial({ color: '#D97B56', roughness: 0.8 }));
-      sun.rotation.x = Math.PI / 2;
-      sun.position.set(0, 0.06, 0);
-      group.add(frame, art, sun);
-      break;
-    }
-    case 'wall_clock': {
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 28), new THREE.MeshStandardMaterial({ color: '#4A3E36', roughness: 0.6 }));
-      rim.rotation.x = Math.PI / 2;
-      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.054, 28), new THREE.MeshStandardMaterial({ color: '#FAF6EE', roughness: 0.85 }));
-      dial.rotation.x = Math.PI / 2;
-      const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.1, 0.06), new THREE.MeshStandardMaterial({ color: '#2B2723' }));
-      h1.position.set(0, 0.04, 0.005);
-      const h2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.06), new THREE.MeshStandardMaterial({ color: '#B86B4B' }));
-      h2.position.set(0.05, 0, 0.005);
-      group.add(rim, dial, h1, h2);
-      break;
-    }
     case 'floor_rug_1':
     case 'prop_deskmat': {
       const w = spec.id === 'floor_rug_1' ? 1.4 : 0.72;

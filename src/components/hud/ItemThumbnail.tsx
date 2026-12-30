@@ -132,37 +132,6 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
-    case 'prop_cactus':
-      return (
-        <g>
-          <ellipse cx="32" cy="52" rx="14" ry="4" fill="#000" opacity="0.14" />
-          {/* Pot */}
-          <path d="M21 36h22l-3 15H24l-3-15z" fill="#C86A4B" />
-          <rect x="19" y="33" width="26" height="5" rx="2" fill="#D97B5C" />
-          {/* Soil */}
-          <ellipse cx="32" cy="34" rx="10" ry="2.2" fill="#5A4636" />
-          {/* Main cactus */}
-          <rect x="26" y="15" width="12" height="20" rx="6" fill="#6C946B" />
-          <path d="M32 16v18" stroke="#537852" strokeWidth="1.4" opacity="0.55" />
-          {/* Side arm */}
-          <path d="M38 24h4a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-4" stroke="#6C946B" strokeWidth="5" strokeLinecap="round" fill="none" />
-          {/* Yellow bloom */}
-          <circle cx="32" cy="14" r="3.4" fill="#F2C864" />
-        </g>
-      );
-
-    case 'wall_poster_1':
-      return (
-        <g>
-          <rect x="17" y="11" width="32" height="44" rx="3.5" fill="#000" opacity="0.12" transform="translate(2 2)" />
-          <rect x="16" y="10" width="32" height="44" rx="3" fill="#A8845E" />
-          <rect x="19.5" y="13.5" width="25" height="37" rx="1.5" fill="#F5EFE4" />
-          <circle cx="32" cy="24" r="6.5" fill="#D96B43" />
-          <path d="M22 46V35a10 10 0 0 1 20 0v11z" fill="#7A9A7E" />
-          <path d="M26 46v-7a6 6 0 0 1 12 0v7z" fill="#E5B89B" opacity="0.7" />
-        </g>
-      );
-
     case 'wall_window_wood':
       return (
         <g>
@@ -185,39 +154,6 @@ function renderArtwork(itemId: string, accentColor: string) {
           <rect x="30.5" y="13" width="3" height="38" fill="#D4B796" />
           {/* Protruding bottom windowsill */}
           <rect x="8" y="48" width="48" height="5" rx="1.8" fill="#B6926D" />
-        </g>
-      );
-
-    case 'wall_clock':
-      return (
-        <g>
-          <circle cx="33" cy="34" r="19" fill="#000" opacity="0.12" />
-          <circle cx="32" cy="32" r="19" fill="#A8845E" />
-          <circle cx="32" cy="32" r="15.5" fill="#F5F1E8" />
-          {/* Hour markers */}
-          <circle cx="32" cy="20" r="1.2" fill="#8C7A68" />
-          <circle cx="44" cy="32" r="1.2" fill="#8C7A68" />
-          <circle cx="32" cy="44" r="1.2" fill="#8C7A68" />
-          <circle cx="20" cy="32" r="1.2" fill="#8C7A68" />
-          {/* Hands */}
-          <line x1="32" y1="32" x2="32" y2="22" stroke="#2C2A29" strokeWidth="2.4" strokeLinecap="round" />
-          <line x1="32" y1="32" x2="40" y2="32" stroke="#2C2A29" strokeWidth="2" strokeLinecap="round" />
-          <circle cx="32" cy="32" r="2.5" fill="#D96B43" />
-        </g>
-      );
-
-    case 'prop_lamp':
-      return (
-        <g>
-          <ellipse cx="32" cy="52" rx="15" ry="4" fill="#000" opacity="0.14" />
-          {/* Warm glow */}
-          <circle cx="32" cy="26" r="16" fill="#FFCA7A" opacity="0.28" />
-          {/* Base & stem */}
-          <ellipse cx="32" cy="50" rx="10" ry="3.5" fill="#C49347" />
-          <rect x="29.5" y="30" width="5" height="20" rx="2" fill="#D8A95B" />
-          {/* Mushroom dome */}
-          <path d="M16 32a16 15 0 0 1 32 0z" fill="#FFF0D2" />
-          <ellipse cx="32" cy="32" rx="16" ry="3.5" fill="#F7D393" />
         </g>
       );
 
@@ -259,39 +195,6 @@ function renderArtwork(itemId: string, accentColor: string) {
           {/* Cushion */}
           <rect x="15" y="22" width="34" height="11" rx="5.5" fill="#D96B43" />
           <ellipse cx="32" cy="23.5" rx="16" ry="4.5" fill="#E5805B" />
-        </g>
-      );
-
-    case 'wall_guitar':
-      return (
-        <g transform="rotate(24 32 32)">
-          {/* Neck & headstock */}
-          <rect x="29.5" y="9" width="5" height="24" rx="1" fill="#C69C72" />
-          <rect x="28.5" y="6" width="7" height="6" rx="1.5" fill="#A8845E" />
-          {/* Body */}
-          <ellipse cx="32" cy="41" rx="11" ry="12" fill="#C85A38" />
-          <ellipse cx="32" cy="34" rx="8" ry="6" fill="#C85A38" />
-          {/* Pickguard & pickups */}
-          <ellipse cx="34" cy="42" rx="5.5" ry="7" fill="#F3EFE6" />
-          <rect x="28" y="38" width="8" height="2.2" rx="1" fill="#2C2A29" />
-          <rect x="28" y="44" width="8" height="2.2" rx="1" fill="#2C2A29" />
-        </g>
-      );
-
-    case 'furn_plant_lg':
-      return (
-        <g>
-          <ellipse cx="32" cy="53" rx="14" ry="3.8" fill="#000" opacity="0.14" />
-          {/* Leaves */}
-          <ellipse cx="22" cy="24" rx="9" ry="6" transform="rotate(-25 22 24)" fill="#5B825E" />
-          <ellipse cx="42" cy="23" rx="9" ry="6" transform="rotate(25 42 23)" fill="#4D704F" />
-          <ellipse cx="32" cy="17" rx="8.5" ry="7" fill="#6A926D" />
-          <line x1="32" y1="36" x2="23" y2="25" stroke="#456547" strokeWidth="2" />
-          <line x1="32" y1="36" x2="41" y2="24" stroke="#456547" strokeWidth="2" />
-          <line x1="32" y1="36" x2="32" y2="19" stroke="#456547" strokeWidth="2" />
-          {/* Cream planter */}
-          <path d="M22 36h20l-2.5 16h-15L22 36z" fill="#EDE6D8" />
-          <rect x="20.5" y="34" width="23" height="4" rx="2" fill="#F7F2E8" />
         </g>
       );
 
@@ -379,21 +282,6 @@ function renderArtwork(itemId: string, accentColor: string) {
           <path d="M36 42l2-10h8l2 10z" fill="#E8EEF2" stroke="#9AA5B1" strokeWidth="1.2" />
           <path d="M37 42l1.2-6h7.6l1.2 6z" fill="#5A3924" />
           <path d="M37 27h10l-3 5h-4z" fill="#D96B43" />
-        </g>
-      );
-
-    case 'furn_floor_lamp':
-      return (
-        <g>
-          <ellipse cx="26" cy="53" rx="11" ry="3.5" fill="#000" opacity="0.14" />
-          {/* Glow */}
-          <circle cx="43" cy="24" r="11" fill="#FFCA7A" opacity="0.32" />
-          {/* Base */}
-          <ellipse cx="24" cy="52" rx="8" ry="3" fill="#C9A04F" />
-          {/* Arched brass pole */}
-          <path d="M24 51V24c0-10 19-10 19-2" stroke="#D8AE58" strokeWidth="3" fill="none" strokeLinecap="round" />
-          {/* Frosted globe */}
-          <circle cx="43" cy="25" r="6.5" fill="#FFF4DC" stroke="#E6C378" strokeWidth="1" />
         </g>
       );
 
@@ -636,19 +524,6 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
-    case 'wall_pegboard':
-      return (
-        <g>
-          <rect x="11" y="12" width="42" height="40" rx="4" fill="#C89A6C" />
-          <rect x="15" y="19" width="17" height="4" rx="1" fill="#A67A4D" />
-          <circle cx="20" cy="16" r="3.5" fill="#68916B" />
-          <rect x="25" y="14" width="5" height="5" rx="1" fill="#F2ECE2" />
-          <path d="M37 36v-6a6 6 0 0 1 12 0v6" fill="none" stroke="#2C303A" strokeWidth="2.8" />
-          <rect x="38" y="18" width="10" height="6" rx="2.5" fill="#F2ECE2" />
-          <rect x="16" y="35" width="14" height="10" rx="2" fill="#F2ECE2" />
-        </g>
-      );
-
     case 'wall_slat_panel':
       return (
         <g>
@@ -668,40 +543,6 @@ function renderArtwork(itemId: string, accentColor: string) {
           <rect x="12" y="35" width="40" height="4" rx="1.5" fill="#2C3038" />
           <line x1="14" y1="38" x2="50" y2="38" stroke="#E0DAD0" strokeWidth="2" />
           <circle cx="48" cy="27" r="2" fill="#68B87B" />
-        </g>
-      );
-
-    case 'wall_floating_shelf':
-      return (
-        <g>
-          <rect x="9" y="37" width="46" height="5" rx="1.8" fill="#C69D72" />
-          <rect x="14" y="21" width="4.5" height="16" rx="1" fill="#D96B43" />
-          <rect x="19.5" y="23" width="4" height="14" rx="1" fill="#526582" />
-          <rect x="24.5" y="24" width="4" height="13" rx="1" fill="#E8DFCF" />
-          <path d="M40 28h10l-1.5 9h-7z" fill="#F0E9DE" />
-          <circle cx="45" cy="23" r="5.5" fill="#5F8B63" />
-          <circle cx="50" cy="31" r="2.8" fill="#5F8B63" />
-        </g>
-      );
-
-    case 'wall_gallery_art':
-      return (
-        <g>
-          <rect x="11" y="11" width="20" height="19" rx="2" fill="#B5875A" />
-          <rect x="13" y="13" width="16" height="15" rx="1" fill="#D96B43" />
-          <circle cx="21" cy="20.5" r="4.5" fill="#E5C199" />
-
-          <rect x="34" y="13" width="19" height="17" rx="2" fill="#B5875A" />
-          <rect x="36" y="15" width="15" height="13" rx="1" fill="#7A9A7E" />
-          <circle cx="43.5" cy="21.5" r="4" fill="#F5EFE4" />
-
-          <rect x="12" y="33" width="18" height="20" rx="2" fill="#B5875A" />
-          <rect x="14" y="35" width="14" height="16" rx="1" fill="#3C495E" />
-          <circle cx="21" cy="43" r="4" fill="#E5C199" />
-
-          <rect x="33" y="33" width="20" height="18" rx="2" fill="#B5875A" />
-          <rect x="35" y="35" width="16" height="14" rx="1" fill="#E5C199" />
-          <circle cx="43" cy="42" r="4.5" fill="#D96B43" />
         </g>
       );
 
@@ -784,17 +625,6 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
-    case 'furn_plant_terracotta':
-      return (
-        <g>
-          <ellipse cx="32" cy="52" rx="14" ry="3.5" fill="#000" opacity="0.14" />
-          <polygon points="23,36 41,36 38,51 26,51" fill="#C87556" />
-          <ellipse cx="26" cy="24" rx="7" ry="11" transform="rotate(-24 26 24)" fill="#557B58" />
-          <ellipse cx="38" cy="23" rx="7" ry="11" transform="rotate(24 38 23)" fill="#6B946D" />
-          <ellipse cx="32" cy="19" rx="6" ry="10" fill="#4D7050" />
-        </g>
-      );
-
     case 'prop_monitor_studio':
       return (
         <g>
@@ -808,51 +638,7 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
-    case 'prop_lamp_walnut':
-      return (
-        <g>
-          <ellipse cx="32" cy="51" rx="13" ry="3.5" fill="#000" opacity="0.14" />
-          <path d="M23 50h18l-3-16H26z" fill="#8C5E39" />
-          <circle cx="32" cy="24" r="11" fill="#FFF0C8" stroke="#F2C57C" strokeWidth="1.5" />
-        </g>
-      );
-
-    case 'prop_lamp_mushroom':
-      return (
-        <g>
-          <ellipse cx="32" cy="51" rx="14" ry="3.5" fill="#000" opacity="0.14" />
-          <path d="M27 32h10l3 18H24z" fill="#D4A373" />
-          <path d="M14 33a18 16 0 0 1 36 0z" fill="#E69F58" />
-          <path d="M18 33a14 10 0 0 1 28 0z" fill="#FFE0A6" opacity="0.55" />
-        </g>
-      );
-
-    case 'prop_plant_snake':
-      return (
-        <g>
-          <ellipse cx="32" cy="52" rx="13" ry="3.2" fill="#000" opacity="0.14" />
-          <polygon points="22,36 42,36 39,50 25,50" fill="#EDE6D8" />
-          <polygon points="25,36 22,16 28,22 29,36" fill="#4E7351" />
-          <polygon points="30,36 32,12 35,36" fill="#68926A" />
-          <polygon points="35,36 40,17 41,36" fill="#557D58" />
-        </g>
-      );
-
-    case 'wall_shelf_walnut':
-      return (
-        <g>
-          <rect x="9" y="20" width="46" height="5" rx="1.5" fill="#B58355" />
-          <rect x="11" y="25" width="42" height="1.8" fill="#FFD28A" />
-          <rect x="9" y="40" width="46" height="5" rx="1.5" fill="#B58355" />
-          <rect x="11" y="45" width="42" height="1.8" fill="#FFD28A" />
-          <rect x="15" y="12" width="5" height="8" fill="#D96B43" />
-          <rect x="21" y="13" width="4" height="7" fill="#7A9A7E" />
-          <circle cx="44" cy="34" r="5" fill="#5E8561" />
-          <path d="M44 39v9" stroke="#4F7352" strokeWidth="2.5" strokeLinecap="round" />
-        </g>
-      );
-
-    // NYC Apartment separated items (12)
+    // NYC Apartment separated items
     case 'furn_desk_nyc':
       return (
         <g>
@@ -946,56 +732,7 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
-    case 'prop_plant_nyc':
-      return (
-        <g>
-          <ellipse cx="32" cy="52" rx="13" ry="3.2" fill="#000" opacity="0.14" />
-          <polygon points="23,36 41,36 38,50 26,50" fill="#B5B0A8" />
-          <circle cx="27" cy="27" r="7" fill="#4D7050" />
-          <circle cx="37" cy="26" r="7" fill="#5D845F" />
-          <circle cx="32" cy="21" r="7.5" fill="#68926A" />
-        </g>
-      );
-
-    case 'wall_sconce_nyc':
-      return (
-        <g>
-          <rect x="24" y="18" width="16" height="28" rx="3" fill="#3A3532" />
-          <circle cx="32" cy="32" r="10" fill="#FFE6B0" stroke="#E8B364" strokeWidth="2" />
-        </g>
-      );
-
-    case 'wall_collage_nyc':
-      return (
-        <g>
-          <rect x="10" y="12" width="44" height="40" rx="3" fill="#E8DEC8" opacity="0.5" />
-          <rect x="13" y="15" width="11" height="14" rx="1" fill="#F2C57C" />
-          <rect x="26" y="14" width="12" height="11" rx="1" fill="#FAF6EE" />
-          <rect x="40" y="16" width="11" height="15" rx="1" fill="#D96B43" opacity="0.85" />
-          <rect x="14" y="32" width="13" height="16" rx="1" fill="#FAF6EE" />
-          <rect x="29" y="29" width="11" height="18" rx="1" fill="#7A9A7E" opacity="0.85" />
-          <rect x="42" y="34" width="9" height="13" rx="1" fill="#9BB3CC" />
-        </g>
-      );
-
-    case 'wall_bookshelf_nyc':
-      return (
-        <g>
-          <rect x="18" y="8" width="28" height="48" rx="2" fill="#6C513D" />
-          <rect x="21" y="11" width="22" height="42" fill="#4E3A2B" />
-          {[22, 34, 46].map((y) => (
-            <rect key={y} x="21" y={y} width="22" height="2.2" fill="#8C6B52" />
-          ))}
-          <rect x="23" y="13" width="4" height="9" fill="#D96B43" />
-          <rect x="28" y="14" width="4" height="8" fill="#7A9A7E" />
-          <rect x="24" y="25" width="4" height="9" fill="#E6B85C" />
-          <rect x="30" y="24" width="5" height="10" fill="#5E738A" />
-          <rect x="23" y="37" width="4" height="9" fill="#FAF6EE" />
-          <rect x="28" y="36" width="5" height="10" fill="#D96B43" />
-        </g>
-      );
-
-    // Kamar Kos Hujan separated items (9)
+    // Kamar Kos Hujan separated items
     case 'furn_desk_kos':
       return (
         <g>
@@ -1031,29 +768,6 @@ function renderArtwork(itemId: string, accentColor: string) {
         </g>
       );
 
-    case 'furn_dispenser_galon':
-      return (
-        <g>
-          <ellipse cx="32" cy="53" rx="15" ry="3.2" fill="#000" opacity="0.14" />
-          <rect x="20" y="34" width="24" height="18" rx="1.5" fill="#9A6D49" />
-          <rect x="23" y="23" width="18" height="13" rx="2" fill="#F5F3EE" />
-          <rect x="27" y="29" width="3" height="3" fill="#D9534F" />
-          <rect x="34" y="29" width="3" height="3" fill="#4A90D9" />
-          <rect x="24" y="9" width="16" height="14" rx="4" fill="#68B5E8" opacity="0.88" />
-        </g>
-      );
-
-    case 'furn_shelf_kos':
-      return (
-        <g>
-          <ellipse cx="32" cy="52" rx="20" ry="3.5" fill="#000" opacity="0.14" />
-          <rect x="12" y="22" width="40" height="28" rx="2" fill="#8E6240" />
-          <rect x="16" y="16" width="11" height="6" rx="1" fill="#D96B43" />
-          <rect x="33" y="12" width="5" height="10" fill="#7A9A7E" />
-          <rect x="39" y="14" width="5" height="8" fill="#5E738A" />
-        </g>
-      );
-
     case 'floor_rug_pandan':
       return (
         <g>
@@ -1073,27 +787,6 @@ function renderArtwork(itemId: string, accentColor: string) {
           <ellipse cx="32" cy="17" rx="3" ry="5.5" fill="#A8C7AB" />
           <ellipse cx="26" cy="28" rx="3" ry="5.5" transform="rotate(-120 26 28)" fill="#A8C7AB" />
           <ellipse cx="38" cy="28" rx="3" ry="5.5" transform="rotate(120 38 28)" fill="#A8C7AB" />
-        </g>
-      );
-
-    case 'prop_lamp_kos':
-      return (
-        <g>
-          <ellipse cx="32" cy="52" rx="13" ry="3.2" fill="#000" opacity="0.14" />
-          <ellipse cx="32" cy="49" rx="9" ry="3.2" fill="#D96B43" />
-          <line x1="30" y1="47" x2="29" y2="26" stroke="#C89E68" strokeWidth="3.2" strokeLinecap="round" />
-          <polygon points="22,29 44,29 38,15 28,15" fill="#FFE0A3" stroke="#D96B43" strokeWidth="1.2" />
-        </g>
-      );
-
-    case 'wall_calendar_kos':
-      return (
-        <g>
-          <rect x="16" y="12" width="32" height="40" rx="2.5" fill="#FAF6EE" stroke="#DFD5C5" strokeWidth="1.5" />
-          <rect x="16" y="12" width="32" height="11" rx="2" fill="#D96B43" />
-          {[28, 35, 42].map((y) => (
-            <line key={y} x1="21" y1={y} x2="43" y2={y} stroke="#CFC4B2" strokeWidth="1.8" strokeLinecap="round" />
-          ))}
         </g>
       );
 

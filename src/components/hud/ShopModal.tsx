@@ -69,9 +69,6 @@ const SUB_FILTERS: Record<ParentCategory, readonly { id: string; label: string }
   ],
   decor: [
     { id: 'all', label: 'All' },
-    { id: 'lighting', label: 'Lighting' },
-    { id: 'plants', label: 'Plants' },
-    { id: 'wall_art', label: 'Wall Art' },
     { id: 'props', label: 'Props' },
     { id: 'pets', label: 'Pets' },
   ],
@@ -85,13 +82,11 @@ const SUB_FILTERS: Record<ParentCategory, readonly { id: string; label: string }
 const BED_IDS = new Set(['furn_bed_mod', 'furn_bed_nyc', 'furn_bed_kos', 'furn_cat_bed']);
 const STORAGE_IDS = new Set([
   'furn_shelf',
-  'furn_shelf_kos',
   'furn_drawer_nightstand',
   'furn_credenza_walnut',
   'furn_alcove_shelf',
   'furn_dresser_nyc',
   'furn_vinyl_stand',
-  'furn_dispenser_galon',
 ]);
 const LOUNGE_IDS = new Set([
   'furn_sofa_cozy',
@@ -104,21 +99,8 @@ const LOUNGE_IDS = new Set([
   'furn_chair_egg',
   'furn_chair_ball',
 ]);
-const LIGHTING_IDS = new Set([
-  'prop_lamp',
-  'prop_lamp_walnut',
-  'prop_lamp_mushroom',
-  'prop_lamp_kos',
-  'furn_floor_lamp',
-  'wall_sconce_nyc',
-]);
-const PLANT_IDS = new Set([
-  'prop_cactus',
-  'furn_plant_lg',
-  'furn_plant_terracotta',
-  'prop_plant_snake',
-  'prop_plant_nyc',
-]);
+const LIGHTING_IDS = new Set<string>();
+const PLANT_IDS = new Set<string>();
 const WALL_ARCH_IDS = new Set([
   'wall_slat_panel',
   'wall_ac_unit',
