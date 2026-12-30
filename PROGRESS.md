@@ -40,6 +40,10 @@
 ---
 
 ## Technical Decisions & Notes
+- *2026-12-30:* Enabled **1-tap 2D Pixel Mode toggle on Mobile (`< 600px`) & Desktop** + mobile WebGL2 half-float compatibility:
+  - Added a direct `2D / 3D` pill button to the mobile top bar (`< 600px`), a full `2D Pixel Mode` switch + `Cozy/Retro` & `Fine/Classic/Chunky` controls inside the mobile menu, and a clickable `2D` toggle in the desktop camera pill in `src/components/hud/TopBar.tsx`.
+  - Unlocked `PIXEL_MODE_ITEM_ID` by default in `src/data/catalog.ts`, `src/store/useUserStore.ts`, and `src/components/hud/SoundMixer.tsx` so mobile/guest users can switch to 2D Pixel Mode immediately without a paywall block.
+  - Explicitly enabled `EXT_color_buffer_half_float` / `EXT_color_buffer_float` with `UnsignedByteType` fallback in `src/components/canvas/PixelPostProcessor.tsx` for reliable iOS Safari & Android WebGL2 rendering.
 - *2026-12-30:* Permanently pruned **23 shop items** (137 -> 114 total items) per user curation ahead of the `Common / Rare / Epic / Limited` rarity catalog restructure:
   - Removed all 5 **Plants**, all 10 **Wall Art**, all 6 **Lighting**, and 2 **Kos Storage** (`furn_dispenser_galon`, `furn_shelf_kos`) items from `src/data/catalog.ts`, `src/components/canvas/FurnitureItem.tsx`, `src/components/hud/ItemThumbnail.tsx`, `src/components/hud/ShopModal.tsx`, `src/tools/thumbnailHarness.ts`, `public/models/` (17 GLBs deleted), and `public/thumbnails/items/` (23 WebPs deleted).
   - Updated `normalizeRoomItems` in `src/store/useRoomStore.ts` to filter out removed `itemId`s via `CATALOG_BY_ID` on hydration so legacy saved rooms never retain phantom cells, and updated `src/lib/gridUtils.test.ts` fixtures to active catalog IDs.
