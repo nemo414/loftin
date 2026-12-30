@@ -214,10 +214,18 @@ export function PixelPostProcessor({
   }, [invalidate, pixelScale, preset, timeOfDay]);
 
   const resources = useMemo(() => {
+    // Explicitly enable float/half-float color buffer extensions before creating HalfFloatType RTs
+    // (required by WebGL2 spec on iOS Safari & Android GPUs to prevent incomplete framebuffers).
+    const supportsHalfFloatRT = Boolean(
+      gl.extensions.get('EXT_color_buffer_half_float') ||
+        gl.extensions.get('EXT_color_buffer_float'),
+    );
+    const rtType = supportsHalfFloatRT ? THREE.HalfFloatType : THREE.UnsignedByteType;
+
     const beautyRT = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
-      type: THREE.HalfFloatType,
+      type: rtType,
       depthBuffer: true,
       stencilBuffer: false,
     });
@@ -226,7 +234,7 @@ export function PixelPostProcessor({
     const normalRT = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
-      type: THREE.HalfFloatType,
+      type: rtType,
       depthBuffer: true,
       stencilBuffer: false,
     });
@@ -265,7 +273,7 @@ export function PixelPostProcessor({
     const fsQuad = new FullScreenQuad(pixelMaterial);
 
     return { beautyRT, normalRT, normalMaterial, pixelMaterial, fsQuad };
-  }, []);
+  }, [gl]);
 
   useEffect(() => {
     return () => {
