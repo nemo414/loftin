@@ -92,60 +92,54 @@ Loftin follows a layered client-first architecture separating real-time 3D/2D gr
 
 ```mermaid
 flowchart TB
-    subgraph Client["Client Application (Vite 8 + React 19 SPA / PWA / Tauri v2)"]
-        direction TB
-        subgraph UI["Presentation & Responsive HUD Layer (< 600px & Desktop)"]
-            HUD["TopBar, TimerWidget, TaskDrawer, StudyProfile"]
-            CATALOG_UI["ShopModal, AvatarStudioModal, SoundMixer + Spotify"]
-        end
-
-        subgraph GFX["Dual Rendering Engine (Three.js + R3F 9 + Drei 10)"]
-            R3F["Scene.tsx & Adaptive FrameLoopController"]
-            CAM["CameraRig (3D Orbit) / Pixel2DCameraRig (2D Ortho)"]
-            WORLD["StarterRoom, Room, FurnitureItem, Character, Pet"]
-            POST["PixelPostProcessor (Depth/Normal Outlines + Sprite Bypass)"]
-            TEX["Live CanvasTexture Screens & Procedural PBR Cache"]
-        end
-
-        subgraph DOMAIN["Domain & Business Logic Layer (src/lib/)"]
-            GRID["gridUtils.ts (Collision, Sub-Grid, Wall Cutouts)"]
-            STUDY["studyMethods.ts, coinCalculator.ts, spacedRepetition.ts"]
-            SPRITES["pixelCharacterSprite.ts, pixelPetSprite.ts, petBehavior.ts"]
-            AUDIO["Web Audio API Procedural Sound Engine"]
-        end
-
-        subgraph STATE["State Management & Local Persistence (Zustand 5)"]
-            STORES["useSessionStore | useRoomStore | useUserStore | useAuthStore"]
-            LOCAL["storage.ts (LocalStorage / IndexedDB) + syncEngine.ts Queue"]
-        end
+    subgraph UI["Presentation and Responsive HUD Layer"]
+        HUD["TopBar, TimerWidget, TaskDrawer, StudyProfile"]
+        CATALOG_UI["ShopModal, AvatarStudio, SoundMixer, Spotify"]
     end
 
-    subgraph CLOUD["Optional Cloud Backend (Supabase)"]
-        AUTH["Supabase Auth (Email/Password & Google OAuth)"]
-        DB["PostgreSQL + Row Level Security (RLS)"]
-        RPC["Security Definer RPCs (rpc_complete_session, rpc_buy_item)"]
+    subgraph GFX["Dual 3D and 2D Rendering Engine"]
+        R3F["Scene and Adaptive FrameLoopController"]
+        CAM["CameraRig 3D Orbit and Pixel2DCameraRig 2D Ortho"]
+        WORLD["StarterRoom, Room, FurnitureItem, Character, Pet"]
+        POST["PixelPostProcessor Outlines and Sprite Bypass"]
+        TEX["Live CanvasTexture Screens and Procedural PBR Cache"]
     end
 
-    subgraph EXT["External Services & Distribution"]
-        SPOTIFY["Spotify Embed API"]
-        SW["Service Worker CacheFirst (.glb & Draco)"]
+    subgraph DOMAIN["Domain and Business Logic Layer"]
+        GRID["gridUtils Collision, Sub-Grid, Wall Cutouts"]
+        STUDY["studyMethods, coinCalculator, spacedRepetition"]
+        SPRITES["pixelCharacterSprite, pixelPetSprite, petBehavior"]
+        AUDIO["Web Audio API Procedural Sound Engine"]
     end
 
-    UI --> STORES
-    UI --> AUDIO
-    UI --> SPOTIFY
-    GFX --> STORES
-    WORLD --> DOMAIN
+    subgraph STATE["State Management and Offline-First Persistence"]
+        STORES["Zustand 5 Stores: Session, Room, User, Auth"]
+        LOCAL["storage Adapter and syncEngine Offline Queue"]
+    end
+
+    subgraph CLOUD["Optional Cloud Backend and Distribution"]
+        AUTH["Supabase Auth Email and Google OAuth"]
+        DB["PostgreSQL with Row Level Security"]
+        RPC["Security Definer Economy RPCs"]
+        SW["Service Worker CacheFirst for GLB and Draco"]
+    end
+
+    HUD --> STORES
+    CATALOG_UI --> STORES
+    CATALOG_UI --> AUDIO
     R3F --> CAM
     R3F --> WORLD
     R3F --> POST
     WORLD --> TEX
-    STORES --> DOMAIN
+    WORLD --> GRID
+    WORLD --> SPRITES
+    WORLD --> SW
+    STORES --> R3F
+    STORES --> STUDY
     STORES --> LOCAL
-    LOCAL <-->|"Debounced Sync & Offline Replay"| DB
-    LOCAL -->|"Atomic Economy Settlement"| RPC
-    STORES <--> AUTH
-    R3F --> SW
+    STORES --> AUTH
+    LOCAL --> DB
+    LOCAL --> RPC
 ```
 
 ---
@@ -160,17 +154,17 @@ Loftin uses a hybrid relational + JSONB schema in PostgreSQL ([supabase/schema.s
 erDiagram
     AUTH_USERS {
         uuid id PK
-        string email
+        text email
     }
 
     PROFILES {
-        uuid id PK, FK
+        uuid id PK,FK
         text username UK
         text display_name
-        text role "user | admin"
-        integer coins "CHECK >= 0"
+        text role "user or admin"
+        integer coins "non-negative"
         text active_room_id
-        smallint room_level "1..5"
+        smallint room_level "tier 1 to 5"
         text study_arc
         jsonb character_style
         jsonb settings
@@ -178,19 +172,19 @@ erDiagram
     }
 
     USER_ENTITLEMENTS {
-        uuid user_id PK, FK
+        uuid user_id PK,FK
         boolean is_pro
         timestamptz pro_expires_at
-        integer extra_room_slots "0..10"
-        integer max_unlocked_grid_size "8..50"
-        text[] owned_pet_coats
+        integer extra_room_slots "0 to 10"
+        integer max_unlocked_grid_size "8 to 50"
+        text owned_pet_coats "text array"
     }
 
     ROOM_SLOTS {
         text id PK
-        uuid user_id PK, FK
+        uuid user_id PK,FK
         text name
-        integer grid_size "8..50"
+        integer grid_size "8 to 50"
         text floor_finish_id
         text wall_finish_id
         text time_atmosphere_override
@@ -200,7 +194,7 @@ erDiagram
     }
 
     USER_INVENTORY {
-        uuid user_id PK, FK
+        uuid user_id PK,FK
         text item_id PK
         text source
         timestamptz acquired_at
@@ -210,9 +204,9 @@ erDiagram
         text id PK
         uuid user_id FK
         text method "7 study methods"
-        integer duration_minutes "10..180"
+        integer duration_minutes "10 to 180"
         boolean completed_full_cycle
-        smallint focus_rating "1..5"
+        smallint focus_rating "1 to 5"
         text reflection_note
         integer coins_earned
         timestamptz completed_at
@@ -232,7 +226,7 @@ erDiagram
         text id PK
         uuid user_id FK
         text title
-        smallint stage_index "0..4 (1d/3d/7d/14d)"
+        smallint stage_index "0 to 4 interval steps"
         timestamptz next_review_at
         timestamptz last_reviewed_at
         integer completed_reviews
@@ -242,7 +236,7 @@ erDiagram
         uuid id PK
         uuid user_id FK
         integer delta
-        text source "study | purchase | pro_stipend | spend"
+        text source "study, purchase, pro_stipend, spend"
         text external_tx_id UK
         timestamptz created_at
     }
@@ -256,14 +250,14 @@ erDiagram
         timestamptz active_until
     }
 
-    AUTH_USERS ||--|| PROFILES : "owns"
-    AUTH_USERS ||--|| USER_ENTITLEMENTS : "holds"
-    AUTH_USERS ||--o{ ROOM_SLOTS : "designs"
-    AUTH_USERS ||--o{ USER_INVENTORY : "collects"
-    AUTH_USERS ||--o{ STUDY_SESSIONS : "logs"
-    AUTH_USERS ||--o{ TASKS : "manages"
-    AUTH_USERS ||--o{ REVIEW_TOPICS : "schedules"
-    AUTH_USERS ||--o{ COIN_LEDGER : "audits"
+    AUTH_USERS ||--|| PROFILES : owns
+    AUTH_USERS ||--|| USER_ENTITLEMENTS : holds
+    AUTH_USERS ||--o{ ROOM_SLOTS : designs
+    AUTH_USERS ||--o{ USER_INVENTORY : collects
+    AUTH_USERS ||--o{ STUDY_SESSIONS : logs
+    AUTH_USERS ||--o{ TASKS : manages
+    AUTH_USERS ||--o{ REVIEW_TOPICS : schedules
+    AUTH_USERS ||--o{ COIN_LEDGER : audits
 ```
 
 ---
@@ -275,32 +269,32 @@ The study engine operates as a deterministic state machine that governs UI locko
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> FocusActive : "Start Session (Pomodoro / Flowtime / Feynman / Active Recall / Interleaving / SQ3R / Review)"
+    Idle --> FocusActive : Start session using one of 7 study methods
 
     state FocusActive {
         [*] --> Running
-        Running --> TopicSwitch : "Interleaving block elapsed"
-        TopicSwitch --> Running : "Advance to next topic"
-        Running --> StepTransition : "SQ3R step done (Survey -> Question -> Read -> Recite -> Review)"
-        StepTransition --> Running : "Next SQ3R step"
+        Running --> TopicSwitch : Interleaving block completed
+        TopicSwitch --> Running : Switch to next topic
+        Running --> StepTransition : SQ3R stage completed
+        StepTransition --> Running : Advance to next SQ3R stage
     }
 
-    FocusActive --> BreakPhase : "Focus complete (Focus Lock lifted, Pet wakes)"
-    FocusActive --> ReflectionModal : "Skip break or end >= 10 min"
-    FocusActive --> Idle : "Abandon (< 10 min, 0 coins)"
+    FocusActive --> BreakPhase : Focus timer ends and Focus Lock lifts
+    FocusActive --> ReflectionModal : Skip break or end after 10 min
+    FocusActive --> Idle : Abandon early under 10 min
 
-    BreakPhase --> ReflectionModal : "Break ends or skipped"
+    BreakPhase --> ReflectionModal : Break completed or skipped
 
-    ReflectionModal --> Settlement : "Submit rating (1-5), note & optional review topic"
+    ReflectionModal --> Settlement : Submit rating, reflection note, and topic
 
     state Settlement {
         [*] --> ComputeRewards
-        ComputeRewards --> UpdateStores : "Base coins + task bonus + reflection bonus"
-        UpdateStores --> ScheduleReview : "Save/advance Spaced Repetition (+1d, +3d, +7d, +14d)"
-        ScheduleReview --> EnqueueSync : "Persist locally & queue Cloud RPC"
+        ComputeRewards --> UpdateStores : Base coins plus task and reflection bonus
+        UpdateStores --> ScheduleReview : Schedule Spaced Repetition 1d, 3d, 7d, 14d
+        ScheduleReview --> EnqueueSync : Persist locally and queue Cloud RPC
     }
 
-    Settlement --> Idle : "Celebrate animation & unlock Study Arc chapters"
+    Settlement --> Idle : Trigger celebration and unlock milestones
 ```
 
 ---
@@ -312,27 +306,27 @@ Every user action commits locally first for zero-latency responsiveness, then sy
 ```mermaid
 sequenceDiagram
     actor User
-    participant UI as TimerWidget / ReflectionModal
-    participant Store as Zustand Store (useSessionStore / useUserStore)
-    participant Local as LocalStorage + syncEngine Queue
-    participant Supa as Supabase PostgreSQL (RLS + RPC)
+    participant UI as Timer and Reflection UI
+    participant Store as Zustand Stores
+    participant Local as LocalStorage and Sync Queue
+    participant Supa as Supabase PostgreSQL RPC
 
-    User->>UI: Complete study session & submit reflection
-    UI->>Store: completeSession(rating, note, topic)
-    Store->>Store: Compute Date.now() duration & reward coins
-    Store->>Local: Persist sessionLog, coins, reviewTopic immediately
-    Store-->>User: Trigger Celebrate animation & toast feedback
+    User->>UI: Complete study session and submit reflection
+    UI->>Store: completeSession with rating, note, and topic
+    Store->>Store: Compute Date.now duration and coin payout
+    Store->>Local: Persist sessionLog, coins, and reviewTopic locally
+    Store-->>User: Trigger celebration animation and toast
 
-    alt User authenticated & online
-        Store->>Supa: RPC rpc_complete_session(session_id, method, duration, rating, note)
-        Supa->>Supa: Validate duration >= 10m & recompute coin formula server-side
-        Supa->>Supa: INSERT study_sessions ON CONFLICT DO NOTHING
-        Supa->>Supa: UPDATE profiles SET coins = coins + v_total
+    alt Authenticated and online
+        Store->>Supa: Call rpc_complete_session
+        Supa->>Supa: Validate duration at least 10m and recompute coins
+        Supa->>Supa: Insert study_sessions with ON CONFLICT DO NOTHING
+        Supa->>Supa: Update profiles coins balance atomically
         Supa-->>Store: Return verified coin total
-    else Offline or network failure
+    else Offline or network error
         Store->>Local: Enqueue idempotent SyncEvent in retry queue
-        Note over Local,Supa: Auto-flushed on window 'online' event or next sign-in
-        Local->>Supa: Replay queued RPCs & merge state safely
+        Note over Local,Supa: Auto-flushed on reconnect or next sign-in
+        Local->>Supa: Replay queued RPCs and merge cloud state
     end
 ```
 
