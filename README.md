@@ -12,6 +12,7 @@
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Vitest](https://img.shields.io/badge/Tests-118_Passing-6E9F18?style=flat-square&logo=vitest&logoColor=white)](https://vitest.dev)
 [![Tauri v2](https://img.shields.io/badge/Desktop-Tauri_v2-FFC131?style=flat-square&logo=tauri&logoColor=black)](https://v2.tauri.app)
+[![License: MIT](https://img.shields.io/badge/License-MIT-4E6E5D?style=flat-square)](LICENSE)
 
 [Live Web App](https://loftin-ten.vercel.app) | [Architecture](#system-architecture) | [Data Model (ERD)](#database-schema--entity-relationship-diagram) | [Getting Started](#getting-started) | [CI & Quality Gates](#ci--verification-pipeline)
 
@@ -35,6 +36,7 @@
 8. [Getting Started](#getting-started)
 9. [CI & Verification Pipeline](#ci--verification-pipeline)
 10. [Asset Attributions](#asset-attributions)
+11. [License](#license)
 
 ---
 
@@ -481,3 +483,9 @@ Every push and pull request targeting `main` or `staging` runs five automated ve
 ## Asset Attributions
 
 Third-party CC0 PBR textures and reference assets sourced from Poly Haven are documented in [CREDITS.md](CREDITS.md).
+
+---
+
+## License
+
+This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for full details.
